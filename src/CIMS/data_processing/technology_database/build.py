@@ -6,6 +6,8 @@
                                                first add the key of every newly keyed record
                                                to records/reference/record-key.csv
     python -m CIMS.data_processing.technology_database.build --quantified-only
+    python -m CIMS.data_processing.technology_database.build --save-extract PATH --check, then
+        ... build --load-extract PATH   (two runs, for a slow shared folder)
                                                the wide view lists only archetypes with
                                                pooled numbers (default: every archetype)
 
@@ -32,13 +34,13 @@ and data/processed_data/technology_database/vocabulary.md, and appends new examp
 from __future__ import annotations
 
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 
 from .pipeline import (assembly, net_sec, feedstock, supplied_heat, capital_share, service_request, chain_validation, gwp, capture_energy, capture_share, carriers, checks, correction, ukerc_saving, currency, examples, extract,
                       bands, factor_use, facts, fill, hierarchy, normalise, placement, records, reports, roll_in, roll_up, sources,
                       summarise, views, whole_plant, workbook,
                       carbon_balance, fuel_choice, levelized_check, midden_carriers, sector_size)
-from .pipeline.common import OUTPUT, REFERENCE, read, split_list, write
+from .pipeline.common import OUTPUT, REFERENCE, fnum, read, split_list, write
 
 FACT_COLS = ["record-id", "example-id", "archetype", "source-technology", "parameter", "target",
              "value", "value-min", "value-max", "unit", "value-norm", "value-min-norm",
@@ -77,7 +79,22 @@ def main(argv) -> int:
     if loose:
         print(f"  {len(loose)} with no connection to the hierarchy: {', '.join(loose)}")
     print("extract")
-    L = extract.load()
+    # --save-extract PATH / --load-extract PATH: keep the raw extraction load in a pickle,
+    # for a slow shared folder where one build would run past a time limit (2026-11-25)
+    cache = next((argv[i + 1] for i, x in enumerate(argv) if x in ("--save-extract", "--load-extract")
+                  and i + 1 < len(argv)), None)
+    if cache and "--load-extract" in argv:
+        import pickle
+        with open(cache, "rb") as fh:
+            L = pickle.load(fh)
+        print(f"  extraction loaded from {cache}")
+    else:
+        L = extract.load()
+        if cache:
+            import pickle
+            with open(cache, "wb") as fh:
+                pickle.dump(L, fh, protocol=pickle.HIGHEST_PROTOCOL)
+            print(f"  extraction saved to {cache}")
     for m in L.missing:
         print(f"  warning: {m} not found, skipped")
     stats = facts.clean(L.facts, L.flows, L.cons)
@@ -359,6 +376,10 @@ def main(argv) -> int:
     print(f"  service requests: {len(sr)}; chain validations: {len({r['chain-id'] for r in cv})} chains")
     print("views")
     v = views.build(rec, hier, L.examples, psum, fsum, include_empty="--quantified-only" not in argv)
+    # heat-pump COPs by sector for the export to CIMS (Brad 2026-11-25, Navius review)
+    from .pipeline import sector_cop
+    app_rows = read(OUTPUT / "archetype-application.csv")
+    print(f"  sector heat-pump COPs for the export to CIMS: {sector_cop.write_cops(psum, app_rows, OUTPUT)} rows")
     print("reports")
     srcs = sources.source_list(rec, L.examples, (L.facts, L.flows, L.cons))
     sources.citation_review(srcs)
@@ -398,56 +419,242 @@ def main(argv) -> int:
     wc_rows = bands.expand(wc[1], rec, wc[3], wa[1])
     ident = [c for c in wc[0] if not c.startswith(("specific-energy-consumption", "emissions-",
                                                    "feedstock-consumption"))]
-    SPLIT = {"energy": ("specific-energy-consumption",
-                        "Energy use by carrier, per product-unit, for the same rows as the archetypes sheet. "
-                        "The all-carrier total is on the archetypes sheet. The carriers add up to it, with fuel "
+    SPLIT = {"energy-requests": ("specific-energy-consumption",
+                        "Energy each archetype uses by carrier, per product-unit, for the same rows as the archetypes "
+                        "sheet; in CIMS each carrier is a request to that carrier's node (steam to the sector's steam "
+                        "node). The all-carrier total is on the archetypes sheet. The carriers add up to it, with fuel "
                         "on the most likely fuel (or the fuels a co-fired process needs); fuel is the sum of "
                         "the named fuels beside it, so add the named fuels or fuel, not both. Other fuels "
                         "that could serve the same end use, and purchased steam against on-site firing, are "
                         "in archetype-alternative-carrier.csv, which is not in this workbook."),
-             "emissions": ("emissions-",
+             "emissions-produced": ("emissions-",
                            "Emissions by type and species, per product-unit, for the same rows as the "
                            "archetypes sheet. CO2-equivalent totals are on the archetypes sheet."),
-             "feedstocks": ("feedstock-consumption",
-                            "Feedstock use by carrier (feed whose energy ends up in the product, not counted "
-                            "as energy use), per product-unit, for the same rows as the archetypes sheet.")}
+             "feedstock-requests": ("feedstock-consumption",
+                            "Feedstock each archetype uses by carrier (feed whose energy ends up in the product, not "
+                            "counted as energy use), per product-unit, for the same rows as the archetypes sheet.")}
     banded = {"archetypes": (wa[0], wa_rows) + wa[2:4] + ("_family", "_sub",
-                             "One row per archetype in each end use it serves. Capacity is in the unit named "
-                             "in capacity-unit; energy by carrier, emissions by species, and feedstocks are on "
-                             "the energy, emissions, and feedstocks sheets; heat tiers and temperatures on the heat sheet.")}
-    for name, (pre, banner) in SPLIT.items():
-        banded[name] = (ident + [c for c in wc[0] if c.startswith(pre)], wc_rows) + wc[2:4] + (
-            "_family", "_sub", banner)
+                             "One row per archetype in each end use it serves, with the heat its process needs. "
+                             "Capacity is in the unit named in capacity-unit. What it asks of other nodes, its "
+                             "feedstocks, and its energy by carrier are on the service-requests, feedstock-requests, "
+                             "and energy-requests sheets; the energy it produces and its emissions by "
+                             "species on the energy-produced and emissions-produced sheets.")}
+    split = {name: (ident + [c for c in wc[0] if c.startswith(pre)], wc_rows) + wc[2:4] + ("_family", "_sub", banner)
+             for name, (pre, banner) in SPLIT.items()}
+    # service requests, one row per archetype like the other sheets (Brad 2026-11-25): a
+    # column per request, quantity per product-unit, low and high folded beside it. The
+    # steam an archetype gives back shows on the energy-produced sheet; the CSV keeps every row.
+    a_pu = {a["archetype"]: a.get("product-unit", "") for a in rec.archetypes}
+    # energy an archetype gives back (a negative request in GJ: steam, electricity, a fuel) shows on
+    # the energy-produced sheet, not here
+    returned = [r for r in sr if (fnum(r.get("quantity")) or 0) < 0 and (r.get("unit") or "").startswith("GJ ")]
+    reqs = [r for r in sr if r not in returned]
+    by_req = {}
+    for r in reqs:
+        by_req.setdefault(r["request"], []).append(r)
+    order = sorted(by_req, key=lambda q: (-len({x["archetype"] for x in by_req[q]}), q))
+    s_cols = ["archetype", "label", "product-unit", "product"]
+    s_units, s_groups, s_notes, s_graded = {}, {c: "identity" for c in s_cols}, {}, {}
+    GRADE = {"judgement": "guess"}
+    cells = {}
+    for q in order:
+        s_cols += [q, f"{q}_low", f"{q}_high"]
+        u = by_req[q][0].get("unit", "")
+        s_units[q] = (u.split(" per ")[0] + "/product-unit") if " per " in u else u
+        for c in (q, f"{q}_low", f"{q}_high"):
+            s_groups[c] = "service request"
+            s_units[c] = s_units[q]
+        nodes = sorted({x.get("node", "") for x in by_req[q]})
+        s_notes[q] = f"Requested at: {'; '.join(nodes)}. Basis and source per archetype in archetype-service-request.csv."
+        for a, xs in {x["archetype"]: [y for y in by_req[q] if y["archetype"] == x["archetype"]] for x in by_req[q]}.items():
+            v = [fnum(x.get("quantity")) for x in xs if fnum(x.get("quantity")) is not None]
+            lo = [fnum(x.get("low")) for x in xs if fnum(x.get("low")) is not None] or v
+            hi = [fnum(x.get("high")) for x in xs if fnum(x.get("high")) is not None] or v
+            if not v:
+                continue
+            v.sort()
+            mid = v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2
+            cells.setdefault(a, {}).update({q: float(f"{mid:.6g}"), f"{q}_low": float(f"{min(lo + v):.6g}"),
+                                           f"{q}_high": float(f"{max(hi + v):.6g}")})
+            g = GRADE.get(xs[0].get("grade", ""), xs[0].get("grade", ""))
+            for c in (q, f"{q}_low", f"{q}_high"):
+                s_graded[(a, c)] = g
+    s_rows = []
+    for row in wc[1]:
+        base = {c: v for c, v in row.items()
+                if not c.startswith(("specific-energy-consumption", "emissions-", "feedstock-consumption"))}
+        base.update(cells.get(row["archetype"], {}))
+        s_rows.append(base)
+    s_view = (s_cols, bands.expand(s_rows, rec, {**wc[3], **s_units}, wa[1]), s_groups, s_units)
+    # the energy-produced sheet (Brad 2026-11-25): the product and its energy content, then the
+    # heat it delivers or rejects, then electricity and the fuels it makes on the side, each per unit of its product (its product-unit)
     wh = W["wide-heat"]
-    banded["heat"] = (wh[0], bands.expand(wh[1], rec, wh[3], wa[1])) + wh[2:4] + (
+    a_by = {a["archetype"]: a for a in read(OUTPUT / "archetype.csv")}
+    PRIMARY = {"heat": "heat", "hvac heating": "heat", "hvac cooling": None, "cooling": None,
+               "electricity": "electricity", "shaft work": None, "hydraulic work": None, "mobile work": None,
+               "hydrogen": "hydrogen", "hydrogen delivered": "hydrogen", "biodiesel": None, "biogas": "biogas",
+               "biomethane": None, "renewable natural gas": None, "synthetic natural gas": None,
+               "ethanol": "ethanol", "gasoline": "gasoline", "liquid fuels": None, "pyrolysis oil": None,
+               "renewable diesel and sustainable aviation fuel": None, "refined petroleum products": None,
+               "synthetic crude": None, "crude oil": None, "bitumen": None, "liquefied natural gas": None,
+               "coal": None, "coke": "coke", "charcoal": None, "pellets": None, "torrefied pellets": None,
+               "dimethyl ether": "dme", "methylal": None, "oxymethylene dimethyl ethers": None,
+               "higher alcohols": None, "lignin": "lignin", "solid biofuel": None}
+    HEAT_Q = ["heat", "steam", "hot-water", "waste-heat"]
+    OTHER_Q = ["electricity", "hydrogen", "natural-gas", "biogas", "blast-furnace-gas", "basic-oxygen-furnace-gas",
+               "coke-oven-gas", "process-off-gas", "refinery-gas", "lpg", "gasoline", "diesel", "heavy-fuel-oil",
+               "dme", "ethanol", "benzole-and-tars", "coke", "coke-breeze", "petroleum-coke", "biomass-solid",
+               "lignin"]
+    # to GJ (HHV) from the flow's own unit; the factors are those in reference/conversion-factor.csv
+    GAL = 0.003785411784
+    TO_GJ = {"GJ": 1.0, "Btu": 1.055056e-6, "MMBtu": 1.055056, "mmBtu": 1.055056}
+    TO_GJ_BY = {("hydrogen", "m3"): 0.012747, ("hydrogen", "m3N"): 0.012747, ("natural-gas", "m3"): 0.03839,
+                ("natural-gas", "1000-m3"): 38.39, ("biogas", "m3"): 0.02389, ("diesel", "gal"): GAL * 38.352,
+                ("gasoline", "gal"): GAL * 0.74 * 47.3, ("ethanol", "t"): 29.67, ("dme", "t"): 31.70}
+    QTY_NOTE = {
+        "heat": "Heat the archetype delivers or recovers on the side, per unit of its product.",
+        "steam": ("Steam the archetype raises or recovers, per unit of its product. Where it gives the "
+                  "steam back to its sector's steam node (recovered refiner steam, steam raised from black "
+                  "liquor), CIMS takes it as a negative request on that node: archetype-service-request.csv."),
+        "hot-water": "Hot water the archetype delivers on the side, per unit of its product.",
+        "waste-heat": "Heat the archetype rejects that waste-heat recovery could use, per unit of its product.",
+        "electricity": "Electricity the archetype generates, per unit of its product."}
+    e_q = defaultdict(dict)
+    for com in HEAT_Q + OTHER_Q:
+        e_q[f"energy-produced_{com}"] = {}
+    for f in read(OUTPUT / "archetype-flow.csv"):
+        a = f["archetype"]
+        if f["direction"] != "output" or f["commodity"] not in HEAT_Q + OTHER_Q or a not in a_by:
+            continue
+        if PRIMARY.get(a_by[a].get("product", "")) == f["commodity"]:
+            continue                                     # the primary output itself
+        num = f["unit"].split("/")[0]
+        k = TO_GJ.get(num) or TO_GJ_BY.get((f["commodity"], num))
+        col = f"energy-produced_{f['commodity']}" + ("" if k else f"_{num}")
+        v = fnum(f.get("central"))
+        if v is None:
+            continue
+        lo, hi = fnum(f.get("low")), fnum(f.get("high"))
+        k = k or 1.0
+        e_q[col].setdefault(a, {}).update({col: float(f"{v * k:.6g}"),
+                                          f"{col}_low": float(f"{(v if lo is None else lo) * k:.6g}"),
+                                          f"{col}_high": float(f"{(v if hi is None else hi) * k:.6g}")})
+    # energy given back as a negative service request fills in where no output flow has it
+    for r in returned:
+        q = (r.get("request") or "").lower()
+        com = ("steam" if "steam" in q else "electricity" if "electricity" in q else "hydrogen" if "hydrogen" in q
+               else "biogas" if "biogas" in q else "natural-gas" if "gas" in q else None)
+        col = f"energy-produced_{com}"
+        if com is None or r["archetype"] in e_q.get(col, {}):
+            continue
+        v = -(fnum(r.get("quantity")) or 0)
+        lo, hi = -(fnum(r.get("low")) or -v), -(fnum(r.get("high")) or -v)
+        e_q[col][r["archetype"]] = {col: v, f"{col}_low": min(lo, hi), f"{col}_high": max(lo, hi)}
+        if r.get("grade") == "judgement":
+            for c in (col, f"{col}_low", f"{col}_high"):
+                W["wide-heat"][6][(r["archetype"], c)] = "guess"
+    # an archetype's own energy product, 1 per unit of itself: on a row an end use restates in a
+    # product that is not energy (a let-down turboexpander per 1000 m3 of gas), it moves to its
+    # carrier's column, rescaled with the row; elsewhere it is the row's product and is cleared
+    for a, x in a_by.items():
+        com = PRIMARY.get(x.get("product", ""))
+        if com:
+            col = f"energy-produced_{com}"
+            e_q.setdefault(col, {})[a] = {col: 1.0, f"{col}_low": 1.0, f"{col}_high": 1.0}
+    # a value converted to GJ wins; a column in the source's own unit shows only where there is none
+    for col in [c for c in e_q if c.count("_") == 2]:
+        gj = e_q.get(col.rsplit("_", 1)[0], {})
+        for a in [a for a in e_q[col] if a in gj]:
+            del e_q[col][a]
+        if not e_q[col]:
+            del e_q[col]
+    for col in [c for c in e_q if not e_q[c]]:
+        del e_q[col]
+    rank = {c: n for n, c in enumerate(HEAT_Q + OTHER_Q)}
+    q_cols = sorted(e_q, key=lambda c: (rank[c.split("_")[1]], c))
+    # the product and product-unit columns name the primary output (Brad 2026-11-25); its
+    # energy content sits beside them where the product is measured in mass or volume
+    PRIM = ["product-energy-content", "product-energy-content-unit"]
+    e_cols = list(wh[0][:4]) + PRIM + list(wh[0][4:])
+    e_units, e_groups = dict(wh[3]), dict(wh[2])
+    for c in wh[0][4:]:
+        e_groups[c] = "heat produced"
+    for c in PRIM:
+        e_groups[c] = "identity"
+    notes_e = W["wide-heat"][4]
+    notes_e.update({
+        "product-energy-content": "Energy content of the product where its unit is mass or volume (HHV), per product-unit.",
+        "product-energy-content-unit": "Unit of product-energy-content."})
+    for c in q_cols:
+        e_cols += [c, f"{c}_low", f"{c}_high"]
+        com = c.split("_")[1]
+        unit = "GJ" if c.count("_") == 1 else c.split("_", 2)[2]
+        for x in (c, f"{c}_low", f"{c}_high"):
+            e_units[x] = f"{unit}/product-unit"
+            e_groups[x] = "heat produced" if com in HEAT_Q else "energy produced"
+        notes_e[c] = QTY_NOTE.get(com, f"{com.replace('-', ' ').capitalize()} the archetype makes on the side, "
+                                       f"per unit of its product (HHV where converted to GJ).")
+    e_rows = []
+    for r in wh[1]:
+        a = a_by.get(r["archetype"], {})
+        row = dict(r)
+        for c in q_cols:
+            row.update(e_q[c].get(r["archetype"], {}))
+        e_rows.append(row)
+    e_band = bands.expand(e_rows, rec, e_units, wa[1])
+    for row in e_band:
+        # the unit follows the row, which an end use may restate (hydrogen per t, not per GJ)
+        a = a_by.get(row.get("archetype", ""), {})
+        own = PRIMARY.get(a.get("product", ""))
+        if row.get("product", "") in PRIMARY and own:
+            # the row's product is the archetype's own energy: not repeated as a by-product
+            for c in (f"energy-produced_{own}", f"energy-produced_{own}_low", f"energy-produced_{own}_high"):
+                row.pop(c, None)
+        pu = row.get("product-unit", "")
+        if pu and pu == a.get("product-energy-content-unit", "").split("/")[-1]:
+            row["product-energy-content"] = fnum(a.get("product-energy-content"))
+            row["product-energy-content-unit"] = a.get("product-energy-content-unit", "")
+    used = {c for row in e_band for c, v in row.items() if v not in (None, "")}
+    e_cols = [c for c in e_cols if not c.startswith("energy-produced_") or c.split("_low")[0].split("_high")[0] in used]
+    heat_view = (e_cols, e_band, e_groups, e_units)
+    banded["service-requests"] = s_view + (
         "_family", "_sub",
-        "The heat each archetype's process needs, the heat it delivers if it is meant to supply heat, and "
-        "the heat it rejects that waste-heat recovery could use, for the same rows as the archetypes sheet. "
-        "Each has a tier on every archetype and a temperature where the sources give one; a tier from a "
-        "sourced temperature is shaded as sourced, a judgement as a guess.")
-    # S183 (Brad 2026-11-20): how archetypes stack, banded by the requesting archetype's family
-    a_fam = {a["archetype"]: a.get("family", "") for a in rec.archetypes}
-    a_lab = {a["archetype"]: a.get("label", "") for a in rec.archetypes}
-    sr_band = []
-    for f in fam_order:
-        for r in sorted((x for x in sr if a_fam.get(x["archetype"]) == f), key=lambda x: (x["archetype"], x["request"])):
-            sr_band.append(dict(r, label=a_lab.get(r["archetype"], ""), _band=f))
-    # the finding and decided columns stay in the CSV only (Brad 2026-11-20)
-    sr_cols = ["archetype", "label"] + [c for c in service_request.COLS if c not in ("archetype", "finding", "decided")]
-    banded["service-requests"] = (sr_cols, sr_band, {}, {}, "_band", "",
-                                  "What each archetype requests from other CIMS nodes per unit of its product: "
-                                  "the intermediate it buys (clinker, hydrogen), the steam or heat it draws, the "
-                                  "CO2 it sends to capture. Quantities with low and high, grade, basis, and source.")
+        "What each archetype asks of other nodes per unit of its product, for the same rows as the archetypes "
+        "sheet: an intermediate it buys (clinker, hydrogen, oxygen), a step done elsewhere, or CO2 it sends to "
+        "capture. Energy is on the energy-requests sheet. Hover over a heading for the node; the basis and "
+        "source of each value are in archetype-service-request.csv.")
+    banded["feedstock-requests"] = split["feedstock-requests"]
+    banded["energy-requests"] = split["energy-requests"]
+    banded["energy-produced"] = heat_view + (
+        "_family", "_sub",
+        "The energy each archetype produces, for the same rows as the archetypes sheet: its product and that "
+        "product's energy content where it has one, then the heat it delivers or rejects, then the "
+        "electricity and fuels it makes on the side, each per unit of its product. "
+        "Each heat tier is on every archetype, a temperature where the sources give one; a tier from a sourced "
+        "temperature is shaded as sourced, a judgement as a guess. The heat a process needs is on the "
+        "archetypes sheet.")
+    banded["emissions-produced"] = split["emissions-produced"]
     banded["source-list"] = (sources.COLS, src_band, {}, {}, "_band", "", "The sources, by the family they inform.")
     sheet_of = {"archetypes": "wide-archetype", **{n: "wide-carriers-species" for n in SPLIT},
-                "heat": "wide-heat"}
+                "energy-produced": "wide-heat"}
+    notes_by = {n: W[k][4] for n, k in sheet_of.items()}
+    flags_by = {n: W[k][5] for n, k in sheet_of.items()}
+    grades_by = {n: W[k][6] for n, k in sheet_of.items()}
+    notes_by["service-requests"], flags_by["service-requests"], grades_by["service-requests"] = s_notes, set(), s_graded
+    # the column legend gains the service-request columns and steam-returned (2026-11-25)
+    leg = read(OUTPUT / "column-legend.csv")
+    leg += [{"sheet": "service-requests", "column": c, "group": s_groups.get(c, ""), "unit": s_units.get(c, ""),
+             "note": s_notes.get(c, "")} for c in s_cols if not c.endswith(("_low", "_high")) and c not in
+            ("archetype", "label", "product-unit", "product")]
+    leg = [r for r in leg if r["sheet"] != "energy-produced"]
+    leg += [{"sheet": "energy-produced", "column": c, "group": e_groups.get(c, ""), "unit": e_units.get(c, ""),
+             "note": notes_e.get(c, "")} for c in e_cols if not c.endswith(("_low", "_high"))]
+    write(OUTPUT / "column-legend.csv", ["sheet", "column", "group", "unit", "note"], leg)
     print("  " + workbook.write_book(
         banded, {},
         {**fam, "": "(not tied to one family)"},
-        {n: W[k][4] for n, k in sheet_of.items()},
-        {n: W[k][5] for n, k in sheet_of.items()},
-        {n: W[k][6] for n, k in sheet_of.items()},
-        grouped=set(sheet_of),
+        notes_by, flags_by, grades_by,
+        grouped=set(sheet_of) | {"service-requests"},
         band_notes=bands.FAMILY_NOTE))
     q = Counter(a["core-sourced"] for a in arows)
     print(f"\ndone: {len(arows)} archetypes (core values sourced: "

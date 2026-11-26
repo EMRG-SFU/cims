@@ -597,6 +597,7 @@ BRIEF_SHAPE = [
     ("peer-reviewed/scott_2025_biofuel-cost-carbon-intensity-innovation_enpol", "scott_2025_001", "US"),
     ("other-reports/wu_2025_policy-options-us-saf-targets_nber", "wu_2025_001", "US"),
     ("other-reports/mi_2022_carbon-footprint-of-methanol_sgu", "mi_2022_001", "global"),
+    ("other-reports/de-almeida_2011_best-practices-energy-efficient-motor-systems_iip", "de-almeida_2011_001", "global"),
 ]
 # parameters that describe the example rather than quantify it
 EXAMPLE_ATTRS = ("description", "trl", "state-of-development", "year-available")

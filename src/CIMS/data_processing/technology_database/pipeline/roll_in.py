@@ -60,8 +60,19 @@ def apply(psum: list[dict], records) -> dict:
                         if v not in (None, "")]
                 exs = set().union(*[_exs(x) for x in parts])
                 if not main:
-                    main = dict(lo_hi[0] or lo_hi[1], parameter=base, target="",
-                                central="", grade="sourced")
+                    # only a minimum or only a maximum from three or more examples: their
+                    # median is the central (S191, Brad 2026-11-25: the midpoint of 90-400
+                    # degC maximums had put a flat-plate collector at 250 degC); fewer
+                    # examples keep the bound as a low or high (S114); with both, the
+                    # midpoint of the range, as before
+                    one = [x for x in lo_hi if x]
+                    pooled = len(one) == 1 and len(_exs(one[0])) >= 3
+                    main = dict(one[0], parameter=base, target="",
+                                central=one[0].get("central", "") if pooled else "", grade="sourced")
+                    if pooled and main["central"]:
+                        main["central-from"] = (f"median of the sources' {'minimum' if lo_hi[0] else 'maximum'} "
+                                                f"temperatures ({base}{'-min' if lo_hi[0] else '-max'}); "
+                                                + (one[0].get("central-from") or ""))
                     psum.append(main)
                 if vals and min(vals) != max(vals):
                     main["low"], main["high"] = f"{min(vals):.6g}", f"{max(vals):.6g}"

@@ -534,3 +534,7 @@ gypsum,Gypsum calcining to stucco,no
 electric-paper,Electrically heated paper drying,no
 sf6,Sulphur hexafluoride,no
 magnesium-cover-gas,SF6-free cover gas for molten magnesium,no
+system,"A whole motor-driven system on a useful-output basis, at the typical (MEDIUM) efficiency level (S194)",no
+system-low,"A whole motor-driven system on a useful-output basis, at the LOW efficiency level (S194)",no
+air-system,"A whole compressed-air system on a useful-output basis, at the typical (MEDIUM) efficiency level (S194)",no
+air-system-low,"A whole compressed-air system on a useful-output basis, at the LOW efficiency level (S194)",no

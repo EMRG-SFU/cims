@@ -63,3 +63,4 @@ def build(records) -> list:
     rows.sort(key=lambda r: (order.get(r["archetype"], 9999), r.get("node", ""), r.get("request", "")))
     write(OUTPUT / "archetype-service-request.csv", COLS, rows)
     return rows
+

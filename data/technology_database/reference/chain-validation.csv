@@ -65,3 +65,5 @@ ch-reforming-electric,reactor_catalytic-reforming_electric-heating,reactor_catal
 ch-reforming-electric,reactor_catalytic-reforming_electric-heating,direct-heater_electric,0.892,heat,"the heat the host asks for, made electrically"
 open-pit-coal-haulage,mine_open-pit-coal,mine_open-pit-coal-excavation,1,,excavation per t coal
 underground-coal-services,mine_underground-coal,mine_underground-coal-cutting,1,,cutting per t coal
+ch-hydroprocessing-hydrogen,reactor_hydroprocessing_hydrogen-fuel,reactor_hydroprocessing,1,,added 2026-11-26 (S198)
+ch-hydroprocessing-hydrogen,reactor_hydroprocessing_hydrogen-fuel,direct-heater_refinery,0.719,heat,"the heat the host asks for, from a refinery fired heater (hydrogen-fired in the reference)"

@@ -130,21 +130,27 @@ CSV_NOTES = [
     ("levelized-check.csv", "The check of the calculated levelized cost against the levelized or "
      "production costs sources print: both values, their ratio, and each source figure's basis (what it "
      "includes, its region, discount rate, and year). Sourced levelized costs are not model inputs (S176)."),
+    ("archetype-sector-cop.csv", "Heat-pump COPs by CIMS sector for the export to CIMS (Brad 2026-11-25): the "
+     "database's heat-pump efficiencies are for an ambient source; on each steam node a heat pump draws the waste "
+     "heat that sector has almost all the time (records/reference/sector-heat-pump-source.csv), with the COP from "
+     "the lift fit (records/reference/heat-pump-cop.csv), and the electricity and waste heat per GJ delivered."),
     ("archetype-sector-size.csv", "Sizes by CIMS sector for the export to CIMS (Brad 2026-11-20): where a sector's "
      "typical unit differs from the database's reference size (records/reference/sector-size.csv), the size "
      "and the capex restated at it by the scale exponent; variants scale the host's part only."),
-    ("archetype-service-request.csv", "The service requests on the service-requests sheet, as a flat table."),
+    ("archetype-service-request.csv", "Every service request as a flat table, one row per request, with its node, basis, source, and finding; the service-requests sheet shows the quantities and the energy-produced sheet the steam given back."),
     ("example-constraint.csv", "Source constraints by region and year: adoption potentials, applicability "
      "limits, and maximum shares, with their basis and locator."),
 ]
 SHEET_NOTES = {
-    "archetypes": "One row per archetype in each end use: the main parameters.",
-    "energy": "Energy use by carrier, for the same rows.",
-    "emissions": "Emissions by type and species, for the same rows.",
-    "feedstocks": "Feedstock use by carrier, for the same rows.",
-    "heat": "Process, output, and waste heat: a tier on every archetype and a temperature where sourced.",
-    "service-requests": "What each archetype asks of other nodes (clinker for a cement, steam for a "
-                        "process, CO2 sent to capture), per unit of its product: how archetypes stack.",
+    "archetypes": "One row per archetype in each end use: the main parameters and the heat its process needs.",
+    "service-requests": "What each archetype asks of other nodes per unit of its product (clinker for a cement, "
+                        "oxygen, CO2 sent to capture), for the same rows: how archetypes stack.",
+    "feedstock-requests": "Feedstock use by carrier, for the same rows.",
+    "energy-requests": "Energy use by carrier, for the same rows; each carrier is a request to its node.",
+    "energy-produced": "Each archetype's product and its energy content, then heat delivered and rejected "
+                       "(a tier on every archetype, a temperature where sourced), then electricity and fuels made "
+                       "on the side, per unit of the product, for the same rows.",
+    "emissions-produced": "Emissions by type and species, for the same rows.",
     "source-list": "The sources, by the family they inform.",
 }
 

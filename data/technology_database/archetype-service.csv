@@ -480,27 +480,15 @@ mobile-equipment_hydrogen-fuel-cell,<sector>.construction.product.transport,mobi
 mobile-equipment_hydrogen-fuel-cell,<sector>.natural-gas.product.supply.off-road-transport,mobile-equipment,,,,cross-sector/mobile-equipment: every leaf of the end use
 mobile-equipment_spark-ignition,<sector>.construction.product.transport,mobile-equipment,,,,cross-sector/mobile-equipment: every leaf of the end use
 mobile-equipment_spark-ignition,<sector>.natural-gas.product.supply.off-road-transport,mobile-equipment,,,,cross-sector/mobile-equipment: every leaf of the end use
-motor_induction-standard,<sector>.*.service.machine-drive.compressed-air,compressed-air,,,,cross-sector/compressed-air: every leaf of the end use
-motor_induction-standard,<sector>.*.service.machine-drive.fans-and-blowers,fans-and-blowers,,,,cross-sector/fans-and-blowers: every leaf of the end use
 motor_induction-standard,<sector>.*.service.machine-drive.materials-handling,materials-handling,,,,cross-sector/materials-handling: every leaf of the end use
 motor_induction-standard,<sector>.*.service.machine-drive.materials-processing,materials-processing,,,,cross-sector/materials-processing: every leaf of the end use
-motor_induction-standard,<sector>.*.service.machine-drive.pumps,pumps,,,,cross-sector/pumps: every leaf of the end use
 motor_induction-standard,<sector>.light-industrial.service.machine-drive,materials-processing,,,,cross-sector/materials-processing: every leaf of the end use
 motor_induction-standard,<sector>.crude-oil.service.field-engines,field-engines,,,,oil-and-gas/field-engines: every leaf of the end use
-motor_induction-standard_efficiency-moderate,<sector>.*.service.machine-drive.compressed-air,compressed-air,,,,cross-sector/compressed-air: every leaf of the end use
-motor_induction-standard_efficiency-moderate,<sector>.*.service.machine-drive.fans-and-blowers,fans-and-blowers,,,,cross-sector/fans-and-blowers: every leaf of the end use
-motor_induction-standard_efficiency-moderate,<sector>.*.service.machine-drive.pumps,pumps,,,,cross-sector/pumps: every leaf of the end use
-motor_premium-efficiency,<sector>.*.service.machine-drive.compressed-air,compressed-air,,,,cross-sector/compressed-air: every leaf of the end use
-motor_premium-efficiency,<sector>.*.service.machine-drive.fans-and-blowers,fans-and-blowers,,,,cross-sector/fans-and-blowers: every leaf of the end use
 motor_premium-efficiency,<sector>.*.service.machine-drive.materials-handling,materials-handling,,,,cross-sector/materials-handling: every leaf of the end use
 motor_premium-efficiency,<sector>.*.service.machine-drive.materials-processing,materials-processing,,,,cross-sector/materials-processing: every leaf of the end use
-motor_premium-efficiency,<sector>.*.service.machine-drive.pumps,pumps,,,,cross-sector/pumps: every leaf of the end use
 motor_premium-efficiency,<sector>.light-industrial.service.machine-drive,materials-processing,,,,cross-sector/materials-processing: every leaf of the end use
-motor_variable-speed,<sector>.*.service.machine-drive.compressed-air,compressed-air,,,,cross-sector/compressed-air: every leaf of the end use
-motor_variable-speed,<sector>.*.service.machine-drive.fans-and-blowers,fans-and-blowers,,,,cross-sector/fans-and-blowers: every leaf of the end use
 motor_variable-speed,<sector>.*.service.machine-drive.materials-handling,materials-handling,,,,cross-sector/materials-handling: every leaf of the end use
 motor_variable-speed,<sector>.*.service.machine-drive.materials-processing,materials-processing,,,,cross-sector/materials-processing: every leaf of the end use
-motor_variable-speed,<sector>.*.service.machine-drive.pumps,pumps,,,,cross-sector/pumps: every leaf of the end use
 motor_variable-speed,<sector>.light-industrial.service.machine-drive,materials-processing,,,,cross-sector/materials-processing: every leaf of the end use
 no-abatement_coal-mine-methane,<sector>.coal-mining.product.raw-product.mine-methane,coal-mine-methane,,,,no-abatement options 2026-10-22 (modeller)
 no-abatement_methane,<sector>.natural-gas.product.supply.fugitive,fugitive-emissions,,,,no-abatement options 2026-10-22 (modeller)
@@ -566,8 +554,6 @@ pump_artificial-lift,<sector>.natural-gas.service.artificial-lift,oil-and-gas-pr
 pump_artificial-lift,<sector>.crude-oil.service.artificial-lift,oil-and-gas-production,,,,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv): requested by the extraction nodes
 pump_electric-station,<sector>.crude-oil.service.pumping,crude-pipeline-pumping,,,,oil-and-gas/oil-pipelines: every leaf of the end use Moved to the pumping node (Brad 2026-10-29).
 pump_electric-station_efficiency-moderate,<sector>.crude-oil.service.pumping,crude-pipeline-pumping,,,,oil-and-gas/oil-pipelines: every leaf of the end use Moved to the pumping node (Brad 2026-10-29).
-pump_mine-dewatering,<sector>.coal-mining.service.machine-drive.pumps,pumps,,,,"moved from tailings-disposal 2026-10-09: a pump provides shaft work, not tailings disposed"
-pump_mine-dewatering,<sector>.mining.service.machine-drive.pumps,pumps,,,,moved from tailings-disposal 2026-10-09
 pump_plunger-lift,<sector>.natural-gas.product.supply.venting.liquid-unloading,venting,,,,oil-and-gas/venting: the leaf its name or label names
 radio-frequency-heater_food,<sector>.light-industrial.service.heat.process-heating,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 reactor_adipic-acid,<sector>.chemicals.product.adipic-acid,nitric-and-adipic-acid,,,,narrowed in the mapping review 2026-09-30 (database/reviews/archetype-service-review_2026-09-30.csv)
@@ -752,3 +738,20 @@ drilling-rig_battery-hybrid,<sector>.crude-oil.product.exploration,drilling-and-
 drilling-rig_electric,<sector>.crude-oil.product.exploration,drilling-and-well-services,,,,"node alignment review 2026-11-05 (CO02), Brad 2026-11-05: apply as suggested or by judgement"
 no-abatement_sf6,<sector>.non-ferrous-metals.product.magnesium.cover-gas,melting-casting-and-fabrication,,,,"node alignment review NF25 (Brad 2026-11-06): magnesium cover gas, per t SF6 the producers would use"
 process-improvement_magnesium-cover-gas,<sector>.non-ferrous-metals.product.magnesium.cover-gas,melting-casting-and-fabrication,,,,"node alignment review NF25 (Brad 2026-11-06): magnesium cover gas, per t SF6 the producers would use"
+pump_system,<sector>.*.service.machine-drive.pumps,pumps,,,,"cross-sector/pumps: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+pump_system-low,<sector>.*.service.machine-drive.pumps,pumps,,,,"cross-sector/pumps: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+pump_system_efficiency-moderate,<sector>.*.service.machine-drive.pumps,pumps,,,,"cross-sector/pumps: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+pump_system_efficiency-strong,<sector>.*.service.machine-drive.pumps,pumps,,,,"cross-sector/pumps: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+fan_system,<sector>.*.service.machine-drive.fans-and-blowers,fans-and-blowers,,,,"cross-sector/fans-and-blowers: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+fan_system-low,<sector>.*.service.machine-drive.fans-and-blowers,fans-and-blowers,,,,"cross-sector/fans-and-blowers: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+fan_system_efficiency-moderate,<sector>.*.service.machine-drive.fans-and-blowers,fans-and-blowers,,,,"cross-sector/fans-and-blowers: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+fan_system_efficiency-strong,<sector>.*.service.machine-drive.fans-and-blowers,fans-and-blowers,,,,"cross-sector/fans-and-blowers: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+compressor_air-system,<sector>.*.service.machine-drive.compressed-air,compressed-air,,,,"cross-sector/compressed-air: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+compressor_air-system-low,<sector>.*.service.machine-drive.compressed-air,compressed-air,,,,"cross-sector/compressed-air: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+compressor_air-system_efficiency-moderate,<sector>.*.service.machine-drive.compressed-air,compressed-air,,,,"cross-sector/compressed-air: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+compressor_air-system_efficiency-strong,<sector>.*.service.machine-drive.compressed-air,compressed-air,,,,"cross-sector/compressed-air: every leaf of the end use; replaces the shaft-work motor archetypes on this node (S194, Brad 2026-11-25)"
+reactor_co2-to-gasoline,<sector>.petroleum-refining.product.synthetic-fuels,synthetic-fuels,,,,"added 2026-11-26 (S198, Brad 2026-11-26)"
+reactor_co2-to-higher-alcohols,<sector>.petroleum-refining.product.synthetic-fuels,synthetic-fuels,,,,"added 2026-11-26 (S198, Brad 2026-11-26)"
+reactor_co2-to-ome1,<sector>.biofuels.product.renewable-diesel-and-saf,renewable-diesel-and-saf,,,,"added 2026-11-26 (S198, Brad 2026-11-26)"
+reactor_co2-to-ome3-5,<sector>.biofuels.product.renewable-diesel-and-saf,renewable-diesel-and-saf,,,,"added 2026-11-26 (S198, Brad 2026-11-26)"
+boiler_recovery_lignin-extraction,<sector>.pulp-and-paper.service.chemical-recovery.recovery-furnace,chemical-recovery,,,,"added 2026-11-26 (S198, Brad 2026-11-26)"

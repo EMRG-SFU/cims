@@ -42,7 +42,7 @@ from __future__ import annotations
 import re
 from statistics import median
 
-from .common import RECORDS, currency_year, fnum, read, split_list
+from .common import RECORDS, REFERENCE, currency_year, fnum, read, split_list
 from . import convert
 
 FILL = RECORDS / "fill"
@@ -2728,6 +2728,7 @@ def check(records, fail) -> None:
             if kind == "equipment" and any(x not in records.equipment for x in val.split("|")):
                 fail["fill-assumption applies to an unknown equipment"].append(f"{aid}: {val}")
     seen_j = set()
+    known = {r.get("source-id") for r in read(REFERENCE / "source-priority.csv")}
     for j in judgements():
         k = f"{j.get('archetype')}: {j.get('parameter')}" + (f"_{j['target']}" if j.get("target") else "")
         if k in seen_j:
@@ -2746,6 +2747,15 @@ def check(records, fail) -> None:
         c, lo, hi = fnum(j.get("central")), fnum(j.get("low")), fnum(j.get("high"))
         if c is None or lo is None or hi is None or not lo <= c <= hi:
             fail["fill-judgement needs central within a stated low-high range"].append(k)
+        # a judgement made only from sourced figures, with no judged step in the central, is
+        # graded estimated and names its sources (S197, Brad 2026-11-25); otherwise a guess
+        if (j.get("grade") or "guess") not in ("estimated", "guess"):
+            fail["fill-judgement grade must be estimated or guess (blank is guess)"].append(k)
+        if j.get("grade") == "estimated" and not (j.get("source-id") or "").strip():
+            fail["fill-judgement graded estimated needs a source-id"].append(k)
+        for sid in split_list(j.get("source-id", "")):
+            if sid not in known:
+                fail["fill-judgement names an unknown source-id"].append(f"{k}: {sid}")
 
 
 def _ctx(psum, records, facts, units):
@@ -2908,6 +2918,7 @@ def _run_judgements(psum, records, ctx, stats):
                 stats["guess displaced"] = stats.get("guess displaced", 0) + 1
                 continue
         a = records.by_key[j["archetype"]]
+        grade = j.get("grade") or "guess"
         pdef = records.parameters.get(j["parameter"], {})
         from .normalise import target_unit
         # the target unit of the parameter on this archetype; the judgement's own
@@ -2915,18 +2926,19 @@ def _run_judgements(psum, records, ctx, stats):
         unit = target_unit(j["parameter"], a["product-unit"], pdef.get("unit-default", ""))
         row = {"archetype": j["archetype"], "parameter": j["parameter"], "target": j.get("target", ""),
                "unit": unit, "central": j["central"], "low": j["low"], "high": j["high"],
-               "n": 0, "n-external": "", "central-from": "guess: " + j["rationale"],
-               "external-factors": "", "sources": "", "examples": "", "grade": "guess",
+               "n": 0, "n-external": "", "central-from": f"{grade}: " + j["rationale"],
+               "external-factors": "", "sources": "; ".join(split_list(j.get("source-id", ""))),
+               "examples": "", "grade": grade,
                "method": "judgement", "rule-id": "",
                "inputs": " ".join(x for x in (j.get("basis", ""), j["author"], j.get("date", ""),
                                               f"[{j.get('status')}]" if j.get("status") else "") if x),
                "rationale": j["rationale"]}
         if dead is not None:
-            row["central-from"] = f"guess (replaces a pooled row with no usable value: {dead.get('central-from')}): " + j["rationale"]
+            row["central-from"] = f"{grade} (replaces a pooled row with no usable value: {dead.get('central-from')}): " + j["rationale"]
             psum.remove(dead)
         psum.append(row)
         h[key] = row
-        stats["guess"] = stats.get("guess", 0) + 1
+        stats[grade] = stats.get(grade, 0) + 1
 
 
 def _sum_carriers(psum, records, ctx, stats, create=True):
