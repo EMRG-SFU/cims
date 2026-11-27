@@ -29,7 +29,7 @@ from .common import OUTPUT, REFERENCE, fnum, read, write
 
 GRADES = ("sourced", "estimated", "identity", "judgement")
 COLS = ["archetype", "request", "node", "at-node", "quantity", "low", "high", "unit", "product-unit",
-        "grade", "source-id", "basis", "finding", "decided"]
+        "grade", "source-id", "basis", "finding", "decided", "electricity-equivalent"]
 
 
 def table():
@@ -54,9 +54,12 @@ def check(records, hier_paths, fail) -> None:
                 f"{a}: {r.get('request')}")
 
 
-def build(records) -> list:
+def build(records, extra=()) -> list:
+    """`extra`: rows made by the build (the machine-drive requests split out of each
+    archetype's electricity, pipeline/machine_drive.py), written beside the table's;
+    `electricity-equivalent` is the electricity such a request takes from the archetype."""
     rows = []
-    for r in table():
+    for r in list(table()) + list(extra):
         a = records.by_key.get(r.get("archetype", ""), {})
         rows.append(dict(r, **{"product-unit": a.get("product-unit", "")}))
     order = {x["archetype"]: i for i, x in enumerate(records.archetypes)}

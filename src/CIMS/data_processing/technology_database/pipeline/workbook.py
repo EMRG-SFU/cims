@@ -57,6 +57,31 @@ README = [
     ("h2", "Reading the values"),
     ("p", "Costs and intensities are per product-unit, so never compare them across families."),
     ("p", "Energy is on a higher heating value (HHV) basis."),
+    ("p", "Each GJ an archetype uses appears once: either as a fuel or electricity it uses directly "
+          "(energy-requests sheet) or as steam or heat it buys from its sector's steam or heat node "
+          "(service-requests sheet). energy-delivered on the archetypes sheet is their sum, the energy "
+          "delivered to the unit. The steam node's own fuel and losses are on the archetypes that supply it "
+          "(boilers, CHP, heat pumps), so never add them to a process archetype's energy. The machine drive a "
+          "process archetype asks of its sector's pump, fan, compressed-air, materials-handling, and "
+          "materials-processing nodes is split out of its own electricity at the sector's DOE energy-footprint "
+          "shares (records/reference/machine-drive-share.csv): the service-requests sheet gives each request in "
+          "its node's unit and their electricity in machine-drive-electricity, which counts in energy-delivered. "
+          "Intermediates (oxygen, hydrogen, clinker, CO2 to capture) are not counted in it."),
+    ("p", "Short column names: the energy-requests sheet names each column by its carrier alone (fuel, "
+          "electricity, natural-gas); every value there is specific energy consumption, the energy per "
+          "product-unit, and the CSVs keep the full name (specific-energy-consumption_<carrier>). The "
+          "feedstock-requests sheet does the same (feedstock-consumption_<carrier> in the CSVs), and the "
+          "emissions-produced sheet names each column by type and species (total_co2, combustion_ch4; "
+          "emissions-<type>_<species> in the CSVs). On the archetypes sheet, energy-delivered is "
+          "specific-energy-consumption in the CSVs."),
+    ("p", "Steam and heat are services when an archetype asks for them (service-requests sheet) and energy "
+          "when it makes them (energy-produced sheet). Steam an archetype gives back to its sector's steam "
+          "node goes to CIMS as a negative request on that node (archetype-service-request.csv)."),
+    ("p", "Emissions: the CO2-equivalent columns on the archetypes sheet (emissions-combustion, "
+          "emissions-process, emissions-total) are the species on the emissions-produced sheet at AR5 "
+          "100-year GWPs (CH4 28, N2O 265, SF6 23,500, CF4 6,630, C2F6 11,100). Where a source gives only "
+          "the CO2-equivalent, it is read as CO2. A total below combustion plus process is net of capture "
+          "(emissions-captured)."),
     ("p", "Central value: the median of three or more examples, otherwise the value from the "
           "highest-ranked source. Low and high are the 25th and 75th percentiles of the examples where "
           "four or more give a value (the middle half), otherwise the widest values any example gives; "
@@ -137,16 +162,38 @@ CSV_NOTES = [
     ("archetype-sector-size.csv", "Sizes by CIMS sector for the export to CIMS (Brad 2026-11-20): where a sector's "
      "typical unit differs from the database's reference size (records/reference/sector-size.csv), the size "
      "and the capex restated at it by the scale exponent; variants scale the host's part only."),
-    ("archetype-service-request.csv", "Every service request as a flat table, one row per request, with its node, basis, source, and finding; the service-requests sheet shows the quantities and the energy-produced sheet the steam given back."),
+    ("archetype-service-request.csv", "Every service request as a flat table, one row per request, with its node, basis, source, and finding (the machine-drive requests also give the electricity each takes from the archetype, electricity-equivalent); the service-requests sheet shows the quantities and the energy-produced sheet the steam given back."),
     ("example-constraint.csv", "Source constraints by region and year: adoption potentials, applicability "
      "limits, and maximum shares, with their basis and locator."),
 ]
+# display names for a column on one sheet; the CSVs keep the column's own name (Brad 2026-11-27)
+DISPLAY = {("archetypes", "specific-energy-consumption"): "energy-delivered"}
+
+
+# a prefix shown shorter on one sheet, since every column there shares it (Brad 2026-11-27;
+# noted on the readme): energy-requests and feedstock-requests show the carrier alone,
+# emissions-produced the type and species (combustion_co2)
+PREFIX = {("energy-requests", "specific-energy-consumption_"): "",
+          ("emissions-produced", "emissions-"): "",
+          ("feedstock-requests", "feedstock-consumption_"): ""}
+
+
+def _shown(sheet: str, col: str) -> str:
+    for (s, base), shown in DISPLAY.items():
+        if s == sheet and (col == base or col in tuple(base + d for d in DETAIL)):
+            return shown + col[len(base):]
+    for (s, pre), shown in PREFIX.items():
+        if s == sheet and col.startswith(pre):
+            return shown + col[len(pre):]
+    return col
+
+
 SHEET_NOTES = {
     "archetypes": "One row per archetype in each end use: the main parameters and the heat its process needs.",
     "service-requests": "What each archetype asks of other nodes per unit of its product (clinker for a cement, "
-                        "oxygen, CO2 sent to capture), for the same rows: how archetypes stack.",
+                        "oxygen, CO2 sent to capture), the steam and heat it buys, and its machine drive, for the same rows: how archetypes stack.",
     "feedstock-requests": "Feedstock use by carrier, for the same rows.",
-    "energy-requests": "Energy use by carrier, for the same rows; each carrier is a request to its node.",
+    "energy-requests": "The fuels and electricity each archetype uses directly, for the same rows; each carrier is a request to its node.",
     "energy-produced": "Each archetype's product and its energy content, then heat delivered and rejected "
                        "(a tier on every archetype, a temperature where sourced), then electricity and fuels made "
                        "on the side, per unit of the product, for the same rows.",
@@ -312,7 +359,7 @@ def write_book(banded: dict, flat: dict, families: dict, notes: dict | None = No
         for j, c in enumerate(cols, start=first):
             det = name in (grouped or ()) and c.endswith(DETAIL)
             for row_i, val, fill, font in ((3, groups.get(c, ""), DET_D if det else HEAD_D, f_grp),
-                                           (4, c, DET if det else HEAD, f_head),
+                                           (4, _shown(name, c), DET if det else HEAD, f_head),
                                            (5, units.get(c, ""), DET if det else HEAD, f_unit)):
                 cell = ws.cell(row_i, j, val)
                 cell.fill, cell.font = fill, font

@@ -85,6 +85,8 @@ def factors(fact_rows, write_output=True) -> tuple[dict[str, float], list[str]]:
                 for r in read(CURRENCY / "currency_exchange.csv")}
     used = set()
     for r in fact_rows:
+        if r.get("_superseded"):
+            continue    # a source correction replaced the row; its replacement carries the unit
         for f in ("unit", "currency"):
             m = MONEY.match((r.get(f) or "").strip())
             if m:
