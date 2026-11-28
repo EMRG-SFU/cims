@@ -340,6 +340,11 @@ def main(argv) -> int:
         for k, v in post.items():
             print(f"  FAIL {k}: {len(v)}: " + "; ".join(v[:8]))
         return 1
+    # emissions-total = emissions-combustion + emissions-process - emissions-captured, gas by
+    # gas, for every archetype (Brad 2026-11-27: the total was missing on 327 archetypes with
+    # parts, and below or above its parts on others). After every step that writes species.
+    rec_n = emission_identity(psum, rec)
+    print("  emissions-total = combustion + process - captured: " + ", ".join(f"{k} {v}" for k, v in rec_n.items()))
     # the archetypes sheet's CO2-eq is the sum of the species on emissions-produced
     # (Brad 2026-11-27): any left that differ by more than 2% are listed here
     G = {"co2": 1.0, **gwp.ar5(units.factors)}
@@ -495,8 +500,8 @@ def main(argv) -> int:
              "emissions-produced": ("emissions-",
                            "Emissions by type and species, per product-unit, for the same rows as the "
                            "archetypes sheet, totals first. The CO2-equivalent columns on the archetypes sheet "
-                           "are these species at AR5 100-year GWPs. A total below combustion plus process is "
-                           "net of the CO2 captured."),
+                           "are these species at AR5 100-year GWPs. For each gas, total = combustion + process "
+                           "- captured (the CO2 captured is on the archetypes sheet)."),
              "feedstock-requests": ("feedstock-consumption",
                             "Feedstock each archetype uses by carrier (feed whose energy ends up in the product, not "
                             "counted as energy use), per product-unit, for the same rows as the archetypes sheet.")}
@@ -862,6 +867,123 @@ def main(argv) -> int:
           + ", ".join(f"{n} of 7: {q[n]}" for n in range(7, -1, -1)) + f"); wide view {len(wrows)} rows x {len(wcols)} columns "
           f"(carriers-species {len(W['wide-carriers-species'][0])}, secondary {len(W['wide-secondary-parameter'][0])} columns)")
     return 0
+
+
+
+EM_GASES = ("co2", "ch4", "n2o", "sf6", "cf4", "c2f6", "nox", "pfc")
+
+
+def emission_identity(psum, rec):
+    """Make emissions-total = combustion + process - captured hold for each gas (the
+    total is net of capture, S116). Where the total is missing, write it from the parts.
+    Where the total is above its parts and the archetype has no process row for that gas,
+    the remainder is process (a source's total holds what its combustion does not).
+    Otherwise the parts win and the total takes their sum (`was` noted). A capture unit's
+    product is the CO2 it captures: 1 t per t, so its total is its own emissions less 1.
+    Captured CO2 above the fossil parts of any other archetype (a biogenic stream) leaves
+    the total as it is. A capture variant's total is always its parts less its capture."""
+    from .pipeline.fill import worst
+    by = defaultdict(dict)
+    for r in psum:
+        if r["parameter"].startswith("emissions-") and fnum(r.get("central")) is not None:
+            by[r["archetype"]][(r["parameter"], r.get("target", ""))] = r
+    arch = {a["archetype"]: a for a in rec.archetypes}
+    n = Counter()
+
+    def v(r, f="central"):
+        x = fnum(r.get(f)) if r else None
+        return x if x is not None else (fnum(r.get("central")) if r else 0.0) or 0.0
+
+    def new_row(base, k, p, t, c, lo, hi, grade, how):
+        row = dict(base, **{"archetype": k, "parameter": p, "target": t, "central": f"{c:.6g}",
+                            "low": f"{lo:.6g}" if abs(hi - lo) > 1e-12 else "",
+                            "high": f"{hi:.6g}" if abs(hi - lo) > 1e-12 else "", "p25": "", "p75": "",
+                            "n": 0, "grade": grade, "method": "identity", "rule-id": "id-emission-identity",
+                            "central-from": f"{grade}: {how} (build.emission_identity, Brad 2026-11-27)"})
+        return row
+
+    for k, h in by.items():
+        a = arch.get(k, {})
+        if a.get("equipment") == "capture-unit" and ("emissions-captured", "co2") not in h \
+                and (a.get("product") or "") == "carbon dioxide" and (a.get("product-unit") or "") == "t":
+            base = h.get(("emissions-combustion", "co2")) or next(iter(h.values()))
+            r = new_row(base, k, "emissions-captured", "co2", 1.0, 1.0, 1.0, "identity",
+                        "a capture unit's product is the CO2 it captures, 1 t per t")
+            r["unit"] = base.get("unit", "")
+            psum.append(r)
+            h[("emissions-captured", "co2")] = r
+            n["capture units given their captured CO2"] += 1
+        for gas in EM_GASES:
+            cb, pr, tt = (h.get((p, gas)) for p in ("emissions-combustion", "emissions-process", "emissions-total"))
+            cp = h.get(("emissions-captured", gas)) if gas == "co2" else None
+            if not (cb or pr):
+                continue
+            parts = [x for x in (cb, pr) if x]
+            pc = sum(v(x) for x in parts)
+            pl = sum(v(x, "low") for x in parts)
+            ph = sum(v(x, "high") for x in parts)
+            cc, cl, chh = (v(cp), v(cp, "high"), v(cp, "low")) if cp else (0.0, 0.0, 0.0)
+            unit_cap = a.get("equipment") == "capture-unit"
+            bio = h.get(("emissions-biomass", "co2")) if gas == "co2" else None
+            if cp and bio and tt and "iogenic" in (cp.get("central-from") or "") and v(tt) < pc - 1e-9:
+                # a biogenic stream captured (fermentation CO2): the capture comes off the
+                # biogenic CO2, not the fossil total (Brad 2026-11-27)
+                x = pc - v(tt)
+                was = tt["central"]
+                tt["central"], tt["low"], tt["high"] = f"{pc:.6g}", (f"{pl:.6g}" if abs(ph - pl) > 1e-12 else ""), \
+                    (f"{ph:.6g}" if abs(ph - pl) > 1e-12 else "")
+                tt["central-from"] = (f"{tt.get('grade') or 'estimated'}: emissions-combustion + emissions-process; the CO2 "
+                                      f"captured is biogenic, so it comes off emissions-biomass (was {was}; "
+                                      "build.emission_identity, Brad 2026-11-27)")
+                bwas = bio["central"]
+                bio["central"] = f"{max(v(bio) - x, 0.0):.6g}"
+                for fld in ("low", "high"):
+                    if fnum(bio.get(fld)) is not None:
+                        bio[fld] = f"{max(fnum(bio[fld]) - x, 0.0):.6g}"
+                bio["central-from"] = f"{bio.get('central-from', '')}; less the fossil share once taken off the total, {x:.4g} (was {bwas})"
+                n["biogenic captures moved off the fossil total"] += 1
+                continue
+            if cp and cc > pc + 1e-9 and not unit_cap:
+                continue                                    # captured biogenic CO2
+            net = pc - cc
+            g = worst([x.get("grade") or "sourced" for x in parts + ([cp] if cp else [])] + ["identity"])
+            if not tt:
+                psum.append(new_row(parts[0], k, "emissions-total", gas, net, pl - cl, ph - chh, g,
+                                    "emissions-combustion + emissions-process" + (" - emissions-captured" if cp else "")))
+                n["totals written from their parts"] += 1
+                continue
+            t = v(tt)
+            if abs(t - net) <= 0.02 * max(abs(t), abs(net), 1e-9) or abs(t - net) < 1e-9:
+                continue
+            if tt.get("rule-id") == "carbon-balance-fix" and pc > 0 and pr and cb:
+                # a carbon-balance total is the better figure: the parts take its size, in their shares
+                f = (t + cc) / pc
+                for x in parts:
+                    was = x["central"]
+                    for fld in ("central", "low", "high"):
+                        if fnum(x.get(fld)) is not None:
+                            x[fld] = f"{fnum(x[fld]) * f:.6g}"
+                    x["central-from"] = (f"{x.get('central-from', '')}; scaled x {f:.4g} to the carbon-balance total "
+                                         f"(was {was}; build.emission_identity, Brad 2026-11-27)")
+                n["parts scaled to a carbon-balance total"] += 1
+                continue
+            if not pr and cb and not cp and "_ccs-" not in k and t > v(cb) * 1.02:
+                rem = t + cc - v(cb)
+                psum.append(new_row(cb, k, "emissions-process", gas, rem, max(v(tt, "low") + cc - v(cb, "high"), 0),
+                                    v(tt, "high") + cc - v(cb, "low"),
+                                    worst([tt.get("grade") or "sourced", cb.get("grade") or "sourced", "estimated"]),
+                                    f"emissions-total {t:.4g}" + (f" + captured {cc:.4g}" if cp else "")
+                                    + f" - emissions-combustion {v(cb):.4g}: the part of the total the combustion does not hold"))
+                n["process written as the total's remainder"] += 1
+                continue
+            was = tt["central"]
+            tt["central"], tt["low"], tt["high"] = f"{net:.6g}", (f"{pl - cl:.6g}" if abs(ph - pl) > 1e-12 else ""), \
+                (f"{ph - chh:.6g}" if abs(ph - pl) > 1e-12 else "")
+            tt["grade"], tt["rule-id"], tt["method"] = g, "id-emission-identity", "identity"
+            tt["central-from"] = (f"{g}: emissions-combustion + emissions-process" + (" - emissions-captured" if cp else "")
+                                  + f" (was {was}; build.emission_identity, Brad 2026-11-27)")
+            n["totals set to their parts"] += 1
+    return dict(n)
 
 
 if __name__ == "__main__":

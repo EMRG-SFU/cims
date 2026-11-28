@@ -80,8 +80,10 @@ README = [
     ("p", "Emissions: the CO2-equivalent columns on the archetypes sheet (emissions-combustion, "
           "emissions-process, emissions-total) are the species on the emissions-produced sheet at AR5 "
           "100-year GWPs (CH4 28, N2O 265, SF6 23,500, CF4 6,630, C2F6 11,100). Where a source gives only "
-          "the CO2-equivalent, it is read as CO2. A total below combustion plus process is net of capture "
-          "(emissions-captured)."),
+          "the CO2-equivalent, it is read as CO2. For every archetype and gas, emissions-total = "
+          "emissions-combustion + emissions-process - emissions-captured: the total is net of the CO2 the "
+          "archetype captures, which the archetypes sheet shows beside the CO2-eq columns (a capture unit "
+          "captures 1 t per t of its product, so its total is negative)."),
     ("p", "Central value: the median of three or more examples, otherwise the value from the "
           "highest-ranked source. Low and high are the 25th and 75th percentiles of the examples where "
           "four or more give a value (the middle half), otherwise the widest values any example gives; "

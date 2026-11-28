@@ -1,6 +1,6 @@
 archetype,parameter,target,action,arg,rationale,decided
-gasifier_coal-methanol,emissions-total,,balance,,IPCC 2006 defaults (5.29 and 5.02 through Boulamanti 2017) imply about 70 GJ/t of coal; the archetype's own coal (25.3 energy + 22.7 feed GJ/t) less the 1.375 t CO2/t held in the methanol gives 2.9 t/t; IEA 2013 gives 2.83 (scope 1+2),Brad 2026-11-20 (S184)
-gasifier_coal-methanol_ccs-concentrated,emissions-total,,balance,,as the host: the carbon balance less the CO2 captured,Brad 2026-11-20 (S184)
+gasifier_coal-methanol,emissions-total,,balance,process-from-fuel,IPCC 2006 defaults (5.29 and 5.02 through Boulamanti 2017) imply about 70 GJ/t of coal; the archetype's own coal (25.3 energy + 22.7 feed GJ/t) less the 1.375 t CO2/t held in the methanol gives 2.9 t/t; IEA 2013 gives 2.83 (scope 1+2),Brad 2026-11-20 (S184)
+gasifier_coal-methanol_ccs-concentrated,emissions-total,,balance,process-from-fuel,as the host: the carbon balance less the CO2 captured,Brad 2026-11-20 (S184)
 binder_blended-cement,emissions-total,,balance,,"Duxson 2007's 0.815 t/t includes the clinker's kiln CO2, which the binder already gets through its clinker service request (0.55 t clinker per t); the binder's own fuel and feed hold no fossil carbon",Brad 2026-11-20 (S184)
 steam-turbine_back-pressure,emissions-total,,balance,,"the archetype runs on the most likely fuel, biomass (fuel choice 2026-11-07); van Geene's 0.08 t/GJ fossil CO2 is a gas-fired case, an alternative carrier; biogenic CO2 is in emissions-biomass",Brad 2026-11-20 (S184)
 steam-turbine_back-pressure,emissions-combustion,co2e,species-only,,CO2-eq on the biomass fuel: CH4 and N2O only (the sourced 0.110 t/GJ is a gas-fired figure),Brad 2026-11-20 (S184)

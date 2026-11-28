@@ -202,9 +202,13 @@ def apply_fixes(psum, records) -> int:
         targets = [rule["target"]] if rule["target"] else [t for t in ("co2", "co2e") if (p, t) in h]
         cin, bal, v_proc, v_cap, prod, parts, why = balance(arch[k], h, ef, pc)
         if act == "balance":
-            v = max(bal, 0.0) + max(v_proc, 0.0)
+            # arg process-from-fuel: the process CO2 comes from the same fuel and feed carbon
+            # (a gasifier's shift CO2), so it is inside the balance, not added to it (Brad 2026-11-27)
+            inside = rule.get("arg") == "process-from-fuel"
+            v = max(bal, 0.0) + (0.0 if inside else max(v_proc, 0.0))
             how = (f"carbon balance: fossil carbon in {cin:.4g} t CO2 ({'; '.join(parts) or 'none'}) less product "
-                   f"carbon {min(prod or 0.0, cin):.4g} and captured {v_cap:.4g}, plus process {v_proc:.4g}")
+                   f"carbon {min(prod or 0.0, cin):.4g} and captured {v_cap:.4g}"
+                   + (f" (its process CO2 {v_proc:.4g} is that carbon)" if inside else f", plus process {v_proc:.4g}"))
         elif act == "host-scaled":
             host = rule["arg"]
             hh = by.get(host, {})

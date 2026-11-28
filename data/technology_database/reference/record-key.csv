@@ -826,7 +826,9 @@ tp-icf_2015_001-0132,icf_2015_001:compressor_blowdown-recovery@blowdown-capture-
 tp-iea_2009_002-0049,iea_2009_002:steam-reformer_natural-gas_methanol@bpt-specific-energy-consumption-of-key-chemicals-table-4-1|steam|8.5|||GJ/t
 tp-iea_2009_002-0051,iea_2009_002:gasifier_coal_methanol@bpt-specific-energy-consumption-of-key-chemicals-table-4-1|steam|12.8|||GJ/t
 tp-iea_2009_002-0089,iea_2009_002:electrolysis-cell_chlor-alkali@bpt-specific-energy-consumption-of-key-chemicals-table-4-1|steam|1.9|||GJ/t
+tp-iea_2013_001-0018,iea_2013_001:reactor_benzene-from-catalytic-reformate@table-5-benzene-from-catalytic-reformate-average-plant-annex-4|co2e|0.280|||t/t
 tp-iea_2013_001-0019,iea_2013_001:reactor_benzene-from-catalytic-reformate@table-5-benzene-from-catalytic-reformate-best-practice-technology-bpt-plant-annex-4||2.20|||GJ/t
+tp-iea_2013_001-0036,iea_2013_001:reactor_benzene-from-pyrolysis-gasoline@table-5-benzene-from-pyrolysis-gasoline-average-plant-annex-4|co2e|0.000|||t/t
 tp-iea_2013_001-0067,iea_2013_001:steam-cracker_fired-tubular@table-5-ethylene-from-butane-best-practice-technology-bpt-plant-annex-4||9.52|||GJ/t
 tp-iea_2013_001-0070,iea_2013_001:steam-cracker_fired-tubular@table-5-ethylene-from-condensate-best-practice-technology-bpt-plant-annex-4||9.45|||GJ/t
 tp-iea_2013_001-0076,iea_2013_001:steam-cracker_fired-tubular@table-5-ethylene-from-ethane-best-practice-technology-bpt-plant-annex-4||12.00|||GJ/t
@@ -843,7 +845,11 @@ tp-iea_2013_001-0133,iea_2013_001:reactor_polymerization-extrusion@table-5-lldpe
 tp-iea_2013_001-0136,iea_2013_001:reactor_polymerization-extrusion@table-5-lldpe-gas-phase-best-practice-technology-bpt-plant-annex-4||3.15|||GJ/t
 tp-iea_2013_001-0139,iea_2013_001:reactor_polymerization-extrusion@table-5-lldpe-slurry-best-practice-technology-bpt-plant-annex-4||2.23|||GJ/t
 tp-iea_2013_001-0142,iea_2013_001:reactor_polymerization-extrusion@table-5-lldpe-solution-best-practice-technology-bpt-plant-annex-4||2.46|||GJ/t
+tp-iea_2013_001-0174,iea_2013_001:reactor_mixed-xylene-from-catalytic-reformate@table-5-mixed-xylene-from-catalytic-reformate-average-plant-annex-4|co2e|0.280|||t/t
+tp-iea_2013_001-0192,iea_2013_001:reactor_mixed-xylene-from-pyrolysis-gasoline@table-5-mixed-xylene-from-pyrolysis-gasoline-average-plant-annex-4|co2e|0.280|||t/t
 tp-iea_2013_001-0217,iea_2013_001:reactor_polymerization-extrusion@table-5-polypropylene-from-propylene-pp-bulk-best-practice-technology-bpt-plant-annex-4||2.27|||GJ/t
+tp-iea_2013_001-0297,iea_2013_001:reactor_toluene-from-catalytic-reformate@table-5-toluene-from-catalytic-reformate-average-plant-annex-4|co2e|0.280|||t/t
+tp-iea_2013_001-0309,iea_2013_001:reactor_toluene-from-pyrolysis-gasoline@table-5-toluene-from-pyrolysis-gasoline-average-plant-annex-4|co2e|0.550|||t/t
 tp-iea_2013_001-0326,iea_2013_001:reactor_haber-bosch-electrolytic@hydrogen-option-electrolytic-hydrogen-ammonia-annex-5-tables-6-and-8|electricity|35.98|||GJ/t
 tp-iea_2013_001-0327,iea_2013_001:reactor_haber-bosch-electrolytic@hydrogen-option-electrolytic-hydrogen-ammonia-annex-5-tables-6-and-8|fuel|1.35|||GJ/t
 tp-iea_2013_001-x001,iea_2013_001:reactor_haber-bosch-electrolytic@hydrogen-option-electrolytic-hydrogen-ammonia-annex-5-tables-6-and-8|electricity|1.35|||GJ/t

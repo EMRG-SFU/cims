@@ -15,7 +15,10 @@ from __future__ import annotations
 MAIN_TARGETS = {("efficiency", "electricity"), ("efficiency", "heat"),
                 ("cost-levelized", "calculated"), ("cost-levelized", "calculated-incl-energy"),
                 ("emissions-combustion", "co2e"), ("emissions-process", "co2e"),
-                ("emissions-total", "co2e")}
+                ("emissions-total", "co2e"),
+                # captured CO2 beside the CO2-eq columns, so total = combustion + process -
+                # captured reads off the archetypes sheet (Brad 2026-11-27)
+                ("emissions-captured", "co2")}
 MAIN_ANY_TARGET = {"capture-rate", "share-to-capture"}
 REMOVED = {(p, t) for p in ("heat-output-temp", "heat-process-temp")
            for t in ("exhaust", "flue-gas", "heat", "steam")} | {

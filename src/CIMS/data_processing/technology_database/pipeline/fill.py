@@ -2483,6 +2483,22 @@ def pm_co2e_consistency(rule, psum, records, target_unit, ctx, stats):
         for p in params:
             co2, e = h.get((p, "co2")), h.get((p, "co2e"))
             others = [(sp, h.get((p, sp))) for sp in G if _live(h.get((p, sp)) or {})]
+            if p == "emissions-total":
+                # a gas the total lacks but its parts hold is in the total's CO2-eq too, so it
+                # is not CO2 (a nitric-acid total's CO2-eq is its N2O: Brad 2026-11-27)
+                have_sp = {sp for sp, _ in others}
+                for sp in G:
+                    if sp in have_sp:
+                        continue
+                    rs = [h.get((q, sp)) for q in ("emissions-combustion", "emissions-process")]
+                    rs = [r for r in rs if _live(r or {})]
+                    if rs:
+                        others.append((sp, {"central": sum(fnum(r["central"]) or 0 for r in rs),
+                                            "low": sum(fnum(r.get("low")) or fnum(r["central"]) or 0 for r in rs),
+                                            "high": sum(fnum(r.get("high")) or fnum(r["central"]) or 0 for r in rs),
+                                            "grade": worst([r.get("grade", "sourced") for r in rs]),
+                                            "parameter": "emissions-combustion+process", "target": sp,
+                                            "sources": "", "unit": rs[0].get("unit", "")}))
             # the species carry the CO2-eq (Brad 2026-11-27): a CO2-eq with no CO2 beside it,
             # or a sourced CO2-eq against the no-fossil zero, gives the CO2 (the CO2-eq less the
             # other gases, read as CO2), so emissions-produced shows what the CO2-eq holds
@@ -2504,9 +2520,13 @@ def pm_co2e_consistency(rule, psum, records, target_unit, ctx, stats):
                 row["central-from"] = f"{g}: CO2 = CO2-eq less the other gases at AR5 GWPs (CO2-eq read as CO2)"
                 _put(psum, h, row, stats, rule["rule-id"] + "-co2")
                 co2 = row
-            if not (_live(co2) and _live(e)):
+            if not _live(co2):
                 continue
-            parts = [("co2", co2)] + others
+            if not _live(e):
+                # species written after the main phase (a capture variant's net total, a
+                # variant's host-scaled total) get their CO2-eq here (Brad 2026-11-27)
+                e = {"unit": co2.get("unit", ""), "central": None}
+            parts = [("co2", co2)] + [(sp, r) for sp, r in others if r.get("parameter") != "emissions-combustion+process"]
             if p == "emissions-total":
                 # a gas the total does not list but a part does (PFCs on a smelter's
                 # process emissions) counts at the parts' sum
