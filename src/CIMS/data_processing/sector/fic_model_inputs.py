@@ -44,6 +44,18 @@ FIXED_TEMPLATE: dict[str, str] = {
     'QC': 'QC', 'SK': 'SK', 'YT': 'YT',
 }
 
+# Commercial lighting is a single Commercial.Buildings.Lighting node now (commercial.py
+# replaced the General Area / Service Lighting / High Bay split), but the FIC fixed data
+# still has rows for the old sub-nodes. Loading them creates nodes with no competition
+# type or technology declarations, which fails validate_files().
+REMOVED_COMMERCIAL_LIGHTING = ('General Area', 'Service Lighting', 'High Bay')
+
+
+def drop_removed_lighting_rows(df: pl.DataFrame) -> pl.DataFrame:
+    """Drop FIC rows for the old Commercial.Buildings.Lighting sub-nodes."""
+    pattern = r'\.Commercial\.Buildings\.Lighting\.(' + '|'.join(REMOVED_COMMERCIAL_LIGHTING) + r')$'
+    return df.filter(~pl.col('Branch').str.contains(pattern))
+
 # ── main ───────────────────────────────────────────────────────────────────────
 
 def main() -> dict[str, pl.DataFrame]:
@@ -65,6 +77,7 @@ def main() -> dict[str, pl.DataFrame]:
             print(f'\n{region}:')
             print('  Flattening fixed data...')
             output = drop_replaced_steam_rows(read_fixed_data_file(fixed_path).select(OUTPUT_COLS))
+            output = drop_removed_lighting_rows(output)
 
             out_path = OUTPUT_DIR / f'fixed-intangible-cost_{paths.region_file_code(region)}.csv'
             output = collapse_constant_years(output)
