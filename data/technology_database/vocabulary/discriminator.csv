@@ -294,6 +294,7 @@ indirect,Electrified or indirectly heated calciner,no
 indirect-fired,Indirect-fired oven,no
 induction,Induction melting furnace,no
 induction-standard,"Induction motor, standard efficiency",no
+induction-premium,"Induction motor, NEMA Premium (IE3)",no
 induration,"Pellet induration (straight-grate, grate-kiln)",no
 industrial,Industrial heat pump,no
 inert-anode,Inert anode cell,no
@@ -411,7 +412,7 @@ potash-crystallization,Potash crystallization and flotation,no
 power-modulation,Smelter power modulation,no
 pre-reduction,Pre-reduction of feed,no
 prebaked-anode,Prebaked anode cell,no
-premium-efficiency,Premium-efficiency motor,no
+premium-efficiency,Super-premium-efficiency motor (IE4-IE5),no
 pressure-let-down,Pressure let-down station (city gate or regulator station),no
 pressure-swing,Pressure or vacuum swing adsorption,no
 produced-water-recycling,Produced water recycling for makeup,no

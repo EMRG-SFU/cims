@@ -2015,15 +2015,23 @@ def pm_ccs_emissions(rule, psum, records, target_unit, ctx, stats):
             ec, el, eh = _lohi(e)
             bc, bl, bh = _lohi(bio)
             kb = 1.0 - fshare
-            _put(psum, h, _row(k, "emissions-biomass", "co2", bio["unit"],
-                               bc - kb * ec, bl - kb * eh, bh - kb * el,
-                               worst([rule["grade"], bio.get("grade", "sourced"), e.get("grade", "sourced")]),
-                               rule, [_input(bio, f"{host} emissions-biomass_co2"),
-                                      _input(e, f"{k} emissions-captured_co2"),
-                                      f"biogenic share of the captured CO2 {kb:.0%}"],
-                               bio.get("sources", ""),
-                               "the host's biogenic CO2 less the biogenic part of the CO2 captured"),
+            if k in ctx.get("captured_biogenic", ()):
+                kb = 1.0                        # the stream sent to capture is biogenic only
+            # emissions-biomass stays gross (the host's biogenic CO2); the biogenic part
+            # of the CO2 captured is its own row (Brad 2026-12-01, full check F016:
+            # report gross fossil, gross biogenic, captured, and net = gross - captured)
+            _put(psum, h, _row(k, "emissions-biomass", "co2", bio["unit"], bc, bl, bh,
+                               worst([rule["grade"], bio.get("grade", "sourced")]),
+                               rule, [_input(bio, f"{host} emissions-biomass_co2")],
+                               bio.get("sources", ""), "the host's biogenic CO2, gross"),
                  stats, rule["rule-id"] + ":biogenic")
+            _put(psum, h, _row(k, "emissions-captured-biogenic", "co2", e["unit"],
+                               kb * ec, kb * el, kb * eh,
+                               worst([rule["grade"], bio.get("grade", "sourced"), e.get("grade", "sourced")]),
+                               rule, [_input(e, f"{k} emissions-captured_co2"),
+                                      f"biogenic share of the stream sent to capture {kb:.0%}"],
+                               bio.get("sources", ""), "the biogenic part of the CO2 captured"),
+                 stats, rule["rule-id"] + ":captured-biogenic")
         # the variant's own sourced combustion or process rows where the host has
         # none: the variant's plant is its host's (M, consistency check 2026-11-07)
         for (q, t), r in list(h.items()):
@@ -3204,6 +3212,7 @@ def apply(psum, records, target_unit, facts=(), units=None) -> dict:
     # variants made consistent with their hosts (modeller 2026-10-10), then the
     # calculated levelized costs, which read every other cell
     _run_rules(psum, records, target_unit, ctx, stats, phase="post")
+    _strong_not_below_moderate(psum, ctx, stats)
     _ccs_efficiency(psum, ctx, stats)
     stats["_fuel_choice"]["zero carrier guesses dropped at the end"] = fuel_choice.drop_zero_guesses(psum, ctx["have"])
     _run_rules(psum, records, target_unit, ctx, stats, phase="final")
@@ -3223,7 +3232,8 @@ CIMS_CELLS = [("capex", ("capex",)), ("opex-fixed", ("opex-fixed",)),
               ("opex-variable", ("opex-variable", "opex-total")),
               ("energy", (SEC, "efficiency")), ("lifetime", ("lifetime",)),
               ("annual-output", ("annual-output",)),
-              ("emissions", ("emissions-combustion", "emissions-process", "emissions-total"))]
+              ("emissions", ("emissions-combustion", "emissions-process", "emissions-total",
+                             "emissions-gross-fossil", "emissions-net"))]
 
 
 def coverage(psum, records):
@@ -3258,7 +3268,7 @@ def coverage(psum, records):
 
 # ---- emission fixes (consistency check 2026-11-07) ----------------------------
 
-def _central_choices(psum):
+def _central_choices(psum, late=False):
     """records/reference/central-choice.csv: a pooled central replaced by the value
     typical for the technology in Canadian industry, from a named source (Brad
     2026-11-09: the precalciner kiln's fuel from GCCA GNR's Canadian precalciner
@@ -3268,8 +3278,13 @@ def _central_choices(psum):
     from .common import REFERENCE
     for c in read(REFERENCE / "central-choice.csv"):
         key = (c["archetype"], c["parameter"], c.get("target", ""))
+        temp = c["parameter"].startswith(("heat-output-temp", "heat-process-temp", "heat-waste-temp"))
         old = next((r for r in psum if (r["archetype"], r["parameter"], r.get("target", "")) == key), None)
+        if late and (not temp or (old and old.get("method") == "central-choice")):
+            continue
         if old is None:
+            if temp and not late:
+                continue        # a temperature the roll-in makes from -min and -max: chosen after it (F035)
             raise SystemExit(f"central-choice.csv: no pooled row for {key}")
         new = dict(old)
         new.update({"central": c["central"], "low": c.get("low", ""), "high": c.get("high", ""),
@@ -3300,6 +3315,14 @@ def _emission_fixes(psum, records, ctx, stats):
       parts-total           total = combustion + process
       reductant (arg fuels) combustion = the other fuels x factors; process =
                             the reductant fuels x factors; total = parts
+      share-capture         captured = share-to-capture x gross (combustion +
+                            process); total = gross - captured
+      combustion-to-process-identity  the combustion CO2 becomes process CO2;
+                            combustion = the named fuels x factors; total = parts
+      reductant-capture (arg fuels)  as reductant, and captured = gross - the
+                            printed net total, which stays the total
+      process-capture (arg) process = arg if given; captured = share-to-capture x
+                            process; total = gross - captured (full check F005)
       net-identity          total = combustion + process - captured
       captured-biogenic     (a capture variant) its captured CO2 is biogenic
                             only; read by the capture-emissions rule
@@ -3444,6 +3467,23 @@ def _emission_fixes(psum, records, ctx, stats):
             c2, lo2, hi2, ins2 = fuel_co2(h, only=red)
             setv(k, h, "emissions-process", c2, lo2, hi2, ins2, note, "estimated")
             parts_total(k, h, note)
+        elif act == "reductant-capture":
+            # a route that strips CO2 from its own gas and sends it to capture, with
+            # only its net total printed (the top-gas recycling blast furnace; full
+            # check open item, 2026-12-01): combustion = the other fuels x factors,
+            # process = the reductants (arg) x factors, captured = gross - the net total
+            # the source prints, total = that net
+            (tc, tl, th), tr = val(h, "emissions-total")
+            red = set(split_list((r.get("arg") or "").replace("|", ";")))
+            c, lo, hi, ins = fuel_co2(h, skip=red)
+            c2, lo2, hi2, ins2 = fuel_co2(h, only=red)
+            if _live(tr) and c + c2 > tc:
+                setv(k, h, "emissions-combustion", c, lo, hi, ins, note)
+                setv(k, h, "emissions-process", c2, lo2, hi2, ins2, note, "estimated")
+                setv(k, h, "emissions-captured", c + c2 - tc, max(lo + lo2 - th, 0), hi + hi2 - tl,
+                     ["gross (combustion + process) - the net total the source prints"], note, "estimated")
+                setv(k, h, "emissions-total", tc, tl, th, [_input(tr, f"{k} emissions-total_co2")], note,
+                     tr.get("grade") or "sourced")
         elif act == "share-capture":
             (cc, cl, ch), _ = val(h, "emissions-combustion")
             (pc, pl, ph), _ = val(h, "emissions-process")
@@ -3453,6 +3493,32 @@ def _emission_fixes(psum, records, ctx, stats):
             setv(k, h, "emissions-captured", g0 * sh, gl * sh, gh * sh,
                  [f"share-to-capture {sh:.1%} x gross (combustion + process)"], note, "estimated")
             setv(k, h, "emissions-total", g0 * (1 - sh), gl * (1 - sh), gh * (1 - sh),
+                 ["gross - captured"], note, "estimated")
+        elif act == "combustion-to-process-identity":
+            # a sourced combustion figure that is really a process burn with no carrier
+            # row (the FCC regenerator's coke; full check F009, 2026-12-01): it becomes
+            # process CO2, combustion is the named fuels x their factors, total = parts
+            (cc, cl, ch), cr = val(h, "emissions-combustion")
+            setv(k, h, "emissions-process", cc, cl, ch, [_input(cr, f"{k} emissions-combustion_co2")] if cr else [],
+                 note, worst([(cr or {}).get("grade", "sourced"), "estimated"]))
+            c, lo, hi, ins = fuel_co2(h)
+            setv(k, h, "emissions-combustion", c, lo, hi, ins, note)
+            parts_total(k, h, note)
+        elif act == "process-capture":
+            # a route that separates its own process CO2 and sends it to the capture
+            # service (indirect calciner; full check F005, 2026-12-01): process CO2 = arg
+            # where given (stoichiometric, estimated), captured = share-to-capture x the
+            # process CO2 (the request to the capture node), total = gross - captured
+            if fnum(r.get("arg")) is not None:
+                x = fnum(r.get("arg"))
+                setv(k, h, "emissions-process", x, x, x, [f"process CO2 {x:g} t/t (stoichiometric)"], note, "estimated")
+            (cc, cl, ch), _ = val(h, "emissions-combustion")
+            (pc, pl, ph), _ = val(h, "emissions-process")
+            st = h.get(("share-to-capture", "co2"))
+            sh = (fnum(st.get("central")) or 100) / 100 if _live(st) else 1.0
+            setv(k, h, "emissions-captured", pc * sh, pl * sh, ph * sh,
+                 [f"share-to-capture {sh:.1%} x process CO2"], note, "estimated")
+            setv(k, h, "emissions-total", cc + pc * (1 - sh), cl + pl * (1 - sh), ch + ph * (1 - sh),
                  ["gross - captured"], note, "estimated")
         elif act == "net-identity":
             (cc, cl, ch), _ = val(h, "emissions-combustion")
@@ -3516,6 +3582,10 @@ def _efficiency_fixes(psum, records, ctx, stats):
 
         def put(p, t, c, lo, hi, unit, ins, grade="identity"):
             lo, hi = (min(lo, hi, c), max(lo, hi, c)) if lo is not None and hi is not None else (None, None)
+            # an identity takes the worst grade of the rows it reads (S197; full check F021)
+            reads = [x for x in (eff, sec) if _live(x)] + [x for (q, tg), x in h.items()
+                                                          if q == "feedstock-consumption" and tg and _live(x)]
+            grade = worst([grade] + [x.get("grade") or "sourced" for x in reads])
             _put(psum, h, _row(k, p, t, unit, c, lo, hi, grade, rule, ins, "", note), stats, "efficiency-fix")
 
         def scale_sec(f, why):
@@ -3601,7 +3671,10 @@ def _ccs_efficiency(psum, ctx, stats):
             continue
         for t in ("", "heat"):
             if t == "" or _live(h.get(("efficiency", t))):
-                _put(psum, h, _row(k, "efficiency", t, "%", v, None, None, "identity", rule,
+                _put(psum, h, _row(k, "efficiency", t, "%", v, None, None,
+                                   worst(["identity", sec.get("grade") or "sourced"]
+                                         + [x.get("grade") or "sourced" for (q, tg), x in h.items()
+                                            if q == "feedstock-consumption" and tg and _live(x)]), rule,
                                    [_input(sec, f"{k} {SEC}"), f"feed {feed:.4g}"], "",
                                    "net of capture; the host keeps its own efficiency"), stats, "ccs-efficiency")
         n += 1
@@ -3628,6 +3701,35 @@ def _ccs_efficiency(psum, ctx, stats):
 
 
 
+def _strong_not_below_moderate(psum, ctx, stats):
+    """A strong efficiency variant does at least what the moderate one does, so it
+    costs at least as much: where the strong variant's capex is below the moderate
+    variant's of the same host, it takes the moderate's (full check F014,
+    2026-12-01; the bucket increments came from different measure sets)."""
+    rule = {"rule-id": "strong-not-below-moderate", "method": "variant-order",
+            "formula": "strong capex = max(strong, moderate)",
+            "rationale": "Full check F014 (Brad 2026-12-01): a strong variant is not cheaper than the moderate one."}
+    n = 0
+    for k in ctx["arch"]:
+        if not k.endswith("_efficiency-strong"):
+            continue
+        m = k[: -len("_efficiency-strong")] + "_efficiency-moderate"
+        h, hm = ctx["have"].get(k, {}), ctx["have"].get(m, {})
+        cs, cm = h.get(("capex", "")), hm.get(("capex", ""))
+        if not (_live(cs) and _live(cm)):
+            continue
+        vs, vm = fnum(cs["central"]), fnum(cm["central"])
+        if vs is None or vm is None or vs >= vm:
+            continue
+        c, lo, hi = _lohi(cm)
+        _put(psum, h, _row(k, "capex", "", cm["unit"], c, lo, hi,
+                           worst(["estimated", cm.get("grade") or "sourced", cs.get("grade") or "sourced"]), rule,
+                           [_input(cm, f"{m} capex")], cm.get("sources", ""),
+                           f"was {vs:.4g}, below the moderate variant's"), stats, "strong-not-below-moderate")
+        n += 1
+    stats["strong variants raised to the moderate capex"] = n
+
+
 SIZE_FACTOR = {"t": 1000.0, "GJ": 31536.0}
 
 
@@ -3640,6 +3742,14 @@ def _size_closure(psum, ctx, stats):
     rule = {"rule-id": "size-closure", "method": "size-closure",
             "formula": "capacity x capacity factor = annual output",
             "rationale": "Consistency check 2026-11-07; Brad 2026-10-28 size alignment."}
+    # archetypes whose annual output is the median of existing facilities keep their
+    # sourced capacity factor and the capacity follows (Brad 2026-10-21; full check
+    # F001, 2026-12-01: closing on the capacity factor paired a large-plant capacity
+    # with a median facility's output, so SAGD ran at 13%)
+    anchored = set()
+    for r in rules():
+        if r.get("status") == "active" and r.get("method") == "capacity-from-output":
+            anchored |= set(split_list(_scope(r).get("archetype", "").replace("|", ";")))
     n = 0
     for k, a in ctx["arch"].items():
         h = ctx["have"].get(k, {})
@@ -3654,7 +3764,7 @@ def _size_closure(psum, ctx, stats):
         if abs(o - exp) <= 0.02 * exp:
             continue
         x2 = o / (c * f) * 100
-        if x2 <= 100:
+        if x2 <= 100 and k not in anchored:
             _put(psum, h, _row(k, "capacity-factor", "", "%", x2, None, None,
                                worst(["identity", ao.get("grade") or "sourced", cap.get("grade") or "sourced"]), rule,
                                [_input(ao, "annual-output"), _input(cap, "capacity")], "",

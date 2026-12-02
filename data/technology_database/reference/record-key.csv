@@ -181,6 +181,7 @@ tp-agora_2021_001-0006,agora_2021_001:shaft-furnace_direct-reduction@steel-produ
 tp-agora_2021_001-0007,agora_2021_001:shaft-furnace_direct-reduction@steel-production-routes-eu27-2017-part-e-sect-2-1-table-e-1|co2|0.5|||t/t
 tp-agora_2021_001-0013,agora_2021_001:shaft-furnace_electrolytic-hydrogen@direct-reduction-with-hydrogen-eaf-fact-sheet-part-e-sect-2-2|||532|630|2020_EUR/t
 tp-agora_2021_001-0042,agora_2021_001:boiler_electric@steam-from-power-to-heat-fact-sheet-part-e-sect-3-2||500|||degC
+tp-agora_2021_001-0054,agora_2021_001:heat-pump_industrial@steam-from-power-to-heat-fact-sheet-part-e-sect-3-2||200|||degC
 tp-ajsi_2016_001-0007,ajsi_2016_001:electric-arc-furnace_scrap-preheating@a-1-high-temperature-continuous-scrap-preheating-eaf-applied-to-the-model-plant-table-p-9-sheet-p-13|electricity|280.0|||kWh/t
 tp-ajsi_2016_001-0009,ajsi_2016_001:electric-arc-furnace_scrap-preheating@a-2-medium-temperature-batch-scrap-preheating-eaf-applied-to-the-model-plant-table-p-9-sheet-p-14|electricity|390.0|||kWh/t
 tp-alcoa_2022_001-0009,alcoa_2022_001:evaporator_falling-film_mvr@wagerup-65-tph-evaporator-options-kpi-comparison-sect-4-2-3-table-1||93.08|||2021_AUD/t-per-yr
@@ -265,6 +266,7 @@ tp-brandt_2022_001-0052,brandt_2022_001:gas-treatment-unit_amine-sweetening@acid
 tp-brinkmann_2014_001-0002,brinkmann_2014_001:electrolysis-cell_membrane@chlor-alkali-electrolysis-eu-27-and-efta-plant-data|steam|0.703|0.46|1.5|t/t
 tp-brinkmann_2016_001-0028,brinkmann_2016_001:separator_membrane-bioreactor@membrane-bioreactor-sanofi-chimie-aramon-fr-sect-3-3-3-2-table-3-137|electricity|12.5|||kWh/m3
 tp-brinkmann_2016_001-0067,brinkmann_2016_001:gas-treatment-unit_catalytic-oxidation@catalytic-oxidation-sect-3-5-1-3-6-tables-3-208-and-3-211|natural-gas||0|100|Nm3/1000-Nm3
+tp-caelp_2024_001-0019,caelp_2024_001:heat-pump_electricity@manufacturing-indirect-heat-table-2-appendix-a-1||200|||degC
 tp-caelp_2024_001-0025,caelp_2024_001:boiler_electricity@manufacturing-indirect-heat-table-2-appendix-a-1||175|||2022_USD/kW
 tp-caelp_2024_001-0035,caelp_2024_001:boiler_natural-gas@manufacturing-indirect-heat-table-2-appendix-a-1||234|||2022_USD/kW
 tp-canadian-natural_2025_001-0001,canadian-natural_2025_001:well_sagd@jackfish-1-sagd-plant-2024-operations-sect-4-3-8c-slide-35||2059116|||m3/yr
@@ -579,6 +581,7 @@ tp-element-energy_2018_001-0082,element-energy_2018_001:boiler_fuel-fired@techno
 tp-element-energy_2018_001-0084,element-energy_2018_001:boiler_fuel-fired@technology-assumption-table-app-7-2-pp-65-66-100-h2-fuel-boilers||199.0|||2018_GBP/kW
 tp-element-energy_2018_001-0085,element-energy_2018_001:boiler_fuel-fired@technology-assumption-table-app-7-2-pp-65-66-100-h2-fuel-boilers||3.98|||2018_GBP/kW-per-yr
 tp-element-energy_2018_001-0087,element-energy_2018_001:furnace_hydrogen-fired@technology-assumption-table-app-7-2-pp-65-66-100-h2-fuel-heaters|hydrogen|1.09|||kWh/kWh-thermal-output
+tp-element-energy_2018_001-0212,element-energy_2018_001:heat-pump_industrial@technology-data-sheet-app-7-3-open-loop-high-temperature-heat-pump-mvr||165|||degC
 tp-element-energy_2018_001-0221,element-energy_2018_001:melting-furnace_electric-melter@technology-data-sheet-app-7-3-all-electric-glass-furnace|||5|8|years
 tp-element-energy_2018_001-0224,element-energy_2018_001:boiler_fuel-fired@technology-data-sheet-app-7-3-100-hydrogen-boiler-steam||199|||2018_GBP/kW
 tp-element-energy_2018_001-0226,element-energy_2018_001:boiler_fuel-fired@technology-data-sheet-app-7-3-100-hydrogen-boiler-steam||2.0|||2018_GBP/kW-per-yr
@@ -1050,6 +1053,8 @@ tp-kidnay_2019_001-0003,kidnay_2019_001:gas-treatment-unit_amine-sweetening_dga@
 tp-kidnay_2019_001-0005,kidnay_2019_001:gas-treatment-unit_amine-sweetening_dea@amine-treating-representative-operating-parameters-sect-10-2-1-table-10-3|heat||235|280|kJ/L
 tp-kidnay_2019_001-0007,kidnay_2019_001:gas-treatment-unit_amine-sweetening_mdea@amine-treating-representative-operating-parameters-sect-10-2-1-table-10-3|heat||220|250|kJ/L
 tp-kidnay_2019_001-0032,kidnay_2019_001:liquefaction-train_base-load@generic-liquefaction-plant-2003-two-train-8-mtpa-greenfield-sect-18-7-1||4|||Mt/yr
+tp-kiss_2017_001-0005,kiss_2017_001:vapour-recompressor_mechanical@heat-pump-type-comparison-10-mw-heat-pump-between-column-condenser-and-reboiler-sect-5-3-6-5-8-tables-5-5-5-6||200|||degC
+tp-kiss_2017_001-0020,kiss_2017_001:heat-pump_compression-resorption@heat-pump-type-comparison-10-mw-heat-pump-between-column-condenser-and-reboiler-sect-5-3-6-5-8-tables-5-5-5-6||180|||degC
 tp-kiss_2017_001-0071,kiss_2017_001:distillation-column_compression-resorption@compression-resorption-heat-pump-on-a-distillation-column-kuang-2008-sect-10-4-table-10-4|electricity|4.5|||kWh/t
 tp-kiss_2017_001-0072,kiss_2017_001:distillation-column_compression-resorption@compression-resorption-heat-pump-on-a-distillation-column-kuang-2008-sect-10-4-table-10-4|fuel|6.078|||kWh/t
 tp-kiss_2017_001-0073,kiss_2017_001:distillation-column_compression-resorption@compression-resorption-heat-pump-on-a-distillation-column-kuang-2008-sect-10-4-table-10-4||165|||degC
@@ -1140,6 +1145,7 @@ tp-lazard_2024_001-0083,lazard_2024_001:electrolyzer_alkaline@pink-hydrogen-alka
 tp-lazard_2024_001-0094,lazard_2024_001:electrolyzer_alkaline@pink-hydrogen-alkaline-electrolyzer-20-100-mw-lcoh-key-assumptions|hydrogen||3.07|3.86|2024_USD/kg
 tp-lazard_2024_001-0095,lazard_2024_001:electrolyzer_alkaline@pink-hydrogen-alkaline-electrolyzer-20-100-mw-lcoh-key-assumptions|hydrogen||1.11|1.89|2024_USD/kg
 tp-ldes-council_2022_001-0005,ldes-council_2022_001:boiler_fuel-fired_ccs-diffuse@steam-decarbonization-lcoh-benchmark-sect-3-exhibit-9-appendix-a2||95|||%
+tp-ldes-council_2022_001-0027,ldes-council_2022_001:heat-pump_industrial@steam-decarbonization-lcoh-benchmark-sect-3-exhibit-9-appendix-a2||160|||degC
 tp-leeson_2017_001-0006,leeson_2017_001:capture-unit_calcium-looping@cement-kiln|||52|94|%
 tp-leeson_2017_001-0007,leeson_2017_001:capture-unit_post-combustion@blast-furnace|||50|55|%
 tp-lemar_2001_001-0005,lemar_2001_001:reciprocating-engine_chp@natural-gas-chp-45-75-kw-table-2|natural-gas|11000.0|||Btu/kWh
@@ -1217,6 +1223,7 @@ tp-martin_2000_002-0025,martin_2000_002:digester_sulphite@process-energy-use-by-
 tp-martin_2000_002-0047,martin_2000_002:debarker_wood-preparation@1994-us-baseline-by-process-stage-table-1-p-17|electricity|0.139568|||GJ/t
 tp-martin_2000_002-0086,martin_2000_002:dryer_condebelt@condebelt-greenfield-cost-sect-vi-p-32||110|||2000_USD/t-per-yr
 tp-martin_2000_002-0087,martin_2000_002:dryer_electric@advanced-technologies-sect-vi-pp-36-38|electricity|4.08|||GJ/t
+tp-marzouk_2025_001-0004,marzouk_2025_001:solar-collector@ship-collector-classification-sect-1-1-tables-1-2||400|||degC
 tp-masanet_2012_001-0099,masanet_2012_001:lighting_led@lighting-sources-table-7|||10|120|lm/W
 tp-material-economics_2019_001-0003,material-economics_2019_001:smelting-vessel_bath-reduction@co2-intensity-of-eu-steel-production-routes-exhibit-2-7|co2|1.5|||t/t
 tp-material-economics_2019_001-0005,material-economics_2019_001:shaft-furnace_direct-reduction@co2-intensity-of-eu-steel-production-routes-exhibit-2-7|co2|1.1|||t/t
@@ -1240,6 +1247,8 @@ tp-mckane-hasanbeigi_2010_001-0066,mckane-hasanbeigi_2010_001:fan_electricity_me
 tp-mckane-hasanbeigi_2010_001-0067,mckane-hasanbeigi_2010_001:motor_variable-speed@fan-systems-medium-efficiency-base-case-us-canada-eu-tables-5-6-9|electricity|2.0833|||GJ/GJ
 tp-mckane-hasanbeigi_2010_001-0074,mckane-hasanbeigi_2010_001:fan_optimization@fan-systems-medium-efficiency-base-case-us-canada-eu-tables-5-6-9|electricity|2.2523|||GJ/GJ
 tp-mckane-hasanbeigi_2010_001-0081,mckane-hasanbeigi_2010_001:fan_electricity_airflow-correction@fan-systems-medium-efficiency-base-case-us-canada-eu-tables-5-6-9|electricity|2.381|||GJ/GJ
+tp-mcmillan_2021_001-0015,mcmillan_2021_001:heat-pump_industrial_pv-ambient@solar-technology-packages-sam-sect-3-2-table-6-table-c-1-app-d|heat|160|||degC
+tp-mcmillan_2021_001-0016,mcmillan_2021_001:heat-pump_industrial_waste-heat-recovery@solar-technology-packages-sam-sect-3-2-table-6-table-c-1-app-d|heat|160|||degC
 tp-meg_2025_001-0001,meg_2025_001:well_sagd@christina-lake-regional-project-scheme-10773-all-phases-calendar-2024-sect-1-1||5936001|||m3/yr
 tp-meyers_1997_001-0019,meyers_1997_001:reactor_fluid-catalytic-cracking@kellogg-fcc-50-000-bpsd-ch-3-2-investment-costs-and-utilities|steam||-200|-40|lb/bbl
 tp-meyers_1997_001-0023,meyers_1997_001:reactor_fluid-catalytic-cracking@uop-fcc-35-000-bpsd-without-power-recovery-ch-3-3-tables-3-3-8-3-3-9|steam|20.3|||lb/bbl
@@ -1506,6 +1515,7 @@ tp-perez-ramirez_2003_001-0020,perez-ramirez_2003_001:reactor_catalytic-n2o_quat
 tp-perez-ramirez_2003_001-0021,perez-ramirez_2003_001:reactor_catalytic-n2o_quaternary-decomposition@n2o-abatement-cost-existing-plant-sect-6-1-table-11|co2e||1.4|1.6|2003_EUR/t-CO2-eq
 tp-pfeifer_2002_001-0011,pfeifer_2002_001:electric-arc-furnace_high-efficiency@eaf-energy-balance-60-t-furnace-with-scrap-preheating-1990-table-2|electricity|427|||kWh/t
 tp-pfeifer_2002_001-0012,pfeifer_2002_001:electric-arc-furnace_high-efficiency@eaf-energy-balance-60-t-furnace-with-scrap-preheating-1990-table-2||58.8|||%
+tp-philibert_2017_001-0018,philibert_2017_001:solar-collector_solar@solar-heat||100||160|degC
 tp-pospisil_2019_001-0007,pospisil_2019_001:liquefaction-train_single-mixed-refrigerant@simulation-results-qyyum-table-2|not-stated|0.3807|||kWh/kg
 tp-pospisil_2019_001-0008,pospisil_2019_001:liquefaction-train_single-mixed-refrigerant@simulation-results-qyyum-et-al-hydraulic-turbine-table-2|not-stated|0.3179|||kWh/kg
 tp-pospisil_2019_001-0009,pospisil_2019_001:liquefaction-train_single-mixed-refrigerant@simulation-results-nguyen-table-2|not-stated||0.28|0.56|kWh/kg
@@ -1542,6 +1552,9 @@ tp-rehfeldt_2018_001-0060,rehfeldt_2018_001:kiln_legacy_semi-dry@non-metallic-mi
 tp-rehfeldt_2018_001-0069,rehfeldt_2018_001:reactor_adipic-acid@basic-chemicals-adipic-acid-table-1|fuel|26.91|||GJ/t
 tp-rehfeldt_2018_001-0079,rehfeldt_2018_001:electrolysis-cell_chlor-alkali-membrane@basic-chemicals-chlorine-membrane-table-1|fuel|1.85|||GJ/t
 tp-rehfeldt_2024_001-0001,rehfeldt_2024_001:boiler_electric@electric-boilers-fact-sheet-2023-column-table-2-sect-3-1-1||500|||degC
+tp-rehfeldt_2024_001-0007,rehfeldt_2024_001:heat-pump_industrial@heat-pumps-fact-sheet-2023-column-table-3-sect-3-1-2||165|||degC
+tp-rehfeldt_2024_001-0010,rehfeldt_2024_001:heat-pump_industrial@heat-pumps-fact-sheet-expected-2035-table-3-sect-3-1-2|||200|300|degC
+tp-rehfeldt_2024_001-0047,rehfeldt_2024_001:heat-pump_industrial@heat-pumps-fact-sheet-2023-column-table-3-sect-3-1-2|heat|||250|degC
 tp-rehfeldt_2024_001-0066,rehfeldt_2024_001:furnace_reheating@steel-rolling-flat-products-germany-sect-4-1-1|electricity|0.4|||GJ/t
 tp-rehfeldt_2024_001-0070,rehfeldt_2024_001:steam-cracker_fired-tubular@steam-cracking-ethylene-sect-4-1-2|heat|35.9|||GJ/t
 tp-rehfeldt_2024_001-0073,rehfeldt_2024_001:reactor_adipic-acid@adipic-acid-sect-4-1-2|fuel|26.9|||GJ/t
@@ -1567,7 +1580,10 @@ tp-remus_2013_001-0075,remus_2013_001:shaft-furnace_midrex@direct-reduction-proc
 tp-remus_2013_001-0081,remus_2013_001:reactor_finmet@direct-reduction-processes-finmet-table-10-2||500000|||t/yr
 tp-remus_2013_001-0085,remus_2013_001:shaft-furnace_direct-reduction@comparison-of-ironmaking-routes-table-10-6||1360000|||t/yr
 tp-ren_2009_001-0118,ren_2009_001:reactor_syngas-methanol@methane-to-olefins-energy-and-co2-analysis-ch-3-tables-3-2-to-3-7|co2|0.042|||t/GJ
+tp-rightor_2020_001-0002,rightor_2020_001:heat-pump_industrial@industrial-heat-pumps-90-160-degc-appendix-a-table-a1|||90|160|degC
 tp-rightor_2020_001-0004,rightor_2020_001:heat-pump_industrial@industrial-heat-pumps-advanced-capabilities-and-commercial-units-sect-heat-pumps|||950|1100|%
+tp-rissman_2022_001-0029,rissman_2022_001:heat-pump_100-180c@low-temperature-industrial-heat-table-3||180|||degC
+tp-rissman_2023_001-0022,rissman_2023_001:heat-pump_industrial-75c-lift@heat-cost-comparison-assumptions-figure-11||165|||degC
 tp-rootzen_2017_001-0001,rootzen_2017_001:kiln_dry-precalciner@average-existing-nordic-cement-plant-c0-period-0-tables-3-4-6||1500000|||t/yr
 tp-rootzen_2017_001-0011,rootzen_2017_001:kiln_dry-precalciner_ccs-diffuse@kiln-system-with-post-combustion-mea-capture-c2-period-1-tables-3-5-6||50|||years
 tp-rootzen_2017_001-0015,rootzen_2017_001:kiln_oxy-fuel@kiln-system-with-full-oxy-combustion-and-capture-c3-period-1-tables-3-5-6||50|||years
@@ -1575,6 +1591,7 @@ tp-rootzen_2017_001-0018,rootzen_2017_001:kiln_dry-precalciner@average-existing-
 tp-rouwenhorst_2019_001-0002,rouwenhorst_2019_001:steam-reformer_naphtha-ammonia@large-scale-ammonia-production-routes-sect-2-1-table-1|fuel|9.7|||kWh/kg
 tp-rouwenhorst_2019_001-0010,rouwenhorst_2019_001:reactor_haber-bosch-loop_high-pressure@small-scale-ammonia-synthesis-loops-sect-2-2-table-2|electricity|4|||kWh/kg
 tp-rouwenhorst_2019_001-0011,rouwenhorst_2019_001:reactor_haber-bosch-loop_medium-pressure@small-scale-ammonia-synthesis-loops-sect-2-2-table-2|electricity|3.62|||kWh/kg
+tp-rtc_2022_001-0001,rtc_2022_001:heat-pump_industrial@electric-heat-pump-technology-overview-pp-2-4||160|||degC
 tp-rtc_2022_001-0004,rtc_2022_001:heat-pump_industrial@cop-and-lcoh-by-input-and-output-temperature-p-6-heat-source-50-degc-output-70-degc||1090.0|||%
 tp-rtc_2022_001-0005,rtc_2022_001:heat-pump_industrial@cop-and-lcoh-by-input-and-output-temperature-p-6-heat-source-50-degc-output-70-degc||3.8|||2022_USD/MMBtu
 tp-rtc_2022_001-0008,rtc_2022_001:heat-pump_industrial@cop-and-lcoh-by-input-and-output-temperature-p-6-heat-source-50-degc-output-90-degc||7.9|||2022_USD/MMBtu
@@ -1582,6 +1599,7 @@ tp-rtc_2022_001-0011,rtc_2022_001:heat-pump_industrial@cop-and-lcoh-by-input-and
 tp-rtc_2022_001-0014,rtc_2022_001:heat-pump_industrial@cop-and-lcoh-by-input-and-output-temperature-p-6-heat-source-30-degc-output-80-degc||9.5|||2022_USD/MMBtu
 tp-rtc_2022_001-0017,rtc_2022_001:heat-pump_industrial@cop-and-lcoh-by-input-and-output-temperature-p-6-heat-source-80-degc-output-120-degc||8.7|||2022_USD/MMBtu
 tp-rtc_2022_001-0020,rtc_2022_001:heat-pump_industrial@cop-and-lcoh-by-input-and-output-temperature-p-6-heat-source-90-degc-output-160-degc||18.6|||2022_USD/MMBtu
+tp-rtc_2023_001-0002,rtc_2023_001:heat-pump_electricity@renewable-thermal-technologies-and-temperature-p-11||130||160|degC
 tp-sanchez-berriel_2016_001-0012,sanchez-berriel_2016_001:kiln_dry-precalciner@capex-and-production-capacity-by-technology-table-3||750000|||t/yr
 tp-sanchez-berriel_2016_001-0013,sanchez-berriel_2016_001:binder_portland-cement@foreground-data-per-t-cement-pilot-level-tables-1-2|electricity|121|||kWh/t
 tp-sanchez-berriel_2016_001-0014,sanchez-berriel_2016_001:binder_blended-cement_zeolite@foreground-data-per-t-cement-pilot-level-tables-1-2|electricity|111|||kWh/t
@@ -1601,6 +1619,7 @@ tp-saygin_2012_001-0042,saygin_2012_001:blast-furnace@dutch-fysi-2-0-model-curre
 tp-saygin_2012_001-0065,saygin_2012_001:kiln_dry-precalciner@dutch-fysi-2-0-model-current-best-practice-technology-appendix-5-d-table-5-d-4|electricity|0.1|||GJ/t
 tp-saygin_2012_001-0067,saygin_2012_001:kiln_dry-precalciner_advanced@dutch-fysi-2-0-model-new-and-emerging-technologies-2040-appendix-5-d-table-5-d-4|fuel|2.5|||GJ/t
 tp-saygin_2012_001-0084,saygin_2012_001:electrolysis-cell_aluminium-smelting@dutch-fysi-2-0-model-current-best-practice-technology-appendix-5-d-table-5-d-4|fuel|3.1|||GJ/t
+tp-saygin_2012_001-x001,saygin_2012_001:electrolysis-cell_aluminium-smelting@dutch-fysi-2-0-model-current-best-practice-technology-appendix-5-d-table-5-d-4|fuel|2.1|||GJ/t
 tp-scalet_2013_001-0042,scalet_2013_001:furnace_glass-regenerative_cross-fired@flat-glass-sector-overview-sect-1-4-3|||12|15|years
 tp-scalet_2013_001-0055,scalet_2013_001:melting-furnace_electric-melter@domestic-glass-sector-overview-furnace-costs-and-campaigns-sect-1-6-3|||3|6|years
 tp-scalet_2013_001-0074,scalet_2013_001:melting-furnace_electric-melter@special-glass-electric-furnace-example-furnace-1-borosilicate-38-t-d-sect-4-2-1-table-4-4||5|||years
@@ -1612,6 +1631,8 @@ tp-scalet_2013_001-0112,scalet_2013_001:melting-furnace_electric-melter@high-tem
 tp-schemme_2020_001-0010,schemme_2020_001:reactor_co2-to-alcohol_ethanol@ethanol-synthesis-from-h2-and-co2-300-mw-fuel-output-table-3-p-20-tables-a1-a2-p-29||557.9|||2020_EUR/kW
 tp-schemme_2020_001-0089,schemme_2020_001:reactor_co2-to-hydrocarbon_fischer-tropsch@diesel-and-kerosene-fischer-tropsch-synthesis-from-h2-and-co2-300-mw-fuel-output-table-3-p-20-tables-a1-a2-p-29||666.6|||2020_EUR/kW
 tp-schlesinger_2011_001-0119,schlesinger_2011_001:smelting-vessel_flash@copper-extraction-complex-0-5-cu-ore-fixed-investment-and-operating-cost-tables-22-1-22-10||9000|||2011_USD/t-per-yr
+tp-schlosser_2020_001-0005,schlosser_2020_001:heat-pump_industrial@very-high-temperature-heat-pumps-hcfo-hfc-hfo-sect-3-4-1-table-1|||80|160|degC
+tp-schlosser_2020_001-0009,schlosser_2020_001:heat-pump_industrial@water-steam-very-high-temperature-heat-pumps-direct-steam-generation-sect-4-3-table-3|||110|160|degC
 tp-schneider_2015_001-0001,schneider_2015_001:kiln_dry-precalciner@thermal-process-technology-abstract-sect-1-2|||12000|13000|t/d
 tp-schorcht_2013_001-0008,schorcht_2013_001:kiln_wet@cement-kilns-eu-27-fuel-energy-use-sect-1-3-3-1-table-1-18||3600|||t/d
 tp-schorcht_2013_001-0009,schorcht_2013_001:kiln_semi-dry_lepol@cement-kilns-eu-27-fuel-energy-use-sect-1-3-3-1-table-1-18||||3300|t/d
@@ -1647,6 +1668,7 @@ tp-stubbles_2000_001-0026,stubbles_2000_001:electric-arc-furnace@u-s-eaf-operati
 tp-stubdrup_2016_001-0003,stubdrup_2016_001:dryer_veneer-strand@particleboard-drying-sect-3-1-4-table-3-2|||200|370|degC
 tp-stubdrup_2016_001-0023,stubdrup_2016_001:press_hot-platen@particleboard-pressing-sect-3-1-4-table-3-2||260|||degC
 tp-stuckrath_2022_001-0009,stuckrath_2022_001:vapour-recompressor_distillation@vapor-recompression-in-distilling-ch-13-p-106-108||85|||degC
+tp-stuckrath_2022_001-0030,stuckrath_2022_001:solar-collector_compound-parabolic@solar-steam-four-fathers-distillery-jacksonville-ch-9-case-study-p-74||204|||degC
 tp-stuckrath_2022_001-0034,stuckrath_2022_001:chiller_electric-drive-centrifugal@chillers-ch-8-p-52-53|electricity|0.2|||GJ/GJ
 tp-stuckrath_2022_001-0036,stuckrath_2022_001:chiller_chilled-water_optimized@chiller-plant-optimization-green-proving-ground-ch-8-p-60|electricity|0.182|||GJ/GJ
 tp-suhr_2015_001-0047,suhr_2015_001:reactor_oxygen-delignification@oxygen-delignification-before-bleaching-sect-3-3-5|||35|40|2015_EUR-million
@@ -1665,6 +1687,10 @@ tp-suhr_2015_001-0193,suhr_2015_001:dryer_heat-pump@heat-recovery-with-heat-pump
 tp-suhr_2015_001-0195,suhr_2015_001:dryer_heat-pump@heat-recovery-with-heat-pumps-sect-7-4-3-emerging||105|||degC
 tp-suncor_2025_001-0001,suncor_2025_001:well_sagd@firebag-sagd-commercial-scheme-2024-reporting-year-approval-8870-slides-3-28||13602390|||m3/yr
 tp-suncor_2025_002-0001,suncor_2025_002:well_sagd@mackay-river-sagd-commercial-scheme-2024-reporting-year-approval-8668-slides-3-26||1878678|||m3/yr
+tp-svensson_2021_001-0003,svensson_2021_001:kiln_electric-plasma@integrated-pulp-and-paper-mill-121-5-kt-cao-yr||0.1|||2019_EUR-million
+tp-svensson_2021_001-0010,svensson_2021_001:kiln_electric-plasma@market-pulp-mill-208-2-kt-cao-yr||0.2|||2019_EUR-million
+tp-svensson_2021_001-0015,svensson_2021_001:kiln_lime-rotary@integrated-pulp-and-paper-mill-121-5-kt-cao-yr||0.2|||2019_EUR-million
+tp-svensson_2021_001-0019,svensson_2021_001:kiln_lime-rotary@market-pulp-mill-208-2-kt-cao-yr||0.3|||2019_EUR-million
 tp-talaei_2018_001-0002,talaei_2018_001:steam-reformer_ammonia_modern@modern-ammonia-plants-sect-3-1-2|natural-gas|28|||GJ/t
 tp-tijani_2022_001-0008,tijani_2022_001:steam-cracker_fired-tubular_abb-lummus-best@licensor-energy-use-naphtha-cracking-per-t-ethylene-p-16074-table-1||18|||GJ/t
 tp-tijani_2022_001-0010,tijani_2022_001:steam-cracker_fired-tubular_linde-best@licensor-energy-use-naphtha-cracking-per-t-ethylene-p-16074-table-1||21|||GJ/t

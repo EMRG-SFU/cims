@@ -116,8 +116,13 @@ def apply(psum: list[dict], records) -> dict:
 TIERS = ("low-temp", "medium-temp", "high-temp")
 
 
-def tier_of(temp: float) -> int:
-    """low below 150 degC, medium 150-400, high above 400 (design.md, Heat)."""
+def tier_of(temp: float, output: bool = False) -> int:
+    """low below 150 degC, medium 150-400, high above 400 (design.md, Heat).
+    For delivered heat (output=True) a boundary temperature counts in the tier
+    below it: heat delivered at 150 degC can serve only processes below 150 degC,
+    since the process needs a temperature difference to take it (2026-11-30)."""
+    if output:
+        return 0 if temp <= 150 else 1 if temp <= 400 else 2
     return 0 if temp < 150 else 1 if temp <= 400 else 2
 
 
@@ -126,12 +131,13 @@ TIER_TEMP = {"heat-process-tier": "heat-process-temp", "heat-output-tier": "heat
              "heat-waste-tier": "heat-waste-temp"}
 
 
-def tier_from(s) -> str:
-    """The tiers a temperature summary spans (central, low and high)."""
+def tier_from(s, output: bool = False) -> str:
+    """The tiers a temperature summary spans (central, low and high); output=True
+    for delivered heat (heat-output-temp), see tier_of."""
     vals = [float(s[x]) for x in ("central", "low", "high") if s.get(x) not in (None, "")]
     if not vals:
         return ""
-    return "; ".join(TIERS[tier_of(min(vals)):tier_of(max(vals)) + 1])
+    return "; ".join(TIERS[tier_of(min(vals), output):tier_of(max(vals), output) + 1])
 
 
 def tier_disagreements(psum, rec) -> list[str]:
@@ -145,7 +151,7 @@ def tier_disagreements(psum, rec) -> list[str]:
         if not col or s.get("target"):
             continue
         a = rec.by_key.get(s["archetype"])
-        want = tier_from(s)
+        want = tier_from(s, output=(col == "heat-output-tier"))
         if not want or not a:
             continue
         have = "; ".join(t for t in TIERS if t in (a.get(col) or ""))

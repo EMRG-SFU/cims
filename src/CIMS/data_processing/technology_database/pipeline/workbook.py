@@ -59,31 +59,34 @@ README = [
     ("p", "Energy is on a higher heating value (HHV) basis."),
     ("p", "Each GJ an archetype uses appears once: either as a fuel or electricity it uses directly "
           "(energy-requests sheet) or as steam or heat it buys from its sector's steam or heat node "
-          "(service-requests sheet). energy-delivered on the archetypes sheet is their sum, the energy "
+          "(service-requests sheet). energy-delivered-to-archetype on the archetypes sheet is their sum, the energy "
           "delivered to the unit. The steam node's own fuel and losses are on the archetypes that supply it "
           "(boilers, CHP, heat pumps), so never add them to a process archetype's energy. The machine drive a "
           "process archetype asks of its sector's pump, fan, compressed-air, materials-handling, and "
           "materials-processing nodes is split out of its own electricity at the sector's DOE energy-footprint "
           "shares (records/reference/machine-drive-share.csv): the service-requests sheet gives each request in "
-          "its node's unit and their electricity in machine-drive-electricity, which counts in energy-delivered. "
+          "its node's unit and their electricity in machine-drive-electricity, which counts in energy-delivered-to-archetype. "
           "Intermediates (oxygen, hydrogen, clinker, CO2 to capture) are not counted in it."),
     ("p", "Short column names: the energy-requests sheet names each column by its carrier alone (fuel, "
           "electricity, natural-gas); every value there is specific energy consumption, the energy per "
           "product-unit, and the CSVs keep the full name (specific-energy-consumption_<carrier>). The "
           "feedstock-requests sheet does the same (feedstock-consumption_<carrier> in the CSVs), and the "
-          "emissions-produced sheet names each column by type and species (total_co2, combustion_ch4; "
-          "emissions-<type>_<species> in the CSVs). On the archetypes sheet, energy-delivered is "
+          "emissions-produced sheet names each column by type and species (net_co2, combustion_ch4; "
+          "emissions-<type>_<species> in the CSVs). On the archetypes sheet, energy-delivered-to-archetype is "
           "specific-energy-consumption in the CSVs."),
     ("p", "Steam and heat are services when an archetype asks for them (service-requests sheet) and energy "
           "when it makes them (energy-produced sheet). Steam an archetype gives back to its sector's steam "
           "node goes to CIMS as a negative request on that node (archetype-service-request.csv)."),
-    ("p", "Emissions: the CO2-equivalent columns on the archetypes sheet (emissions-combustion, "
-          "emissions-process, emissions-total) are the species on the emissions-produced sheet at AR5 "
-          "100-year GWPs (CH4 28, N2O 265, SF6 23,500, CF4 6,630, C2F6 11,100). Where a source gives only "
-          "the CO2-equivalent, it is read as CO2. For every archetype and gas, emissions-total = "
-          "emissions-combustion + emissions-process - emissions-captured: the total is net of the CO2 the "
-          "archetype captures, which the archetypes sheet shows beside the CO2-eq columns (a capture unit "
-          "captures 1 t per t of its product, so its total is negative)."),
+    ("p", "Emissions say whether they are gross or net. emissions-combustion and emissions-process are "
+          "fossil and gross; emissions-gross-fossil is their sum; emissions-gross-biogenic is the biogenic "
+          "CO2 released at the unit, before capture; emissions-captured is all the CO2 captured, split into "
+          "emissions-captured-fossil (emissions avoided) and emissions-captured-biogenic (a negative "
+          "emission); and emissions-net = emissions-gross-fossil + emissions-gross-biogenic - "
+          "emissions-captured, which can go negative (a capture unit captures 1 t per t of its product). "
+          "The CO2-equivalent columns on the archetypes sheet are the species on the emissions-produced "
+          "sheet at AR5 100-year GWPs (CH4 28, N2O 265, SF6 23,500, CF4 6,630, C2F6 11,100; biogenic CO2 "
+          "at 1 in emissions-net). Where a source gives only the CO2-equivalent, it is read as CO2. A total "
+          "a source printed is kept as emissions-total-as-reported (Brad 2026-12-01)."),
     ("p", "Central value: the median of three or more examples, otherwise the value from the "
           "highest-ranked source. Low and high are the 25th and 75th percentiles of the examples where "
           "four or more give a value (the middle half), otherwise the widest values any example gives; "
@@ -169,7 +172,7 @@ CSV_NOTES = [
      "limits, and maximum shares, with their basis and locator."),
 ]
 # display names for a column on one sheet; the CSVs keep the column's own name (Brad 2026-11-27)
-DISPLAY = {("archetypes", "specific-energy-consumption"): "energy-delivered"}
+DISPLAY = {("archetypes", "specific-energy-consumption"): "energy-delivered-to-archetype"}
 
 
 # a prefix shown shorter on one sheet, since every column there shares it (Brad 2026-11-27;

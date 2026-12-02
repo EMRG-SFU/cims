@@ -206,6 +206,13 @@ def _apply(r, o, units, factor):
                 continue
             x = v / f if ("/product-unit" in u or "/(product-unit" in u) else v * f
             out[c] = float(f"{x:.6g}")    # 6 significant figures, as the CSVs
+        if o["product-unit"] == "GJ" and r.get("product-unit") == "GJ" and o.get("factor") != "process-heat":
+            # GJ of one energy product restated in GJ of another (shaft work as useful
+            # system output, full check F002): the efficiency scales with the factor
+            for c in ("efficiency", "efficiency_low", "efficiency_high"):
+                v = _num(r.get(c))
+                if v is not None:
+                    out[c] = float(f"{v * f:.6g}")
         canon = r.get("_capacity-canonical")
         if canon and o["product-unit"] == "GJ" and r.get("product-unit") in ("t", "m3", "GJ"):
             # one capacity unit per end use (Brad 2026-10-28): restated in MW of the
@@ -327,7 +334,11 @@ def expand(rows: list[dict], records, units: dict | None = None,
             for e in eus.get(k, []):
                 h = _home_of(e, f, asector, records)
                 lab = sub_label(e, label.get(e, e), override_for(ov, disp, k, e, r) or r, prods)
-                if h != f and (h, lab) not in seen:
+                # an end use with its own product override shows the archetype again in
+                # that product, even in its own band (full check F002, 2026-12-01: the
+                # fuel-driven drives restated as systems on the pumps, fans, and
+                # compressed-air nodes)
+                if (h != f or (k, e) in ov) and (h, lab) not in seen:
                     seen.add((h, lab))
                     placed.append((h, e, lab))
         else:

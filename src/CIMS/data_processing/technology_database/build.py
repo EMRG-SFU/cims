@@ -205,6 +205,9 @@ def main(argv) -> int:
     print("  pooled parameter rows by conversion class: "
           + ", ".join(f"{k} {cc[k]}" for k in ["as reported"] + normalise.convert.CLASSES if cc[k]))
     print("summarise")
+    unknown = sorted(set(summarise.projected()) - set(L.examples))
+    if unknown:   # records/reference/projected-example.csv must name live examples
+        raise SystemExit(f"projected-example.csv names unknown example-ids: {unknown[:10]}")
     psum = summarise.summarise(L.facts, rec, ("parameter", "target-norm"), L.examples)
     for r in psum:
         r["target"] = r.pop("target-norm")
@@ -246,6 +249,8 @@ def main(argv) -> int:
     print("  " + (", ".join(f"{k} {v}" for k, v in fst.items()) or "nothing to fill"))
     ri = roll_in.apply(psum, rec)
     print("  roll-ins: " + ", ".join(f"{k} {v}" for k, v in ri.items()))
+    # central choices on temperatures the roll-in made from -min and -max (full check F035)
+    fill._central_choices(psum, late=True)
     td = roll_in.tier_disagreements(psum, rec)
     if td:
         print(f"  heat tiers against their temperatures: {len(td)} to correct in "
@@ -335,7 +340,7 @@ def main(argv) -> int:
     order = {a["archetype"]: i for i, a in enumerate(rec.archetypes)}
     psum.sort(key=lambda r: (order.get(r["archetype"], 9999), r["parameter"], r["target"]))
     print(f"  carbon-balance fixes (S184): {carbon_balance.apply_fixes(psum, rec)} rows")
-    post = checks.summaries(psum)
+    post = checks.summaries(psum, rec)
     if post:
         for k, v in post.items():
             print(f"  FAIL {k}: {len(v)}: " + "; ".join(v[:8]))
@@ -396,6 +401,8 @@ def main(argv) -> int:
         elif "co2e" in t and not sp:
             off.append(f"{a} {p}: CO2-eq {t['co2e']:.4g} without species")
     print(f"  CO2-eq against the species: {len(off)} cells differ" + (": " + "; ".join(off[:12]) if off else ""))
+    print(f"  carrier rows that are not carriers set aside (full check F023): {carrier_parents(psum)}")
+    print(f"  ranges tidied (full check F033): {tidy_ranges(psum)}")
     # heat rejected and CHP electricity where no source gives them (Brad 2026-11-27)
     hp_rows, _ = heat_produced.derive(psum, fsum, rec)
     print(f"  energy produced, calculated: {len(hp_rows)} flows ("
@@ -403,7 +410,9 @@ def main(argv) -> int:
     # machine-drive requests split out of each process archetype's electricity (Brad 2026-11-27)
     md_rows = machine_drive.apply(psum, rec, {n for n in hier.nodes})
     print(f"  machine-drive requests: {len(md_rows)} rows on {len({r['archetype'] for r in md_rows})} archetypes, "
-          f"{sum(fnum(r['electricity-equivalent']) or 0 for r in md_rows):.4g} GJ of electricity per unit split out in all")
+          f"{sum(fnum(r['electricity-equivalent']) or 0 for r in md_rows if r.get('at-node') == min(x.get('at-node', '') for x in md_rows if x['archetype'] == r['archetype'])):.4g} "
+          f"GJ of electricity per unit split out in all; "
+          f"{len({r['archetype'] for r in md_rows if r.get('at-node')})} archetypes ask per node (more than one sector)")
     fsum.sort(key=lambda r: (order.get(r["archetype"], 9999), r["direction"], r["commodity"]))
     # secondary parameters (values by stream or part) have their own file
     # (modeller 2026-10-09); views still see every summary
@@ -412,8 +421,16 @@ def main(argv) -> int:
     for r in psum:
         if not str(r.get("central-from", "")).startswith(("median of", "weighted median")):
             r["p25"] = r["p75"] = ""
-    sec = [r for r in psum if placement.placement(r["parameter"], r["target"]) == "secondary"]
-    main = [r for r in psum if placement.placement(r["parameter"], r["target"]) != "secondary"]
+    # emissions in their reporting form: gross fossil, gross biogenic, captured, and net
+    # (Brad 2026-12-01, full check F016, F018); the working names stay in psum for the
+    # carbon balance and chain validation below
+    from .pipeline import emission_reporting
+    psum_out = emission_reporting.report(psum)
+    psum_out.sort(key=lambda r: (order.get(r["archetype"], 9999), r["parameter"], r["target"]))
+    print(f"  emissions reported as gross fossil, gross biogenic, captured, and net: "
+          f"{sum(1 for r in psum_out if r.get('rule-id') == 'id-emission-reporting')} rows")
+    sec = [r for r in psum_out if placement.placement(r["parameter"], r["target"]) == "secondary"]
+    main = [r for r in psum_out if placement.placement(r["parameter"], r["target"]) != "secondary"]
     write(OUTPUT / "archetype-parameter.csv",
           ["archetype", "parameter", "target", "unit"] + SUM_COLS + FILL_COLS, main)
     levelized_check.write_check(psum, L.facts)
@@ -424,6 +441,7 @@ def main(argv) -> int:
     alt = fuel_choice.alt_rows(psum, rec)
     alt.sort(key=lambda r: (order.get(r["archetype"], 9999), r["rank"] == "", r["rank"] or 0, r["carrier"]))
     write(OUTPUT / "archetype-alternative-carrier.csv", fuel_choice.ALT_COLS, alt)
+    unfilled = emission_reporting.report(unfilled)
     unfilled.sort(key=lambda r: (order.get(r["archetype"], 9999), r["parameter"], r["target"]))
     write(OUTPUT / "unfilled" / "archetype-parameter.csv",
           ["archetype", "parameter", "target", "unit"] + SUM_COLS + FILL_COLS,
@@ -440,10 +458,10 @@ def main(argv) -> int:
     for e in L.examples.values():
         e["n-facts"] = nf.get(e["example-id"], 0)
     sr = service_request.build(rec, md_rows)
-    cv = chain_validation.build(psum, rec)
+    cv = chain_validation.build(psum, rec, md_rows)
     print(f"  service requests: {len(sr)}; chain validations: {len({r['chain-id'] for r in cv})} chains")
     print("views")
-    v = views.build(rec, hier, L.examples, psum, fsum, include_empty="--quantified-only" not in argv)
+    v = views.build(rec, hier, L.examples, psum_out, fsum, include_empty="--quantified-only" not in argv)
     # heat-pump COPs by sector for the export to CIMS (Brad 2026-11-25, Navius review)
     from .pipeline import sector_cop
     app_rows = read(OUTPUT / "archetype-application.csv")
@@ -492,7 +510,7 @@ def main(argv) -> int:
                         "as the archetypes sheet. Steam and heat it buys from its sector's steam or heat node are on "
                         "the service-requests sheet, and so is the machine drive split out of its electricity (pumps, fans, "
                         "compressed air, materials handling and processing). These carriers, the steam and heat, and the "
-                        "machine-drive electricity add up to energy-delivered on the archetypes sheet, each GJ counted once. Fuel is on the most likely fuel (or the fuels "
+                        "machine-drive electricity add up to energy-delivered-to-archetype on the archetypes sheet, each GJ counted once. Fuel is on the most likely fuel (or the fuels "
                         "a co-fired process needs); fuel is the sum of the named fuels beside it, so add the named "
                         "fuels or fuel, not both. Other fuels that could serve the same end use, and purchased steam "
                         "against on-site firing, are in archetype-alternative-carrier.csv, which is not in this "
@@ -507,7 +525,7 @@ def main(argv) -> int:
                             "counted as energy use), per product-unit, for the same rows as the archetypes sheet.")}
     banded = {"archetypes": (wa[0], wa_rows) + wa[2:4] + ("_family", "_sub",
                              "One row per archetype in each end use it serves, with the heat its process needs. "
-                             "Capacity is in the unit named in capacity-unit. energy-delivered is all the energy "
+                             "Capacity is in the unit named in capacity-unit. energy-delivered-to-archetype is all the energy "
                              "delivered to the unit: the fuels and electricity it uses directly (energy-requests sheet) "
                              "plus the steam and heat and the machine drive it asks of other nodes (service-requests sheet), each GJ "
                              "once. What else it asks "
@@ -518,7 +536,7 @@ def main(argv) -> int:
              for name, (pre, banner) in SPLIT.items()}
     # steam and heat bought from the sector's steam or heat node are service requests: they sit
     # on the service-requests sheet, not with the fuels and electricity the unit uses directly;
-    # energy-delivered on the archetypes sheet counts both, each GJ once (Brad 2026-11-27).
+    # energy-delivered-to-archetype on the archetypes sheet counts both, each GJ once (Brad 2026-11-27).
     # Machine-drive requests, once added, count there at the electricity a typical system uses.
     REQUESTED = ("steam", "heat")
 
@@ -578,9 +596,9 @@ def main(argv) -> int:
     REQ_NOTE = {
         "steam": "Steam the archetype buys from its sector's steam node, GJ of steam delivered per product-unit; "
                  "boilers, CHP, heat pumps, and electric boilers compete to supply it there. Counted once, in "
-                 "energy-delivered on the archetypes sheet.",
+                 "energy-delivered-to-archetype on the archetypes sheet.",
         "heat": "Heat the archetype buys from its sector's heat node (hot water or supplied process heat), GJ "
-                "delivered per product-unit. Counted once, in energy-delivered on the archetypes sheet."}
+                "delivered per product-unit. Counted once, in energy-delivered-to-archetype on the archetypes sheet."}
     wc_grades, wc_flags = W["wide-carriers-species"][6], W["wide-carriers-species"][5]
     s_flags = set()
     for k in have_req:
@@ -591,12 +609,17 @@ def main(argv) -> int:
             s_units[c] = "GJ/product-unit"
         s_notes[q] = REQ_NOTE[k]
     # the electricity the machine-drive requests take from the archetype's own (Brad 2026-11-27):
-    # energy-requests + steam and heat + this = energy-delivered
+    # energy-requests + steam and heat + this = energy-delivered-to-archetype
     md_el = {}
+    # an archetype in more than one sector repeats its requests per node (at-node): count each once
+    first_at = {}
     for r in reqs:
         x = fnum(r.get("electricity-equivalent"))
-        if x is not None:
-            md_el[r["archetype"]] = md_el.get(r["archetype"], 0.0) + x
+        if x is None:
+            continue
+        if first_at.setdefault(r["archetype"], r.get("at-node", "")) != r.get("at-node", ""):
+            continue
+        md_el[r["archetype"]] = md_el.get(r["archetype"], 0.0) + x
     MDQ = "machine-drive-electricity"
     if md_el:
         s_cols += [MDQ]
@@ -604,7 +627,7 @@ def main(argv) -> int:
         s_notes[MDQ] = ("The electricity the machine-drive requests to the right take from the archetype's own "
                         "electricity, at the typical system's efficiency, GJ per product-unit. The fuels and "
                         "electricity on the energy-requests sheet, the steam and heat here, and this add up to "
-                        "energy-delivered on the archetypes sheet.")
+                        "energy-delivered-to-archetype on the archetypes sheet.")
         for a, x in md_el.items():
             cells.setdefault(a, {})[MDQ] = float(f"{x:.6g}")
             s_graded[(a, MDQ)] = "estimated"
@@ -834,7 +857,7 @@ def main(argv) -> int:
     flags_by = {n: W[k][5] for n, k in sheet_of.items()}
     grades_by = {n: W[k][6] for n, k in sheet_of.items()}
     notes_by["service-requests"], flags_by["service-requests"], grades_by["service-requests"] = s_notes, s_flags, s_graded
-    # the all-carrier total shows as energy-delivered on the archetypes sheet (Brad 2026-11-27);
+    # the all-carrier total shows as energy-delivered-to-archetype on the archetypes sheet (Brad 2026-11-27);
     # the CSVs keep specific-energy-consumption
     DELIVERED = ("Energy delivered to the unit per product-unit: the fuels and electricity it uses directly "
                  "(energy-requests sheet) plus the steam and heat it buys from its sector's steam or heat node "
@@ -844,11 +867,21 @@ def main(argv) -> int:
                  "(oxygen, hydrogen, clinker, CO2 to capture) are not counted: their energy is on their own "
                  "archetypes. HHV. specific-energy-consumption in the CSVs.")
     notes_by["archetypes"] = dict(notes_by["archetypes"], **{"specific-energy-consumption": DELIVERED})
+    # electricity on the energy-requests sheet is what the archetype keeps after the machine-drive split
+    # (Brad 2026-11-30)
+    EL_NOTE = ("Electricity the archetype uses directly, per product-unit, excluding the electricity its machine-drive "
+               "requests take (pumps, fans, compressed air, materials handling and processing; "
+               "machine-drive-electricity on the service-requests sheet). Add the two for all the electricity the "
+               "archetype uses. HHV. specific-energy-consumption_electricity in the CSVs.")
+    notes_by["energy-requests"] = dict(notes_by["energy-requests"],
+                                       **{"specific-energy-consumption_electricity": EL_NOTE})
     # the column legend gains the service-request columns and steam-returned (2026-11-25)
     leg = read(OUTPUT / "column-legend.csv")
     for r in leg:
         if r["sheet"] == "archetypes" and r["column"] == "specific-energy-consumption":
-            r["column"], r["note"] = "energy-delivered", DELIVERED
+            r["column"], r["note"] = "energy-delivered-to-archetype", DELIVERED
+        if r["column"] == "specific-energy-consumption_electricity":
+            r["note"] = EL_NOTE
     leg += [{"sheet": "service-requests", "column": c, "group": s_groups.get(c, ""), "unit": s_units.get(c, ""),
              "note": s_notes.get(c, "")} for c in s_cols if not c.endswith(("_low", "_high")) and c not in
             ("archetype", "label", "product-unit", "product")]
@@ -868,6 +901,77 @@ def main(argv) -> int:
           f"(carriers-species {len(W['wide-carriers-species'][0])}, secondary {len(W['wide-secondary-parameter'][0])} columns)")
     return 0
 
+
+
+def tidy_ranges(psum) -> int:
+    """Small range slips (full check F033, Brad 2026-12-01): a low or high that sits
+    past the central by a rounding difference (under 0.1%) takes the central; a carrier
+    that is the archetype's only carrier (equal to the total within 1%) takes the
+    total's range."""
+    sec = "specific-energy-consumption"
+    n = 0
+    for r in psum:
+        c = fnum(r.get("central"))
+        if c is None:
+            continue
+        for f, bad in (("high", lambda x: x < c), ("low", lambda x: x > c)):
+            x = fnum(r.get(f))
+            if x is not None and bad(x) and abs(x - c) <= 1e-3 * max(abs(c), 1e-12):
+                r[f] = r["central"]
+                n += 1
+    tots = {r["archetype"]: r for r in psum if r["parameter"] == sec and not (r.get("target") or "")
+            and fnum(r.get("central"))}
+    cars = defaultdict(list)
+    for r in psum:
+        t = r.get("target") or ""
+        if r["parameter"] == sec and t and not t.startswith("as-sourced") and fnum(r.get("central")) is not None:
+            cars[r["archetype"]].append(r)
+    for k, rs in cars.items():
+        tot = tots.get(k)
+        if not tot or fnum(tot.get("low")) is None or fnum(tot.get("high")) is None:
+            continue
+        tc = fnum(tot["central"])
+        named = [r for r in rs if r["target"] != "fuel"]
+        for r in rs:
+            if abs(fnum(r["central"]) - tc) <= 0.01 * tc and (r["target"] == "fuel" or len(named) == 1):
+                if (r.get("low"), r.get("high")) != (tot["low"], tot["high"]):
+                    r["low"], r["high"] = tot["low"], tot["high"]
+                    n += 1
+    return n
+
+
+def carrier_parents(psum) -> int:
+    """Carrier rows that do not add to the total move to target as-sourced-<target>
+    (secondary), so the carriers add up (Brad 2026-11-07; full check F023,
+    2026-12-01): a `not-stated` or `component` row (another source's total or a part
+    of it), and a `heat` row whose named sub-carriers (steam, fuels) already add up to
+    it while electricity + heat make the total (the parent of a split)."""
+    sec = "specific-energy-consumption"
+    by = defaultdict(dict)
+    for r in psum:
+        if r["parameter"] == sec and fnum(r.get("central")) is not None:
+            by[r["archetype"]][r.get("target") or ""] = r
+    n = 0
+
+    def aside(r, why):
+        r["central-from"] = f"{r.get('central-from', '')}; set aside: {why} (full check F023, Brad 2026-12-01)".lstrip("; ")
+        r["target"] = f"as-sourced-{r['target']}"
+
+    for k, h in by.items():
+        for t in ("not-stated", "component"):
+            if t in h:
+                aside(h[t], f"a '{t}' row is another source's total or a part, not a carrier")
+                n += 1
+        tot, heat = h.get(""), h.get("heat")
+        if tot and heat:
+            subs = [x for tg, x in h.items() if tg not in ("", "heat", "fuel", "electricity") and not tg.startswith("as-sourced")]
+            sv, hv = sum(fnum(x["central"]) for x in subs), fnum(heat["central"])
+            ev = fnum((h.get("electricity") or {}).get("central")) or 0.0
+            tv = fnum(tot["central"])
+            if subs and abs(sv - hv) <= 0.02 * max(hv, 1e-12) and abs(ev + hv - tv) <= 0.02 * max(tv, 1e-12):
+                aside(heat, "the heat row is the parent of the named carriers it is split into")
+                n += 1
+    return n
 
 
 EM_GASES = ("co2", "ch4", "n2o", "sf6", "cf4", "c2f6", "nox", "pfc")
@@ -899,7 +1003,8 @@ def emission_identity(psum, rec):
                             "low": f"{lo:.6g}" if abs(hi - lo) > 1e-12 else "",
                             "high": f"{hi:.6g}" if abs(hi - lo) > 1e-12 else "", "p25": "", "p75": "",
                             "n": 0, "grade": grade, "method": "identity", "rule-id": "id-emission-identity",
-                            "central-from": f"{grade}: {how} (build.emission_identity, Brad 2026-11-27)"})
+                            "central-from": f"{grade}: {how} (build.emission_identity, Brad 2026-11-27)",
+                            "inputs": how})     # not the template row's inputs (full check F021)
         return row
 
     for k, h in by.items():
@@ -935,12 +1040,13 @@ def emission_identity(psum, rec):
                 tt["central-from"] = (f"{tt.get('grade') or 'estimated'}: emissions-combustion + emissions-process; the CO2 "
                                       f"captured is biogenic, so it comes off emissions-biomass (was {was}; "
                                       "build.emission_identity, Brad 2026-11-27)")
-                bwas = bio["central"]
-                bio["central"] = f"{max(v(bio) - x, 0.0):.6g}"
-                for fld in ("low", "high"):
-                    if fnum(bio.get(fld)) is not None:
-                        bio[fld] = f"{max(fnum(bio[fld]) - x, 0.0):.6g}"
-                bio["central-from"] = f"{bio.get('central-from', '')}; less the fossil share once taken off the total, {x:.4g} (was {bwas})"
+                # emissions-biomass stays gross; the biogenic capture is its own row (F016)
+                if ("emissions-captured-biogenic", "co2") not in h:
+                    cbr = new_row(cp, k, "emissions-captured-biogenic", "co2", cc, cc, cc,
+                                  cp.get("grade") or "estimated", "the CO2 captured above the fossil parts is biogenic")
+                    cbr["unit"] = cp.get("unit", "")
+                    psum.append(cbr)
+                    h[("emissions-captured-biogenic", "co2")] = cbr
                 n["biogenic captures moved off the fossil total"] += 1
                 continue
             if cp and cc > pc + 1e-9 and not unit_cap:

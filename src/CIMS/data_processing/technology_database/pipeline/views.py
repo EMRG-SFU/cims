@@ -162,6 +162,8 @@ IDENT_NOTES = {
     "sources": "Short names of the sources behind the examples.",
 }
 WIDE_POOL_PARAMS = ("capex", "opex-fixed", "opex-variable", "specific-energy-consumption", "capacity")
+# kept in archetype-parameter.csv but not shown in the workbook (Brad 2026-11-30): one archetype has it
+WIDE_SKIP = {"year-unavailable"}
 SPREAD_NOTES = {
     "_low": ("25th percentile of the examples' values for {b} where four or more examples give one; "
              "otherwise the lowest value any example gives (for a filled value, the low end of the fill). "
@@ -203,7 +205,7 @@ def heat_sheet(view, heat_cells, records, pairs=None, reorder=True):
             order = [t for t in ("low-temp", "medium-temp", "high-temp") if t in v]
             if v == "not-applicable":
                 g = "not-applicable"
-            elif s and tier_from(s) == "; ".join(order):
+            elif s and tier_from(s, output=(tier == "heat-output-tier")) == "; ".join(order):
                 g = ("converted" if (k, temp) in flagged else s.get("grade", "sourced"))
             else:
                 g = "guess"
@@ -348,7 +350,7 @@ def build(records, hier, examples, summaries, flow_summaries, include_empty=True
     for k, cells in by_arch.items():
         for b, s in cells.items():
             where = SHEET.get(placement(*pt[b]))
-            if where:
+            if where and pt[b][0] not in WIDE_SKIP:
                 sheets[where][k][b] = s
     colmeta = {}
 
