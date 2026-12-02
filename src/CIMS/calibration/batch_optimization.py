@@ -49,13 +49,16 @@ def _():
     2. **Fit FICs + Lifetimes** (`optimize_total_market_share_fic_lifetime`) -> writes fics + lifetimes
     3. Reference.py (re-run with fitted fics/lifetimes) -> **Load Model** + **Plot All Nodes** + **Check Fit**
     4. **Refit FICs** (`optimize_total_market_share_fic`, lifetimes kept) -> writes fics
-    5. Turn on `dcc` in Reference.py, re-run -> **Load Model** + **Plot All Nodes** + **Check Fit**
-    6. **Refit FICs** again, with `dcc` on -> writes fics
-    7. Reference.py re-run to verify -> **Load Model** + **Plot All Nodes** + **Check Fit**; repeat 6–7 for nodes that drifted
+    5. Reference.py re-run to verify -> **Load Model** + **Plot All Nodes** + **Check Fit**; repeat 4–5 for nodes that drifted
 
-    Step 4 is optional when only the final calibrated state matters: **Check
-    Fit** after step 3 shows which nodes moved once every node's fitted values
-    were in the same run.
+    **Check Fit** after step 3 shows which nodes moved once every node's fitted
+    values were in the same run; only those need step 4.
+
+    Both fits use `scale_by_output=True` (FIC fitted per unit of output, in
+    lifecycle-cost units). It is identical to the raw fit where every output
+    is 1 and needed where outputs are large or differ between technologies.
+    Keep `fit_kwargs_stage1` and `fit_kwargs_refit` the same so the FICs are
+    comparable.
 
     Between points in the workflow: update `model_pickle_path`, re-run
     **Load Model**, then run only the section for the step you're on. The fit
@@ -202,7 +205,9 @@ def _():
 
 @app.cell
 def _():
-    fit_kwargs_stage1 = dict(scale_by_output=True)  # e.g. dict(ridge=1e-5)
+    # scale_by_output: fit FIC per unit of output (see the header). Add e.g.
+    # ridge=1e-5 here, and keep fit_kwargs_refit the same.
+    fit_kwargs_stage1 = dict(scale_by_output=True)
     return (fit_kwargs_stage1,)
 
 
@@ -307,13 +312,13 @@ def _(calibration_output_root, model, results_stage1):
 @app.cell(hide_code=True)
 def _():
     mo.md(r"""
-    ## Steps 4 and 6 — Refit FICs (All Nodes)
+    ## Step 4 — Refit FICs (All Nodes)
 
     `optimize_total_market_share_fic` at every node, keeping the lifetimes the
     loaded model already has (the ones step 2 chose, if Reference.py loaded
-    them). Run it on the pickle from step 3 (before `dcc`) and again on the
-    pickle from step 5 (after `dcc` is turned on). Use **Check Fit** first to
-    see which nodes need it; you can cut `nodeNames` down to those.
+    them). Run it on the pickle from step 3, or from a step 5 re-run for nodes
+    that drifted. Use **Check Fit** first to see which nodes need it; you can
+    cut `nodeNames` down to those.
 
     Fits one node at a time on a slice of `model` and copies the result back,
     so the result can be plotted here. Only fics are written: this fit does
@@ -326,12 +331,10 @@ def _():
 
 @app.cell
 def _():
-    fit_kwargs_refit = dict()  # e.g. dict(ridge=1e-5); match step 2 for comparable FICs
-    refit_label = mo.ui.dropdown(
-        options=["refit_pre_dcc", "refit_dcc"], value="refit_pre_dcc",
-        label="Which refit (log label)")
-    refit_run = mo.ui.run_button(label="Run refit")
-    mo.hstack([refit_label, refit_run], justify="start")
+    fit_kwargs_refit = dict(scale_by_output=True)  # keep the same as fit_kwargs_stage1
+    refit_label = "refit"  # log file suffix and fit_summary Stage
+    refit_run = mo.ui.run_button(label="Run step 4")
+    refit_run
     return fit_kwargs_refit, refit_label, refit_run
 
 
@@ -344,13 +347,13 @@ def _(
     refit_label,
     refit_run,
 ):
-    mo.stop(not refit_run.value, mo.md("_press **Run refit** to fit_"))
+    mo.stop(not refit_run.value, mo.md("_press **Run step 4** to fit_"))
 
     results_refit = {}
     errors_refit = {}
     for _i, _node in enumerate(nodeNames, start=1):
         _kwargs = dict(fit_kwargs_refit)
-        _kwargs.setdefault("logFile", log_file_for(calibration_output_root, _node, refit_label.value))
+        _kwargs.setdefault("logFile", log_file_for(calibration_output_root, _node, refit_label))
         _start = time.time()
         try:
             # Error of the loaded run, before refitting (the fit's own per-year
@@ -376,7 +379,7 @@ def _(
 def _(calibration_output_root, model, refit_label, results_refit):
     for _node, (_before, _after) in results_refit.items():
         _out_dir = write_calibration_outputs(model, _node, calibration_output_root, lifetimes=False)
-        record_fit(calibration_output_root, _node, refit_label.value,
+        record_fit(calibration_output_root, _node, refit_label,
                    "calibration_market_share_total", _before, _after)
         print(f"wrote fics for {_node} -> {_out_dir}")
     return
