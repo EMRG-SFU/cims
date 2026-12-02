@@ -46,10 +46,10 @@ MODULES = [
     f"{PACKAGE}.activity.heavy_industry",
     # Emission factors
     f"{PACKAGE}.emission_factors.emission_factors",
-    # Energy prices — multipliers imports prices directly, so run prices
-    # first to also produce the intermediate processed output.
-    f"{PACKAGE}.energy_prices.energy_prices",
-    f"{PACKAGE}.energy_prices.energy_price_multipliers",
+    # Energy prices: price_projection runs price_history (2000-2025, public sources)
+    # and writes processed/energy-prices: energy-prices.csv, energy-price-multipliers.csv
+    # and the four tax-*.csv files (read by the sector scripts via energy_prices.load).
+    f"{PACKAGE}.energy_prices.price_projection",
     # NRCan CEUD
     f"{PACKAGE}.nrcan.ceud.residential.residential",
     f"{PACKAGE}.nrcan.ceud.residential.residential_heating_intensity",

@@ -35,7 +35,7 @@ Sub-product splits  (service_request rows at Paper service level)
     with no production of a given sub-product get no service_request for it.
 
 Energy price multipliers  (multiplier_price rows)
-    pipeline/source/energy_prices/energy_price_multipliers.py  (called directly via main())
+    source/energy_prices/price_projection.py output (read via energy_prices.load)
 
 Output columns
 --------------
@@ -47,7 +47,7 @@ Output order per region
 1. service_request  — total production (from heavy_industry)
 2. service_provide  — Sector header (from fixed data)
 3. competition      — from fixed data (Sector level)
-4. multiplier_price — from energy_price_multipliers
+4. multiplier_price — from energy-price-multipliers.csv
 5. service_provide — generated Paper service header for every region
 6. service_request  — Paper → each sub-product (from heavy_industry)
 7. rest of fixed data
@@ -62,7 +62,7 @@ from CIMS.data_processing.utils.techdb_steam import replace_steam_techs
 
 import CIMS.data_processing.source.activity.heavy_industry as _heavy_industry_mod
 
-import CIMS.data_processing.source.energy_prices.energy_price_multipliers as _energy_price_mod
+import CIMS.data_processing.source.energy_prices.load as _energy_price_mod
 
 from CIMS.data_processing.common import paths
 from CIMS.data_processing.utils.currency import write_model_csv
@@ -229,7 +229,7 @@ def main() -> pl.DataFrame:
     print(f'  Rows: {len(total_rows):,}')
 
     print('Building energy price multiplier rows...')
-    multipliers = pl.from_pandas(_energy_price_mod.main())
+    multipliers = pl.from_pandas(_energy_price_mod.load_multipliers())
     price_rows = _build_price_rows(multipliers)
     print(f'  Rows: {len(price_rows):,}')
 

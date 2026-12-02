@@ -24,7 +24,7 @@ Activity demand  (service_provide levels)
 
 Energy price multipliers  (price_mult rows)
     processed/energy-prices/energy-price-multipliers.csv
-    Produced by pipeline/source/energy_prices/energy_price_multipliers.py.
+    Produced by source/energy_prices/price_projection.py.
     Energies applied: Diesel, Natural Gas, Electricity, Hydrogen.
 
 Output columns
@@ -42,7 +42,7 @@ from CIMS.data_processing.utils.flatten_fixed_data import read_fixed_data_folder
 
 import CIMS.data_processing.source.activity.emissions_drivers as _emissions_mod
 
-import CIMS.data_processing.source.energy_prices.energy_price_multipliers as _energy_price_mod
+import CIMS.data_processing.source.energy_prices.load as _energy_price_mod
 
 import CIMS.data_processing.source.cer.cer_resd_demand as _cer_resd_mod
 
@@ -244,7 +244,7 @@ def main() -> pl.DataFrame:
     print(f'  Rows: {len(total_emissions) + len(share_emissions):,}')
 
     print('Building energy price multiplier rows...')
-    multipliers = pl.from_pandas(_energy_price_mod.main())
+    multipliers = pl.from_pandas(_energy_price_mod.load_multipliers())
     price_rows = _build_price_mult_rows(multipliers)
     print(f'  Rows: {len(price_rows):,}')
 

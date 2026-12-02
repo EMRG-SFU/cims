@@ -78,7 +78,7 @@ from CIMS.data_processing.utils.flatten_fixed_data import read_fixed_data_file
 
 import CIMS.data_processing.source.nrcan.ceud.residential.residential as _residential_mod
 
-import CIMS.data_processing.source.energy_prices.energy_price_multipliers as _energy_price_mod
+import CIMS.data_processing.source.energy_prices.load as _energy_price_mod
 
 import CIMS.data_processing.source.nrcan.ceud.residential.residential_heating_intensity as _heating_mod
 
@@ -1466,7 +1466,7 @@ def main() -> dict[str, pl.DataFrame]:
             .alias('source')
         )
     )
-    multipliers = pl.from_pandas(_energy_price_mod.main())
+    multipliers = pl.from_pandas(_energy_price_mod.load_multipliers())
     heating = _heating_mod.main(export_csv=False)
     print(
         f'  Residential data: {len(residential):,} rows, '

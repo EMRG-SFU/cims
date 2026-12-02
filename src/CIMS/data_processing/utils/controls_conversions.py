@@ -257,17 +257,6 @@ def load_energy_conversions() -> Dict:
     return result
 
 
-def load_energy_mapping() -> pd.DataFrame:
-    """
-    Load the CIMS↔JCIMS↔CER energy mapping from config/mapping/energy.csv.
-
-    Returns
-    -------
-    pd.DataFrame
-        DataFrame with columns: CIMS, JCIMS, CER Prices.
-    """
-    return pd.read_csv(ENERGY_MAP_FILE)
-
 def load_sector_mapping() -> pd.DataFrame:
     """
     Load the sector map.
