@@ -143,3 +143,6 @@ models/*/*.xlsb
 
 # Marimo cache
 __marimo__/
+
+# Intake folder for new documentation text
+text-intake/

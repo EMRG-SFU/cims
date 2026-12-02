@@ -26,7 +26,7 @@ Each industrial sector has a machine drive service split into five end uses. The
 | End use | What it covers |
 |:--------|:---------------|
 | Pumps | Pumps driven by motors, engines, or turbines that move liquids and slurries around a site. Pumping along pipelines belongs to the oil and gas sectors. |
-| Fans and blowers | Fans that move process air and flue gas, including the draught fans on boilers and furnaces. Building ventilation belongs to HVAC, and mine ventilation is a mining end use. |
+| Fans and blowers | Fans that move process air and flue gas, including the draught fans on boilers and furnaces. Building ventilation belongs to HVAC. Mine ventilation fans belong here, in both mining sectors. |
 | Compressed air | Systems that compress air to power tools, controls, and cleaning, and the compression that serves them. Compression in pipelines and gas plants belongs to the oil and gas sectors. |
 | Materials handling | Conveyors, cranes, hoists, stackers, and reclaimers that move solids around a site. |
 | Materials processing | Motor-driven crushing, grinding, mixing, forming, and separating that isn't already counted in a sector's own process steps. Crushing and grinding ore, mechanical pulping, steel rolling, and cement grinding stay with their sectors. |
