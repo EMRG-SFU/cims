@@ -6,8 +6,9 @@ Each yearly edition (rates in force on April 1) has a table of average prices ex
 Where an edition has only the monthly bills table, each bill is divided by the profile's kWh.
 
 Reads:  data/primary-sources/gov-qc/hydro-quebec/electricity-price-comparison/hq<year>.pdf
-Writes: data/extracted/gov-qc/hydro-quebec/electricity-price-comparison/average-price_excl-tax_cents-per-kwh.csv
-        (all years; price_history.py reads it)
+Adds to: data/extracted/gov-qc/hydro-quebec/electricity-price-comparison/average-price_excl-tax_cents-per-kwh.csv
+        (price_history.py reads it). Only years not already in the file are added; the rows already there are
+        left as they are. --overwrite replaces the years it finds PDFs for.
 
 To add a year: save the new edition as hq<year>.pdf (hydroquebec.com > Comparison of Electricity Prices),
 run this script, and check that the new year prints 12 cities. If it prints NOT FOUND, the layout changed:
@@ -16,6 +17,7 @@ adjust the patterns below, or add the year's 12 rows by hand.
     uv sync --extra extraction       # once: installs pdfplumber
     uv run python -m CIMS.data_processing.source.energy_prices.extract_hydro_quebec
 """
+import argparse
 import re
 
 import pandas as pd
@@ -69,17 +71,28 @@ def extract(pdf) -> list[dict]:
 
 
 def main():
-    pdfs = sorted(PDF_DIR.glob('hq20*.pdf'))
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('--overwrite', action='store_true', help='replace years already in the file')
+    args = ap.parse_args()
+
+    old = pd.read_csv(OUT_FILE, encoding='utf-8') if OUT_FILE.exists() else pd.DataFrame(columns=['year'])
+    done = set(old.year.astype(int))
+    pdfs = [p for p in sorted(PDF_DIR.glob('hq20*.pdf')) if args.overwrite or int(p.stem[2:]) not in done]
     if not pdfs:
-        raise FileNotFoundError(f'no hq<year>.pdf in {PDF_DIR}')
-    rows = []
+        print(f'nothing to add: no hq<year>.pdf in {PDF_DIR} for a year not already in {OUT_FILE.name}')
+        return
+    new = []
     for pdf in pdfs:
         got = extract(pdf)
-        print(pdf.stem[2:], f'{len(got)} cities ({got[0]["source"]})' if got else 'NOT FOUND')
-        rows += got
+        print(pdf.stem[2:], f'{len(got)} cities ({got[0]["source"]})' if got else 'NOT FOUND (nothing added)')
+        new += got
+    if not new:
+        return
+    new = pd.DataFrame(new)
+    out = pd.concat([old[~old.year.isin(new.year)], new]).sort_values(['year', 'region', 'city'])
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).sort_values(['year', 'region', 'city']).to_csv(OUT_FILE, index=False, encoding='utf-8')
-    print('wrote', OUT_FILE)
+    out.to_csv(OUT_FILE, index=False, encoding='utf-8')
+    print(f'added {sorted(int(y) for y in new.year.unique())} to {OUT_FILE}')
 
 
 if __name__ == '__main__':

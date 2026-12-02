@@ -6,14 +6,16 @@ StatCan publishes one zip per year and flow (71-607-x, "CIMT-CICM_Imp_<year>.zip
 them into data/primary-sources/gov-can/statcan/cimt/. This script keeps the energy HS codes (PREFIXES) and sums
 each year by HS code x province x unit, which is what price_history.py needs for unit values (CAD per unit).
 
-Reads:  data/primary-sources/gov-can/statcan/cimt/CIMT-CICM_{Imp,Dom_Exp}_<year>.zip (every zip there)
+Reads:  data/primary-sources/gov-can/statcan/cimt/CIMT-CICM_{Imp,Dom_Exp}_<year>.zip
 Writes: data/extracted/gov-can/statcan/cimt/cimt_imp_<year>.csv and cimt_exp_<year>.csv
-        (year, flow, hs, province, unit, value_cad, quantity)
+        (year, flow, hs, province, unit, value_cad, quantity), only for years and flows not already written;
+        existing files are left as they are. --overwrite rewrites the ones it has zips for.
 
 The zips are several hundred MB each; they can be deleted once the year's CSVs are written.
 
     uv run python -m CIMS.data_processing.source.energy_prices.extract_cimt
 """
+import argparse
 import csv
 import io
 import re
@@ -75,6 +77,9 @@ def summarize(zip_path: Path, year: int, flow: str) -> list[list]:
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('--overwrite', action='store_true', help='rewrite years already written')
+    args = ap.parse_args()
     zips = sorted(IN_DIR.glob('CIMT-CICM_*_*.zip'))
     if not zips:
         print(f'no CIMT zips in {IN_DIR}')
@@ -86,12 +91,16 @@ def main():
             print(f'  skipped {z.name} (expected CIMT-CICM_Imp_<year>.zip or CIMT-CICM_Dom_Exp_<year>.zip)')
             continue
         flow, year = FLOWS[m.group(1).lower()], int(m.group(2))
+        target = OUT_DIR / f'cimt_{flow}_{year}.csv'
+        if target.exists() and not args.overwrite:
+            print(f'  {year} {flow}: already in {OUT_DIR.name}/, left as is')
+            continue
         rows = summarize(z, year, flow)
-        with open(OUT_DIR / f'cimt_{flow}_{year}.csv', 'w', newline='') as f:
+        with open(target, 'w', newline='') as f:
             w = csv.writer(f)
             w.writerow(['year', 'flow', 'hs', 'province', 'unit', 'value_cad', 'quantity'])
             w.writerows(rows)
-    print('wrote', OUT_DIR)
+    print('done:', OUT_DIR)
 
 
 if __name__ == '__main__':

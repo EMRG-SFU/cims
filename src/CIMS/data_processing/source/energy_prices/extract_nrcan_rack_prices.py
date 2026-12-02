@@ -8,14 +8,18 @@ data/primary-sources/gov-can/nrcan/rack-prices/ with a name starting with the pr
 furnace_oil_<year>_<n>.xlsx, diesel_<year>_<n>.xlsx, regular_gasoline_<year>_<n>.xlsx.
 
 Reads:  every .xlsx in data/primary-sources/gov-can/nrcan/rack-prices/
-Writes: data/extracted/gov-can/nrcan/rack-prices/rack-price_monthly.csv
-        (product, location, month, cents_per_litre). Prices in the exports replace the same product, city and
-        month already in the file; everything else in it is kept, so only new years need to be downloaded.
+Adds to: data/extracted/gov-can/nrcan/rack-prices/rack-price_monthly.csv
+        (product, location, month, cents_per_litre). Only prices for a product, city and month not already in the
+        file (or there as 0, meaning no data) are added; the prices already there are left as they are, so only
+        new years, or the missing months of the last one, need to be downloaded. --overwrite lets the exports
+        replace prices already there.
 
     uv run python -m CIMS.data_processing.source.energy_prices.extract_nrcan_rack_prices
 
 price_history.py estimates any months of the last year that are still missing from StatCan retail prices.
 """
+import argparse
+
 import pandas as pd
 
 from CIMS.data_processing.common import paths
@@ -41,6 +45,9 @@ def read(f, product: str) -> pd.DataFrame:
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('--overwrite', action='store_true', help='let the exports replace prices already in the file')
+    args = ap.parse_args()
     new = []
     for f in sorted(IN_DIR.glob('*.xlsx')):
         product = next((p for p in PRODUCTS if f.name.lower().startswith(p)), None)
@@ -56,12 +63,22 @@ def main():
         return
 
     old = pd.read_csv(OUT_FILE) if OUT_FILE.exists() else pd.DataFrame(columns=KEY + ['cents_per_litre'])
-    out = (pd.concat([old] + new)
-           .drop_duplicates(KEY, keep='last')
-           .sort_values(KEY))
+    new = pd.concat(new).drop_duplicates(KEY, keep='last')
+    has_price = old[old.cents_per_litre > 0]
+    if args.overwrite:
+        keep_old = old.merge(new[KEY], on=KEY, how='left', indicator=True)
+    else:   # add only what the file lacks: no row, or a 0 (no data)
+        new = new.merge(has_price[KEY], on=KEY, how='left', indicator=True)
+        new = new[new._merge == 'left_only'].drop(columns='_merge')
+        keep_old = old.merge(new[KEY], on=KEY, how='left', indicator=True)
+    keep_old = keep_old[keep_old._merge == 'left_only'].drop(columns='_merge')
+    print(f'{len(new)} prices to add or replace')
+    if new.empty:
+        return
+    out = pd.concat([keep_old, new]).sort_values(KEY)
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(OUT_FILE, index=False)
-    print(f'wrote {len(out)} prices ({len(out) - len(old):+d}) to {OUT_FILE}')
+    print(f'wrote {len(out)} prices ({len(out) - len(old):+d} rows) to {OUT_FILE}')
 
 
 if __name__ == '__main__':
