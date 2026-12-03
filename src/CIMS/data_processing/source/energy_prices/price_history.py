@@ -26,7 +26,7 @@ from CIMS.data_processing.utils.controls_conversions import (ENERGY_MAP_FILE, SE
 from CIMS.data_processing.utils.currency import convert_series
 
 STATCAN = paths.EXTRACTED / 'gov-can/statcan/energy-prices'
-CIMT = paths.EXTRACTED / 'gov-can/statcan/cimt'
+CIMT = paths.EXTRACTED / 'gov-can/statcan/cimt/cimt_energy-trade.csv'
 NRCAN_RACK = paths.EXTRACTED / 'gov-can/nrcan/rack-prices/rack-price_monthly.csv'
 CER_DIR = paths.EXTRACTED / 'gov-can/cer'
 EIA = paths.EXTRACTED / 'gov-usa/eia/energy-prices'
@@ -304,8 +304,7 @@ def cimt():
     """StatCan CIMT unit values, nominal CAD/GJ: {(fuel, 'CA' | region): Series}.
     National = imports and exports pooled; provincial = imports cleared in that province, used only
     where the province has enough trade (CIMT_MIN_PROVINCE)."""
-    import glob
-    d = pd.concat([pd.read_csv(f, dtype={'hs': str}) for f in glob.glob(str(CIMT / 'cimt_*.csv'))])
+    d = pd.read_csv(CIMT, dtype={'hs': str})
     out = {}
     for fuel, (imp, exp, unit, gj) in CIMT_FUELS.items():
         m = (((d.flow == 'imp') & d.hs.str.startswith(tuple(imp))) if imp else False) | \

@@ -10,7 +10,7 @@ Full method: the "CIMS Fuel Price Methodology" document.
 | `load.py` | `load_production_costs()`, `load_multipliers()`, `load_tax(name)` for the sector `*_model_inputs.py` scripts |
 | `build_fuel_tax_rates.py` | Writes `extracted/ctf/gas-tax-honesty/road-fuel-tax-rate.csv` (rates transcribed from the CTF reports) |
 | `extract_hydro_quebec.py` | Reads the Hydro-Québec price comparison PDFs in `primary-sources/` into `extracted/gov-qc/hydro-quebec/…` (needs `uv sync --extra extraction`) |
-| `extract_cimt.py` | Keeps the energy HS codes from the StatCan trade (CIMT) zips in `primary-sources/`, into `extracted/gov-can/statcan/cimt/` |
+| `extract_cimt.py` | Keeps the HS codes the price build uses (`CIMT_FUELS` in `price_history.py`) from the StatCan trade (CIMT) zips in `primary-sources/`, into `extracted/gov-can/statcan/cimt/` |
 | `extract_nrcan_rack_prices.py` | Adds the NRCan rack-price Excel exports in `primary-sources/` to `extracted/gov-can/nrcan/rack-prices/rack-price_monthly.csv` |
 | `extract_all.py` | Runs the three `extract_` scripts and `build_fuel_tax_rates.py`, for adding a new year |
 
