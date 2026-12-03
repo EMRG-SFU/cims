@@ -36,6 +36,9 @@ from CIMS.data_processing.source.energy_prices import price_history
 from CIMS.data_processing.source.energy_prices.price_history import (
     OUT, CER_DIR, PROV, C, PY, PC_, HIST_END, UNIT, convert_series)
 from CIMS.data_processing.utils.extractors.cer import find_cer_file
+from CIMS.data_processing.common import paths
+
+CER_PROCESSED = paths.PROCESSED / 'gov-can/cer'   # cer_source_files output: carbon removed, 2000-2004 back-cast
 
 SCENARIO = 'Current Measures'
 PROJ_END, CER_END = 2100, 2050
@@ -105,7 +108,7 @@ def cer_paths():
     nit = convert_series(nit, 'USD', PY, PC_, from_year=2025) / C['mmbtu_to_gj']   # CER EF2026 benchmarks are 2025 US$
     wti = b[b.Variable.str.startswith('West Texas')].set_index('Year').Value
     brent = b[b.Variable.str.startswith('Brent')].set_index('Year').Value
-    p = pd.read_csv(find_cer_file(CER_DIR, 'end-use-prices'))
+    p = pd.read_csv(find_cer_file(CER_PROCESSED, 'end-use-prices'))
     p = p[(p.Scenario == SCENARIO) & (p.Fuel == 'Electricity')]
     p = p.assign(region=p.Area.map(PROV))
     elec = {(r, s): g.set_index('Year')['Sum of Price'].sort_index() for (r, s), g in p.groupby(['region', 'Sector'])}
