@@ -1,11 +1,15 @@
 """
 Add NRCan's monthly wholesale (rack) price exports to the combined rack-price CSV.
 
-NRCan publishes average monthly rack prices (cents/L) by city for furnace oil, diesel and regular gasoline
-(https://www2.nrcan.gc.ca/eneene/sources/pripri/wholesale_bycity_e.cfm). Export each product and year to Excel,
-monthly, with at most 20 cities per export (with more, the export stops at July), and save the files in
-data/primary-sources/gov-can/nrcan/rack-prices/ with a name starting with the product:
-furnace_oil_<year>_<n>.xlsx, diesel_<year>_<n>.xlsx, regular_gasoline_<year>_<n>.xlsx.
+NRCan publishes monthly average wholesale (rack) prices (cents/L) by city for regular gasoline, diesel and
+furnace oil (https://www2.nrcan.gc.ca/eneene/sources/pripri/wholesale_bycity_e.cfm; not the retail page).
+price_history.py uses only the Canada average, so a year is three Excel exports: one per fuel, Frequency
+"Monthly Average", the year, location CANADA only. For example, diesel 2025:
+    wholesale_bycity_e.cfm?priceYear=2025&productID=13&locationID=66&frequency=M
+(productID 9 regular gasoline, 13 diesel, 15 furnace oil), then the page's Excel download link. Save them in
+data/primary-sources/gov-can/nrcan/rack-prices/ under any name: the fuel and year are read from the export's
+title, and any other kind of export (retail, daily, weekly) is refused. An export with more than 20 cities
+stops at July.
 
 Reads:  every .xlsx in data/primary-sources/gov-can/nrcan/rack-prices/
 Adds to: data/extracted/gov-can/nrcan/rack-prices/rack-price_monthly.csv
@@ -19,6 +23,7 @@ Adds to: data/extracted/gov-can/nrcan/rack-prices/rack-price_monthly.csv
 price_history.py estimates any months of the last year that are still missing from StatCan retail prices.
 """
 import argparse
+import re
 
 import pandas as pd
 
@@ -26,21 +31,32 @@ from CIMS.data_processing.common import paths
 
 IN_DIR = paths.PRIMARY_SOURCES / 'gov-can/nrcan/rack-prices'
 OUT_FILE = paths.EXTRACTED / 'gov-can/nrcan/rack-prices/rack-price_monthly.csv'
-PRODUCTS = ('furnace_oil', 'diesel', 'regular_gasoline')
+PRODUCTS = {'regular gasoline': 'regular_gasoline', 'diesel': 'diesel', 'furnace oil': 'furnace_oil'}
+TITLE = re.compile(r'Monthly Average Wholesale \(Rack\) Prices for (.+?)\s+in (\d{4})', re.I)
 KEY = ['product', 'location', 'month']
 
 
-def read(f, product: str) -> pd.DataFrame:
-    """One export: a header row of city names, then one row per month."""
+def read(f) -> pd.DataFrame:
+    """One export: a title, a header row of city names, then one row per month. Raises ValueError if the title
+    isn't a monthly wholesale (rack) export for one of PRODUCTS."""
     x = pd.read_excel(f, header=None, engine='openpyxl')
+    title = str(x.iloc[0, 0])
+    m = TITLE.search(title)
+    if not m or m.group(1).strip().lower() not in PRODUCTS:
+        raise ValueError(f'not a monthly wholesale (rack) export for {", ".join(PRODUCTS)}: "{title}"')
+    product, year = PRODUCTS[m.group(1).strip().lower()], m.group(2)
     d = x.iloc[2:].copy()
     d.columns = ['month'] + x.iloc[1].tolist()[1:]
-    d = d[pd.to_datetime(d.month, errors='coerce').notna()]
+    d['month'] = pd.to_datetime(d.month, errors='coerce')
+    d = d[d.month.notna()]
     long = d.melt(id_vars='month', var_name='location', value_name='cents_per_litre')
     long['cents_per_litre'] = pd.to_numeric(long.cents_per_litre, errors='coerce')
-    long = long[long.cents_per_litre > 0]     # zero means no data
+    long = long[(long.cents_per_litre > 0) & long.location.notna()]     # zero means no data
     long['product'] = product
-    long['month'] = pd.to_datetime(long.month).dt.strftime('%Y-%m')
+    long['month'] = long.month.dt.strftime('%Y-%m')
+    wrong_year = long[long.month.str[:4] != year]
+    if len(wrong_year):
+        raise ValueError(f'months outside {year} in an export titled {year}: {sorted(wrong_year.month.unique())}')
     return long[KEY + ['cents_per_litre']]
 
 
@@ -50,13 +66,14 @@ def main():
     args = ap.parse_args()
     new = []
     for f in sorted(IN_DIR.glob('*.xlsx')):
-        product = next((p for p in PRODUCTS if f.name.lower().startswith(p)), None)
-        if product is None:
-            print(f'  skipped {f.name} (name must start with one of {", ".join(PRODUCTS)})')
+        try:
+            d = read(f)
+        except ValueError as e:
+            print(f'  skipped {f.name}: {e}')
             continue
-        d = read(f, product)
         months = sorted(d.month.unique())
-        print(f'  {f.name}: {len(d)} prices', f'({months[0]} to {months[-1]})' if months else '', flush=True)
+        print(f'  {f.name}: {d["product"].iat[0] if len(d) else ""} {len(d)} prices',
+              f'({months[0]} to {months[-1]})' if months else '', flush=True)
         new.append(d)
     if not new:
         print(f'no exports in {IN_DIR}')
