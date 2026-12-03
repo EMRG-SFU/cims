@@ -12,6 +12,7 @@ Full method: the "CIMS Fuel Price Methodology" document.
 | `extract_hydro_quebec.py` | Reads the Hydro-Québec price comparison PDFs in `primary-sources/` into `extracted/gov-qc/hydro-quebec/…` (needs `uv sync --extra extraction`) |
 | `extract_cimt.py` | Keeps the energy HS codes from the StatCan trade (CIMT) zips in `primary-sources/`, into `extracted/gov-can/statcan/cimt/` |
 | `extract_nrcan_rack_prices.py` | Adds the NRCan rack-price Excel exports in `primary-sources/` to `extracted/gov-can/nrcan/rack-prices/rack-price_monthly.csv` |
+| `extract_all.py` | Runs the three `extract_` scripts and `build_fuel_tax_rates.py`, for adding a new year |
 
 The `extract_` scripts and `build_fuel_tax_rates.py` turn files you download into `data/primary-sources/` into the
 files in `data/extracted/`. Neither folder is in git: run them only when adding or refreshing source data, then share
