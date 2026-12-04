@@ -20,7 +20,7 @@ Energy demand  (calibration_quantity_requested)
                                     Heating data carries no climate-zone
                                     split and duplicates into both
 
-Hot water and HVAC technologies  (calibration_market_share_total)
+Hot water, cooking and HVAC technologies  (calibration_market_share_total)
     commercial.py                 → CEUD-derived market shares with projections;
                                     one DataFrame per region/province/territory;
                                     BC exports both Marine and Cold HVAC data
@@ -136,6 +136,34 @@ def _build_hot_water_techs(ceud_results: dict[str, pl.DataFrame]) -> pl.DataFram
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS})
 
 
+def _build_cooking_techs(ceud_results: dict[str, pl.DataFrame]) -> pl.DataFrame:
+    """Cooking technology service shares from CEUD Table 28's fuel mix (cooking_tech)."""
+    rows: list[dict] = []
+    for region_code, df in ceud_results.items():
+        region = region_code.upper()
+        for tech in _get_categories(df, 'cooking_tech'):
+            for year, value in _get_series(df, 'cooking_tech', tech).items():
+                rows.append({
+                    'Branch':      f'CIMS.CAN.{region}.Commercial.Buildings.Cooking',
+                    'Type':        'Service',
+                    'Region':      region,
+                    'Sector':      'Commercial',
+                    'Service':     'Cooking',
+                    'Technology':  tech,
+                    'Parameter':   'calibration_market_share_total',
+                    'Context':     '',
+                    'Sub_Context': '',
+                    'Target':      '',
+                    'Source':      'CEUD',
+                    'Unit':        '%',
+                    'Year':        str(year),
+                    'Value':       str(value),
+                })
+    if not rows:
+        return empty_df()
+    return pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS})
+
+
 def _build_hvac_techs(ceud_results: dict[str, pl.DataFrame]) -> pl.DataFrame:
     """Extract HVAC technology market shares from CEUD data.
 
@@ -214,13 +242,17 @@ def main() -> pl.DataFrame:
     hw_rows = _build_hot_water_techs(ceud_results)
     print(f'  Rows: {len(hw_rows):,}')
 
+    print('Building cooking technology rows...')
+    cooking_rows = _build_cooking_techs(ceud_results)
+    print(f'  Rows: {len(cooking_rows):,}')
+
     print('Building HVAC technology rows...')
     hvac_rows = _build_hvac_techs(ceud_results)
     print(f'  Rows: {len(hvac_rows):,}')
 
     print('Combining...')
     output = (
-        pl.concat([cer_rows, crosswalk_rows, nir_rows, hw_rows, hvac_rows],
+        pl.concat([cer_rows, crosswalk_rows, nir_rows, hw_rows, cooking_rows, hvac_rows],
                   how='diagonal_relaxed')
         .select(OUTPUT_COLS)
     )

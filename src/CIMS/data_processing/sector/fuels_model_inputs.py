@@ -11,7 +11,7 @@ Fixed structural parameters
     extracted/legacy/fixed-data/fuels/fuels_CIMS.csv      (flattened + energy prices + emission factors)
 
 Energy prices  (lcc_financial rows)
-    source/energy_prices/energy_prices.py — generic production costs, labelled 2025_CAD/GJ.
+    source/energy_prices/price_projection.py (energy-prices.csv) — generic production costs, labelled 2025_CAD/GJ.
     Inserted after each fuel's is_supply, TRUE row in fuels_CIMS.csv.
 
 Emission factors  (emissions / emissions_biomass rows)
@@ -38,7 +38,7 @@ import pandas as pd
 # ── path setup ─────────────────────────────────────────────────────────────────
 from CIMS.data_processing.utils.flatten_fixed_data import read_fixed_data_file
 
-import CIMS.data_processing.source.energy_prices.energy_prices as _energy_prices_mod
+import CIMS.data_processing.source.energy_prices.load as _energy_prices_mod
 
 import CIMS.data_processing.source.emission_factors.emission_factors as _ef_mod
 
@@ -280,7 +280,7 @@ def main() -> dict[str, pl.DataFrame]:
     print('=' * 60)
 
     print('\nLoading energy prices...')
-    prices_df = _energy_prices_mod.main()
+    prices_df = _energy_prices_mod.load_production_costs()
 
     print('\nBuilding emission factors CIMS table...')
     ef_records = _ef_mod.build_records()

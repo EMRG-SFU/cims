@@ -55,6 +55,8 @@ calibration = [
 ]
 # the technology database build (data_processing/technology_database) writes an Excel workbook
 technology-database = ['openpyxl']
+# reading source PDFs into data/extracted (source/energy_prices/extract_hydro_quebec.py)
+extraction = ['pdfplumber']
 
 [project.urls]
 Repository = "https://github.com/EMRG-SFU/cims"

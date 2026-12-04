@@ -17,7 +17,7 @@ There are three distinct file types produced:
    natural_gas_annual_data_jcims.csv instead of gas_production.py — since
    gas_production.py's CER-based activity data only covers AB/BC/SK.
    multiplier_price rows are still added dynamically here (below), since
-   energy_price_multipliers.py already computes them for all 13 regions.
+   price_projection.py already writes them for all 13 regions.
 
 3. Pass-through file (RoW) — all rows come from fixed data only, passed
    through unchanged.
@@ -113,7 +113,7 @@ Activity data  (from gas_production.py, Region/Variable/Unit/Source/Year/Value f
     not filtered this way.
 
 Energy price multipliers  (multiplier_price rows)
-    pipeline/source/energy_prices/energy_price_multipliers.py  (called directly via main())
+    source/energy_prices/price_projection.py output (read via energy_prices.load)
     Computed for all 13 provinces/territories; applied to provincial (AB, BC,
     SK) and secondary region files alike. Not applicable to CAN/RoW.
 
@@ -125,7 +125,7 @@ Context, Sub_Context, Target, Source, Unit, Year, Value
 Output order — provincial files (AB, BC, SK)
 --------------------------------------------
 1. competition      — from fixed data (Sector level)
-2. multiplier_price — from energy_price_multipliers
+2. multiplier_price — from energy-price-multipliers.csv
 3. service_request  — Natural Gas (from gas_production)
 4. service_request  — extraction splits, Processing, LNG (from gas_production)
 5. rest of fixed data (service_provide null rows and drilling intensity rows retained)
@@ -134,7 +134,7 @@ Output order — secondary region and RoW files
 -----------------------------------------------------
 1. fixed data pass-through (secondary regions already include their
    region-unique service_request rows, baked in from jcims)
-2. multiplier_price — from energy_price_multipliers (secondary regions only)
+2. multiplier_price — from energy-price-multipliers.csv (secondary regions only)
 """
 
 
@@ -146,7 +146,7 @@ from CIMS.data_processing.utils.flatten_fixed_data import read_fixed_data_folder
 
 import CIMS.data_processing.source.activity.gas_production as _ng_mod
 
-import CIMS.data_processing.source.energy_prices.energy_price_multipliers as _energy_price_mod
+import CIMS.data_processing.source.energy_prices.load as _energy_price_mod
 
 import CIMS.data_processing.source.cer.cer_resd_demand as _cer_resd_mod
 
@@ -566,7 +566,7 @@ def main() -> pl.DataFrame:
     print(f'  Rows: {len(lng_rows):,}')
 
     print('Building energy price multiplier rows...')
-    multipliers = pl.from_pandas(_energy_price_mod.main())
+    multipliers = pl.from_pandas(_energy_price_mod.load_multipliers())
     price_rows = _build_price_rows(multipliers)
     print(f'  Rows: {len(price_rows):,}')
 

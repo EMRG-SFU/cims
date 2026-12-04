@@ -18,9 +18,24 @@ Method (per region and year)
    per unit of that system (Table 8 / total stock).  The seed is balanced with
    iterative proportional fitting so that building-type totals match Table 6
    and system totals match Table 8.
-2. Delivered heat = fuel x system stock efficiency (Table 26).  Dual systems
-   split their fuel ``DUAL_PRIMARY_SHARE`` (80 %) to the first-named fuel and
-   the rest to the second, each at its own component efficiency from Table 26.
+2. Delivered heat = fuel x system efficiency.  Dual systems split their fuel
+   ``DUAL_PRIMARY_SHARE`` (80 %) to the first-named fuel and the rest to the
+   second, each at its own component efficiency.  With the default
+   ``efficiency_basis='model'`` the efficiency is the model's own: 1 / the
+   fixed_data fuel per unit of heat of the CIMS technology each CEUD system
+   maps to (SYSTEM_TECH / DUAL_SYSTEM_TECH).  Heat is then in the units the
+   model converts back to fuel, so a technology at its CEUD share burns its
+   CEUD fuel.  ``efficiency_basis='ceud'`` uses Table 26 stock efficiencies,
+   which made the model's gas ~6 % high (its furnaces are ~5 % less efficient
+   than Table 26 at every tier).
+   With the default ``fuel_basis='table5'`` the Table 8 system energies are
+   first rescaled (rescale_systems_to_table5) so that the energy they assign
+   to each fuel -- single systems to their own fuel, dual systems 80/20 --
+   equals Table 5's space-heating energy by fuel. Table 8 counts all of a
+   home's heating energy under its main system, so read straight it puts
+   ~14 PJ too much on gas and ~15 PJ too little on oil nationally (gas-system
+   homes alone use more than Table 5's gas). The total is unchanged (Tables
+   5, 6 and 8 share it). ``fuel_basis='table8'`` uses Table 8 as is.
 3. Vintage profile inside each building type follows Table 33 (NRCan's gross
    output thermal requirement per m2 by building type and vintage), scaled so
    that sum(intensity x floor space, Tables 19/20) reproduces that type's heat.
@@ -29,9 +44,11 @@ Method (per region and year)
    intensity = sum(heat) / sum(floor).  High Density = apartments; LowMed =
    single detached + single attached + mobile homes.
 5. Post-processing: leading years where a bin has no floor space yet are
-   back-filled from the first year with data; 2021-2035 and >2035 bins are
-   0.75x and 0.75^2 x the 2001-2020 bin (JCIMS assumption carried over from
-   fixed_data); years after the last CEUD year are held constant to
+   back-filled from the first year with data; 2021-2035 is CEUD's own
+   newest vintage (Table 19/20 '2021_after', MB '2022_after'), falling back to
+   0.75x the 2001-2020 bin where a region has none; >2035 is 0.75^2 x the
+   2001-2020 bin (JCIMS assumption carried over from fixed_data); years after
+   the last CEUD year are held constant to
    PROJECTION_END; the Territories file (TR) is applied to YT, NT and NU.
    No weather normalisation is applied.
 
@@ -75,7 +92,7 @@ BC's Marine/Cold split is left to the sector module.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
@@ -125,6 +142,36 @@ DUAL_SYSTEMS = {
 SYSTEMS = SINGLE_SYSTEMS + tuple(DUAL_SYSTEMS)
 DUAL_PRIMARY_SHARE = 0.8
 
+# efficiency_basis='model': the CIMS Heating (Cold) technology whose fuel per
+# unit of heat converts each CEUD system's fuel to heat. Dual systems map to
+# (primary component, secondary component). Must agree with the technologies
+# residential.py sends each system's heat to (COLD_HEATING_BUCKETS,
+# DUAL_SECONDARY_TECH).
+FIXED_DATA_DIR = paths.FIXED_DATA / 'residential'
+SYSTEM_TECH = {
+    'Heating Oil – Normal Efficiency': 'Light Fuel Oil_Furnace_Low Efficiency',
+    'Heating Oil – Medium Efficiency': 'Light Fuel Oil_Furnace_Medium Efficiency',
+    'Heating Oil – High Efficiency':   'Light Fuel Oil_Furnace_High Efficiency',
+    'Natural Gas – Normal Efficiency': 'Natural Gas_Furnace_Low Efficiency',
+    'Natural Gas – Medium Efficiency': 'Natural Gas_Furnace_Medium Efficiency',
+    'Natural Gas – High Efficiency':   'Natural Gas_Furnace_High Efficiency',
+    'Electric':                        'Electricity_Resistance_High Efficiency',
+    'Heat Pump':                       'Electricity_ASHP_Natural Gas_Backup',
+    'Other1':                          'Propane_Furnace_Medium Efficiency',
+    'Wood':                            'Wood_Furnace_Low Efficiency',
+}
+DUAL_SYSTEM_TECH = {
+    'Wood/Electric':        ('Wood_Furnace_Low Efficiency', 'Electricity_Resistance_High Efficiency'),
+    'Wood/Heating Oil':     ('Wood_Furnace_Low Efficiency', 'Light Fuel Oil_Furnace_Low Efficiency'),
+    'Natural Gas/Electric': ('Natural Gas_Furnace_Low Efficiency', 'Electricity_Resistance_High Efficiency'),
+    'Heating Oil/Electric': ('Light Fuel Oil_Furnace_Low Efficiency', 'Electricity_Resistance_High Efficiency'),
+}
+# A technology's own fuel (the service_request target the CEUD system's fuel maps to).
+TECH_FUEL_TARGET = {
+    'Natural Gas': 'Methane Blend', 'Light Fuel Oil': 'Light Fuel Oil', 'Propane': 'Propane',
+    'Wood': 'Solid Biomass', 'Electricity': 'Electricity',
+}
+
 STOCK_TABLES = {'Single Detached': 'Table 22', 'Single Attached': 'Table 23',
                 'Apartments': 'Table 24', 'Mobile Homes': 'Table 25'}
 # (table, match_n of the million-m2 block) for floor space by vintage
@@ -134,6 +181,12 @@ GOTR_MATCH = {'Single Detached': 0, 'Single Attached': 1, 'Apartments': 2, 'Mobi
 ENERGY_BY_TYPE_TABLES = {'Single Detached': 'Table 34', 'Single Attached': 'Table 36',
                          'Apartments': 'Table 38', 'Mobile Homes': 'Table 40'}
 FUELS = ('Electricity', 'Natural Gas', 'Heating Oil', 'Other', 'Wood')
+# Fuel of each single system (dual systems: DUAL_SYSTEMS components)
+SINGLE_SYSTEM_FUEL = {s: ('Heating Oil' if s.startswith('Heating Oil')
+                          else 'Natural Gas' if s.startswith('Natural Gas')
+                          else 'Electricity' if s in ('Electric', 'Heat Pump')
+                          else 'Other' if s == 'Other1' else 'Wood')
+                      for s in SINGLE_SYSTEMS}
 TABLE5_FUEL_LABELS = {'Electricity': 'Electricity', 'Natural Gas': 'Natural Gas',
                       'Heating Oil': 'Heating Oil', 'Other': 'Other2', 'Wood': 'Wood'}
 
@@ -145,8 +198,19 @@ VINTAGE_BINS = {
     '1981-2000': ('1984–1995', '1996–2000'),
     '2001-2020': ('2001–2005', '2006–2010', '2011–2015', '2016_2020'),
 }
-# JCIMS: newer code vintages relative to the 2001-2020 bin
+# CEUD's newest vintage ('2021_after', MB '2022_after') -> this bin.
+NEWEST_BIN = '2021-2035'
+# JCIMS: newer code vintages relative to the 2001-2020 bin. NEWEST_BIN uses its
+# ratio only where CEUD has no newest-vintage data.
 NEW_VINTAGE_RATIOS = {'2021-2035': 0.75, '>2035': 0.75 ** 2}
+
+
+def _vintage_bin(vintage: str):
+    """CIMS bin of a CEUD vintage label (None if unmapped)."""
+    for b, vs in VINTAGE_BINS.items():
+        if vintage in vs:
+            return b
+    return NEWEST_BIN if str(vintage).endswith('_after') else None
 
 SHEETS = ['Table 5', 'Table 6', 'Table 7', 'Table 8', 'Table 18', 'Table 19',
           'Table 20', 'Table 22', 'Table 23', 'Table 24', 'Table 25', 'Table 26',
@@ -160,6 +224,8 @@ class Options:
     vintage_shape: str = 'gotr'      # 'gotr' | 'workbook'
     bin_weighting: str = 'floor'     # 'floor' | 'heat' (workbook)
     dual_primary_share: float = DUAL_PRIMARY_SHARE
+    efficiency_basis: str = 'model'  # 'model' | 'ceud' (Table 26)
+    fuel_basis: str = 'table5'       # 'table5' (rescale Table 8 to Table 5 fuels) | 'table8'
 
 
 WORKBOOK_OPTIONS = Options(allocation='workbook', vintage_shape='workbook', bin_weighting='heat')
@@ -277,6 +343,95 @@ def _first_total_row(table: pl.DataFrame) -> int:
 # ==============================================================================
 # STEP 1-2: DELIVERED HEAT BY BUILDING TYPE
 # ==============================================================================
+
+def model_tech_efficiencies(region: str, fixed_dir: Path = FIXED_DATA_DIR) -> dict[str, float]:
+    """CIMS technology -> heat per unit of its own fuel (1 / fixed_data
+    service_request), from the region's Heating (Cold) nodes. TR uses YT."""
+    code = 'yt' if region.upper() == 'TR' else region.lower()
+    df = pd.read_csv(fixed_dir / f'residential_{code}.csv', encoding='utf-8-sig', dtype=str)
+    df = df[df['Branch'].str.endswith('.Heating (Cold)', na=False) &
+            (df['Parameter'] == 'service_request')]
+    techs = set(SYSTEM_TECH.values()) | {t for pair in DUAL_SYSTEM_TECH.values() for t in pair}
+    out = {}
+    for tech in techs:
+        fuel = TECH_FUEL_TARGET[tech.split('_')[0]]
+        rows = df[(df['Technology'] == tech) & df['Target'].str.endswith('.' + fuel, na=False)]
+        vals = pd.to_numeric(rows['2000'], errors='coerce').dropna().unique()
+        if len(vals) == 0:
+            raise KeyError(f'{region}: no {fuel} service_request for {tech} in fixed data')
+        if len(vals) > 1 and (vals.max() - vals.min()) > 1e-9:
+            print(f'   {region}: {tech} fuel per unit heat differs by vintage {sorted(vals)}; using the mean')
+        out[tech] = 1.0 / float(np.mean(vals))
+    return out
+
+
+def with_model_efficiencies(inp: RegionInputs) -> RegionInputs:
+    """Copy of ``inp`` with Table 26 efficiencies replaced by the model's own
+    (constant over years), mapped through SYSTEM_TECH / DUAL_SYSTEM_TECH."""
+    eff = model_tech_efficiencies(inp.region)
+    idx = inp.eff_single.index
+    single = pd.DataFrame({s: pd.Series(eff[SYSTEM_TECH[s]], index=idx) for s in SINGLE_SYSTEMS})
+    dual = {d: (pd.Series(eff[p], index=idx), pd.Series(eff[q], index=idx))
+            for d, (p, q) in DUAL_SYSTEM_TECH.items()}
+    return replace(inp, eff_single=single, eff_dual=dual)
+
+
+def apply_efficiency_basis(inp: RegionInputs, opts: 'Options') -> RegionInputs:
+    """The inputs the heating service is built from: Options.fuel_basis
+    (Table 5 rescaling of Table 8) and Options.efficiency_basis."""
+    if opts.fuel_basis == 'table5':
+        inp = rescale_systems_to_table5(inp, opts.dual_primary_share)
+    elif opts.fuel_basis != 'table8':
+        raise ValueError(f'fuel_basis must be table5 or table8, got {opts.fuel_basis!r}')
+    if opts.efficiency_basis == 'model':
+        return with_model_efficiencies(inp)
+    if opts.efficiency_basis == 'ceud':
+        return inp
+    raise ValueError(f'efficiency_basis must be model or ceud, got {opts.efficiency_basis!r}')
+
+
+def system_fuel(sh_by_system: pd.DataFrame, primary_share: float = DUAL_PRIMARY_SHARE) -> pd.DataFrame:
+    """Energy (PJ) by fuel and year from Table 8 system energies: single systems
+    to their own fuel, dual systems split primary_share / rest."""
+    sys_e = sh_by_system.reindex(columns=list(SYSTEMS)).fillna(0.0)
+    out = pd.DataFrame(0.0, index=sys_e.index, columns=list(FUELS))
+    for sname, f in SINGLE_SYSTEM_FUEL.items():
+        out[f] += sys_e[sname]
+    for d, (_, prim, sec) in DUAL_SYSTEMS.items():
+        out[prim] += primary_share * sys_e[d]
+        out[sec] += (1.0 - primary_share) * sys_e[d]
+    return out
+
+
+def rescale_systems_to_table5(inp: RegionInputs, primary_share: float = DUAL_PRIMARY_SHARE,
+                              tol: float = 1e-10, max_iter: int = 200) -> RegionInputs:
+    """Rescale Table 8 system energies so system_fuel matches Table 5 by fuel.
+
+    Each year, every fuel f gets a factor k_f = Table 5_f / assigned_f; single
+    systems are multiplied by their fuel's factor, dual systems by
+    primary_share * k_primary + (1 - primary_share) * k_secondary, repeated
+    until every fuel matches. Years without Table 5 data are left as they are.
+    """
+    sys_e = inp.sh_by_system.reindex(columns=list(SYSTEMS)).fillna(0.0).astype(float)
+    target = inp.sh_by_fuel.reindex(index=sys_e.index, columns=list(FUELS)).astype(float)
+    have = target.notna().all(axis=1) & (target.sum(axis=1) > 0) & (sys_e.sum(axis=1) > 0)
+    tgt = target[have].fillna(0.0)
+    tgt = tgt.mul(sys_e[have].sum(axis=1) / tgt.sum(axis=1), axis=0)   # same total as Table 8
+    x = sys_e[have].copy()
+    for _ in range(max_iter):
+        got = system_fuel(x, primary_share)
+        k = (tgt / got.where(got > 0)).fillna(1.0)
+        k = k.where(~((got <= 0) & (tgt > 0)), 1.0)        # nothing to scale for that fuel
+        for sname, f in SINGLE_SYSTEM_FUEL.items():
+            x[sname] *= k[f]
+        for d, (_, prim, sec) in DUAL_SYSTEMS.items():
+            x[d] *= primary_share * k[prim] + (1.0 - primary_share) * k[sec]
+        if float((k - 1.0).abs().to_numpy().max()) < tol:
+            break
+    out = inp.sh_by_system.copy()
+    out.loc[x.index, list(SYSTEMS)] = x
+    return replace(inp, sh_by_system=out)
+
 
 def system_efficiencies(inp: RegionInputs, primary_share: float) -> pd.DataFrame:
     """Efficiency (fraction) per system and year; dual systems blend components."""
@@ -399,8 +554,7 @@ def heat_and_floor_by_vintage(inp: RegionInputs, heat: pd.DataFrame,
 
 def bin_intensities(hv: pd.DataFrame, opts: Options) -> pd.DataFrame:
     """Intensity (GJ/m2) by density variable x CIMS bin x year."""
-    to_bin = {v: b for b, vs in VINTAGE_BINS.items() for v in vs}
-    hv = hv.assign(bin=hv['vintage'].map(to_bin)).dropna(subset=['bin'])
+    hv = hv.assign(bin=hv['vintage'].map(_vintage_bin)).dropna(subset=['bin'])
     by_type = hv.groupby(['building_type', 'bin', 'year'])[['heat', 'floor']].sum()
     by_type['intensity'] = by_type['heat'] / by_type['floor'].where(by_type['floor'] > 0)
     by_type = by_type.reset_index()
@@ -424,7 +578,7 @@ def bin_intensities(hv: pd.DataFrame, opts: Options) -> pd.DataFrame:
 def compute_region(inp: RegionInputs, opts: Options = Options()) -> dict:
     """Historical intensities for one region plus intermediates for diagnostics."""
     if opts.allocation == 'ipf':
-        heat = heat_by_type_ipf(inp, opts)
+        heat = heat_by_type_ipf(apply_efficiency_basis(inp, opts), opts)
     elif opts.allocation == 'workbook':
         heat = heat_by_type_workbook(inp)
     else:
@@ -448,13 +602,17 @@ def finalize(intensity: pd.DataFrame, region: str,
         source = pd.DataFrame('CEUD', index=wide.index, columns=wide.columns)
         source = source.where(wide.notna(), 'Assumptions')   # back-filled years
         wide = wide.bfill()
+        jcims = []
         for b, ratio in NEW_VINTAGE_RATIOS.items():
+            if b == NEWEST_BIN and b in wide.columns and wide[b].notna().any():
+                continue                                    # CEUD's own (back-filled)
             wide[b] = wide['2001-2020'] * ratio
             source[b] = 'JCIMS'
+            jcims.append(b)
         future = range(last_hist_year + 1, projection_end + 1)
         wide = pd.concat([wide, pd.DataFrame([wide.loc[last_hist_year]] * len(future), index=future)])
         source = pd.concat([source, pd.DataFrame('Assumptions', index=future, columns=source.columns)])
-        source.loc[list(future), list(NEW_VINTAGE_RATIOS)] = 'JCIMS'
+        source.loc[list(future), jcims] = 'JCIMS'
         long = wide.stack().rename('Value').reset_index()
         long.columns = ['Year', 'Category', 'Value']
         src = source.stack().rename('Source').reset_index()
@@ -505,7 +663,7 @@ def diagnostics(inp: RegionInputs, result: dict) -> dict:
     heat = result['heat_by_type']
     closure = hv.groupby(['year', 'building_type'])['heat'].sum().unstack() - heat
     last_v = inp.vintages[-1]
-    unbinned = hv[~hv['vintage'].isin(sum(VINTAGE_BINS.values(), ()))]
+    unbinned = hv[hv['vintage'].map(_vintage_bin).isna()]
     unbinned_share = (unbinned.groupby('year')['heat'].sum()
                       / hv.groupby('year')['heat'].sum()).max()
     eff = heat.sum(axis=1) / inp.sh_by_type[list(BUILDING_TYPES)].sum(axis=1)

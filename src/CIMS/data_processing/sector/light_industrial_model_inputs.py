@@ -50,7 +50,7 @@ Manufacturing sub-service splits  (service_request rows at Manufacturing level)
     filtered this way.
 
 Energy price multipliers  (multiplier_price rows)
-    pipeline/source/energy_prices/energy_price_multipliers.py  (called directly via main())
+    source/energy_prices/price_projection.py output (read via energy_prices.load)
     Light Industrial is classified as Industrial in config/mapping/sector.csv.
 
 Output columns
@@ -62,7 +62,7 @@ Output order per region
 -----------------------
 1. service_request  — total activity (from light_industrial)
 2. competition      — from fixed data (Sector level)
-3. multiplier_price — from energy_price_multipliers
+3. multiplier_price — from energy-price-multipliers.csv
 4. fixed_mfg_header — Manufacturing branch competition + service_provide
 5. service_request  — Manufacturing → each sub-service (from light_industrial)
 6. rest of fixed data
@@ -78,7 +78,7 @@ from CIMS.data_processing.utils.techdb_steam import replace_steam_techs
 
 import CIMS.data_processing.source.activity.light_industrial as _light_industrial_mod
 
-import CIMS.data_processing.source.energy_prices.energy_price_multipliers as _energy_price_mod
+import CIMS.data_processing.source.energy_prices.load as _energy_price_mod
 
 import CIMS.data_processing.source.cer.cer_resd_demand as _cer_resd_mod
 
@@ -255,7 +255,7 @@ def main() -> pl.DataFrame:
     print(f'  Rows: {len(total_rows):,}')
 
     print('Building energy price multiplier rows...')
-    multipliers = pl.from_pandas(_energy_price_mod.main())
+    multipliers = pl.from_pandas(_energy_price_mod.load_multipliers())
     price_rows = _build_price_rows(multipliers)
     print(f'  Rows: {len(price_rows):,}')
 

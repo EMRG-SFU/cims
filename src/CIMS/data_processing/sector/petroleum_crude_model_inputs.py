@@ -59,7 +59,7 @@ Light Medium sub-splits  (service_request rows at Light Medium service level)
     0% Offshore.
 
 Energy price multipliers  (multiplier_price rows)
-    pipeline/source/energy_prices/energy_price_multipliers.py  (called directly via main())
+    source/energy_prices/price_projection.py output (read via energy_prices.load)
 
 Output columns
 --------------
@@ -70,7 +70,7 @@ Output order per region
 -----------------------
 1. service_request  — total production (from oil_production)
 2. competition      — from fixed data (Sector level)
-3. multiplier_price — from energy_price_multipliers
+3. multiplier_price — from energy-price-multipliers.csv
 4. service_request  — Production → Bitumen, Light Medium, Heavy (from oil_production)
 5. service_request  — Bitumen → In-Situ, Mining, Upgrading (from oil_production, AB only)
 6. service_request  — Light Medium → Onshore, Offshore (from oil_production)
@@ -86,7 +86,7 @@ from CIMS.data_processing.utils.flatten_fixed_data import read_fixed_data_folder
 
 import CIMS.data_processing.source.activity.oil_production as _oil_production_mod
 
-import CIMS.data_processing.source.energy_prices.energy_price_multipliers as _energy_price_mod
+import CIMS.data_processing.source.energy_prices.load as _energy_price_mod
 
 import CIMS.data_processing.source.cer.cer_resd_demand as _cer_resd_mod
 
@@ -347,7 +347,7 @@ def main() -> pl.DataFrame:
     print(f'  Rows: {len(total_rows):,}')
 
     print('Building energy price multiplier rows...')
-    multipliers = pl.from_pandas(_energy_price_mod.main())
+    multipliers = pl.from_pandas(_energy_price_mod.load_multipliers())
     price_rows = _build_price_rows(multipliers)
     print(f'  Rows: {len(price_rows):,}')
 

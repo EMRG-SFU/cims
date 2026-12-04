@@ -59,13 +59,14 @@ ASSUMPTIONS_CSV = paths.ASSUMPTIONS / 'residential-assumptions.csv'
 OUTPUT_DIR     = paths.PROCESSED / 'gov-can/nrcan/ceud'
 RESD_CSV = paths.EXTRACTED / 'gov-can/statcan/resd/25100029.csv'
 POP_CSV  = paths.EXTRACTED / 'gov-can/statcan/population/1710000901.csv'
-EFFICIENCY_XLS = paths.EXTRACTED / 'gov-can/nrcan/ceud/residential/res_ca_e_32.xls'
 ACTIVITY_CAGR_CSV = paths.ASSUMPTIONS / 'activity-cagr-projections.csv'
 LAST_HIST_YEAR = CONTROLS["last_data_year"]["ceud"]
 
 # Basis for space- and water-heating market shares:
 #   'heat'  — share of heat delivered (CIMS market shares are shares of the
-#             service a node provides). Space heating: heat_by_type_and_system.
+#             service a node provides). Space heating: heat_by_type_and_system
+#             (CEUD fuel x the model's own efficiencies; dual systems split
+#             between their two fuels' technologies).
 #             Water heating: CEUD fuel shares / each technology's fixed_data
 #             service_request (fuel per unit of service).
 #   'stock' — space heating: share of dwellings (CEUD Tables 22-25); water
@@ -306,7 +307,7 @@ def load_tables(province_code: str) -> dict:
     table_names = [
         "Table 3", "Table 4", "Table 6", "Table 10", "Table 11", "Table 13",
         "Table 15", "Table 18", "Table 19", "Table 20", "Table 22", "Table 23",
-        "Table 24", "Table 25", "Table 31",
+        "Table 24", "Table 25", "Table 27", "Table 31",
     ]
     return {name: pl.read_excel(str(file_path), sheet_name=name, has_header=False)
             for name in table_names}
@@ -723,21 +724,59 @@ def _stock_based_heating_shares(tables: dict, building_shares_df: pl.DataFrame,
     return lowmed, high
 
 
+# Heat from the second-named fuel of a CEUD dual system goes to this technology
+# (the first-named fuel's heat stays in the bucket that lists the dual system).
+# Must agree with residential_heating_intensity.DUAL_SYSTEM_TECH.
+DUAL_SECONDARY_TECH = {
+    'Wood/Electric':        'Electricity_Resistance_High Efficiency',
+    'Wood/Heating Oil':     'Light Fuel Oil_Furnace_Low Efficiency',
+    'Natural Gas/Electric': 'Electricity_Resistance_High Efficiency',
+    'Heating Oil/Electric': 'Electricity_Resistance_High Efficiency',
+}
+
+
 def heat_by_type_and_system(province: str) -> dict[int, pd.DataFrame]:
     """Delivered space heat (PJ) by building type x CEUD heating system, per year.
 
-    Uses the same allocation as residential_heating_intensity.py: system stock
-    (Tables 22-25) x provincial energy per unit (Table 8), balanced by IPF to
-    Table 6 / Table 8 totals, then x Table 26 stock efficiency (dual systems
-    80 % first-named fuel / 20 % second).
+    Uses the same allocation and efficiencies as residential_heating_intensity.py
+    (the heating service): system stock (Tables 22-25) x provincial energy per
+    unit (Table 8), balanced by IPF to Table 6 / Table 8 totals, then x
+    efficiency -- by default the model's own (Options.efficiency_basis).
+    Single systems are columns under their CEUD name; each dual system is two
+    columns, '<dual>|1' (80 % of its fuel, first-named fuel) and '<dual>|2'
+    (the rest), each at its own component efficiency.
     """
-    inp = _heat_mod.load_region(province.upper())
     opts = _heat_mod.Options()
-    eff = _heat_mod.system_efficiencies(inp, opts.dual_primary_share)
+    inp = _heat_mod.apply_efficiency_basis(_heat_mod.load_region(province.upper()), opts)
+    p = opts.dual_primary_share
     out = {}
     for year in inp.sh_by_type.index:
         fuel = _heat_mod.allocate_fuel_ipf(inp, year)
-        out[int(year)] = fuel * eff.loc[year, list(_heat_mod.SYSTEMS)].fillna(0.0)
+        heat = pd.DataFrame(index=fuel.index)
+        for s in _heat_mod.SINGLE_SYSTEMS:
+            e = inp.eff_single.at[year, s] if year in inp.eff_single.index else np.nan
+            heat[s] = fuel[s] * (0.0 if pd.isna(e) else e)
+        for d, (e1, e2) in inp.eff_dual.items():
+            a, b = e1.get(year, np.nan), e2.get(year, np.nan)
+            heat[f'{d}|1'] = fuel[d] * p * (0.0 if pd.isna(a) else a)
+            heat[f'{d}|2'] = fuel[d] * (1 - p) * (0.0 if pd.isna(b) else b)
+        out[int(year)] = heat
+    return out
+
+
+def _heat_buckets(buckets: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Bucket rows as heat_by_type_and_system columns: a listed dual system
+    becomes its first-named component; its second component is added to
+    DUAL_SECONDARY_TECH's bucket."""
+    out = {tech: [f'{r}|1' if r in _heat_mod.DUAL_SYSTEMS else r for r in rows]
+           for tech, rows in buckets.items()}
+    for rows in buckets.values():
+        for r in rows:
+            if r in _heat_mod.DUAL_SYSTEMS:
+                tech = DUAL_SECONDARY_TECH[r]
+                if tech not in out:
+                    raise KeyError(f'{r}: secondary technology {tech} is not a heating bucket')
+                out[tech].append(f'{r}|2')
     return out
 
 
@@ -750,13 +789,14 @@ def _heat_based_heating_shares(province: str, buckets: dict[str, list[str]]
     Returns (lowmed, high) dicts of tech -> year-indexed Series.
     """
     heat = heat_by_type_and_system(province)
+    heat_rows = _heat_buckets(buckets)
 
     def _shares(types: tuple[str, ...]) -> dict[str, pd.Series]:
         out = {tech: {} for tech in buckets}
         for year, mat in heat.items():
             by_system = mat.loc[list(types)].sum(axis=0)
             total = by_system.sum()
-            for tech, rows in buckets.items():
+            for tech, rows in heat_rows.items():
                 out[tech][year] = (by_system[rows].sum() / total) if total > 0 else np.nan
         return {tech: pd.Series(v, dtype=float).sort_index() for tech, v in out.items()}
 
@@ -902,6 +942,49 @@ def extract_cooling_intensity(province: str, tables: dict) -> list[pl.DataFrame]
         _long(province, 'cooling_intensity', '', 'service_request', 'GJ/m2', s),
         _long(province, 'cooling_total_pj', '', 'service_request', 'PJ', total_pj),
     ]
+
+
+def extract_cooling_efficiency(province: str, tables: dict) -> list[pl.DataFrame]:
+    """
+    Cooling system stock and efficiencies from Table 27, for Room (EER) and
+    Central (SEER): 'cooling_new_eff' (new units sold that year),
+    'cooling_stock_eff' (stock average) and 'cooling_stock' (units).
+    CEUD publishes the efficiencies nationally (the same in every file).
+    """
+    t27 = tables["Table 27"]
+    frames = []
+    for cat, label in [('Room', 'Room (EER)1'), ('Central', 'Central (SEER)2')]:
+        frames.append(_long(province, 'cooling_new_eff', cat, 'service_request', 'EER/SEER',
+                            row_to_series(t27, label, match_n=0)))
+        frames.append(_long(province, 'cooling_stock_eff', cat, 'service_request', 'EER/SEER',
+                            row_to_series(t27, label, match_n=1)))
+        frames.append(_long(province, 'cooling_stock', cat, 'service_request', 'unit',
+                            row_to_series(t27, cat, match_n=0) * 1000))
+    return frames
+
+
+# CIMS appliance node -> CEUD row label (Tables 13 and 31)
+TURNOVER_APPLIANCES = {'Refrigerators': 'Refrigerator', 'Freezers': 'Freezer', 'Ranges': 'Range'}
+
+
+def extract_appliance_stock_energy(province: str, tables: dict) -> list[pl.DataFrame]:
+    """
+    Per TURNOVER_APPLIANCES node: 'appliance_energy_pj' (Table 13, all fuels),
+    'appliance_stock' (Table 31, units) and, for Ranges, 'appliance_stock_ng'
+    (Table 31 natural gas range stock, units).
+    """
+    t13, t31 = tables["Table 13"], tables["Table 31"]
+    frames = []
+    for node, label in TURNOVER_APPLIANCES.items():
+        frames.append(_long(province, 'appliance_energy_pj', node, 'service_request', 'PJ',
+                            row_to_series(t13, label, match_n=0)))
+        frames.append(_long(province, 'appliance_stock', node, 'service_request', 'unit',
+                            row_to_series(t31, label, match_n=0) * 1000))
+    # 'Range' rows in Table 31: stock, per household, electric stock, electric
+    # per household, natural gas stock, natural gas per household.
+    frames.append(_long(province, 'appliance_stock_ng', 'Ranges', 'service_request', 'unit',
+                        row_to_series(t31, 'Range', match_n=4) * 1000))
+    return frames
 
 
 def extract_heating_intensity(province: str, tables: dict) -> list[pl.DataFrame]:
@@ -1326,36 +1409,6 @@ RESD_FUEL_TO_CEUD_CATEGORIES = {
     ],
 }
 
-# Maps each CEUD category to its Table 32 efficiency key
-# Efficiencies are expressed as % (e.g. 90 = 90%) — divided by 100 when used
-CATEGORY_EFFICIENCY_KEY = {
-    # Natural gas heating
-    'Natural Gas_Furnace_Low Efficiency':       'ng_low',
-    'Natural Gas_Furnace_Medium Efficiency':    'ng_med',
-    'Natural Gas_Furnace_High Efficiency':      'ng_high',
-    'Natural Gas_ASHP_Natural Gas_Backup':      'ng_med',
-    # Natural gas water heating
-    'Natural Gas_Boiler_Low Efficiency':        'ng_low',
-    'Natural Gas_Boiler_Medium Efficiency':     'ng_med',
-    'Natural Gas_Boiler_High Efficiency':       'ng_high',
-    # Light fuel oil heating
-    'Light Fuel Oil_Furnace_Low Efficiency':    'oil_low',
-    'Light Fuel Oil_Furnace_Medium Efficiency': 'oil_med',
-    'Light Fuel Oil_Furnace_High Efficiency':   'oil_high',
-    # Light fuel oil water heating
-    'Light Fuel Oil_Boiler_Low Efficiency':     'oil_low',
-    'Light Fuel Oil_Boiler_Medium Efficiency':  'oil_med',
-    # Propane
-    'Propane_Furnace_Medium Efficiency':        'other',
-    # Electricity
-    'Electricity_Resistance_High Efficiency':   'elec',
-    'Electricity_ASHP_Natural Gas_Backup':      'heat_pump',
-    'Electricity_ASHP_Electricity_Backup':      'heat_pump',
-    'Electricity_Boiler_High Efficiency':       'elec',
-    # Wood
-    'Wood_Furnace_Low Efficiency':              'wood',
-}
-
 # Variables where TR value is copied identically to all three territories
 IDENTICAL_VARIABLES = {
     'building_shares',
@@ -1381,7 +1434,7 @@ POPULATION_VARIABLES = {
     'lighting_total_pj',
 }
 
-# Market share variables that require efficiency correction + renormalization
+# Market share variables renormalized after the territorial split
 MARKET_SHARE_VARIABLES = {
     'heating_lowmed_cold',
     'heating_high_cold',
@@ -1399,62 +1452,6 @@ TERRITORY_MAP = {
 }
 
 PROJECTION_END = 2100
-
-
-def _load_efficiencies(efficiency_xls: Path) -> dict[str, dict[int, float]]:
-    """
-    Load heating system efficiencies from Table 32.
-
-    Returns
-    -------
-    dict mapping efficiency_key → {year: efficiency_as_fraction}
-    e.g. {'ng_low': {2000: 0.62, 2001: 0.62, ...}, ...}
-    """
-    df = pd.read_excel(str(efficiency_xls), sheet_name='Table 32', header=None)
-
-    years_row = df.iloc[10]
-    year_cols = {
-        int(v): j for j, v in enumerate(years_row)
-        if pd.notna(v) and str(v).replace('.0', '').isdigit()
-    }
-
-    def get_series(row_idx: int) -> dict[int, float]:
-        row = df.iloc[row_idx]
-        return {
-            yr: float(row.iloc[col]) / 100.0
-            for yr, col in year_cols.items()
-            if pd.notna(row.iloc[col])
-        }
-
-    return {
-        'ng_low':    get_series(16),   # Natural Gas – Normal Efficiency
-        'ng_med':    get_series(17),   # Natural Gas – Medium Efficiency
-        'ng_high':   get_series(18),   # Natural Gas – High Efficiency
-        'oil_low':   get_series(13),   # Heating Oil – Normal Efficiency
-        'oil_med':   get_series(14),   # Heating Oil – Medium Efficiency
-        'oil_high':  get_series(15),   # Heating Oil – High Efficiency
-        'elec':      get_series(19),   # Electric
-        'heat_pump': get_series(20),   # Heat Pump
-        'other':     get_series(21),   # Other1 (propane/coal)
-        'wood':      get_series(22),   # Wood
-    }
-
-
-def _get_efficiency(efficiencies: dict, category: str, year: int) -> float:
-    """
-    Look up efficiency for a category/year. Falls back to last available year.
-    Returns 1.0 if category has no efficiency mapping (no correction applied).
-    """
-    key = CATEGORY_EFFICIENCY_KEY.get(category)
-    if key is None:
-        return 1.0
-    series = efficiencies.get(key, {})
-    if not series:
-        return 1.0
-    if year in series:
-        return series[year]
-    # Use most recent available year
-    return series[max(series.keys())]
 
 
 # RESD fuels summed into another before territorial shares are computed.
@@ -1522,14 +1519,13 @@ def disaggregate_territories(
     tr_df: pl.DataFrame,
     resd_csv: Path,
     pop_csv: Path,
-    efficiency_xls: Path,
 ) -> pl.DataFrame:
     """
     Split the lumped 'TR' Territories data into YT, NT, and NU.
 
-    For technology market share variables (heating, water heating), the split
-    uses RESD fuel shares adjusted for equipment efficiency differences, then
-    renormalized so shares sum to 1.
+    For technology market share variables (heating, water heating), each TR
+    share is scaled by the territory's share of TR RESD energy for that
+    technology's fuel, then renormalized so shares sum to 1.
 
     Parameters
     ----------
@@ -1539,8 +1535,6 @@ def disaggregate_territories(
         Path to RESD CSV (Statistics Canada table 25-10-0029-01).
     pop_csv : Path
         Path to quarterly population CSV (Statistics Canada table 17-10-0009-01).
-    efficiency_xls : Path
-        Path to CEUD national res_ca_e_32.xls containing Table 32 efficiencies.
 
     Returns
     -------
@@ -1555,7 +1549,6 @@ def disaggregate_territories(
         projection_end=PROJECTION_END,
     )
     cat_to_fuel  = _build_category_to_fuel_map()
-    efficiencies = _load_efficiencies(efficiency_xls)
 
     # Drop any rows beyond the projection end
     tr_pd = tr_df.to_pandas()
@@ -1612,7 +1605,6 @@ def disaggregate_territories(
             if var in POPULATION_VARIABLES:
                 return row['value'] * get_pop_share(row)
             # For market share variables and everything else: apply RESD fuel share
-            # Efficiency correction is applied as a post-processing step below
             return row['value'] * get_resd_share(row)
 
         terr_df['value'] = terr_df.apply(apply_share, axis=1)
@@ -1621,32 +1613,21 @@ def disaggregate_territories(
     combined = pd.concat(output_frames, ignore_index=True)
 
     # ------------------------------------------------------------------
-    # Efficiency correction + renormalization for market share variables
+    # Renormalization for market share variables
     # ------------------------------------------------------------------
-    # For each market share variable, the raw split used fuel energy shares.
-    # We now convert to useful heat shares by dividing each tech's value by
-    # its efficiency, then renormalize so shares sum to 1.
-    #
-    # Formula:
-    #   useful_heat_share_i = (fuel_share_i / eff_i) / sum(fuel_share_j / eff_j)
-    #
-    # This is done per province/variable/year group.
-
+    # TR heating and water-heating shares are already shares of service
+    # (delivered heat: extract_heating_technologies / extract_water_heating
+    # with basis='heat'). Scaling TR heat from tech i by the territory's share
+    # of TR fuel(i) energy gives the territory's heat from tech i (same
+    # efficiency of a technology across territories), so renormalizing is all
+    # that is needed. No efficiency step: an earlier version divided by
+    # Table 32 efficiency here, which shrank heat pumps / electric and inflated
+    # wood, propane and low-efficiency oil (by 5-10 points of share).
     for var in MARKET_SHARE_VARIABLES:
         var_mask = combined['variable'] == var
         if not var_mask.any():
             continue
 
-        # Apply efficiency correction: divide value by efficiency
-        def efficiency_correct(row):
-            eff = _get_efficiency(efficiencies, row['category'], row['year'])
-            return row['value'] / eff if eff > 0 else row['value']
-
-        combined.loc[var_mask, 'value'] = (
-            combined[var_mask].apply(efficiency_correct, axis=1)
-        )
-
-        # Renormalize per province/year so shares sum to 1
         totals = (
             combined[var_mask]
             .groupby(['province', 'year'])['value']
@@ -1726,6 +1707,8 @@ def extract_all_data(
                                     fallback_heating_df=stock_heating_df)
     frames += extract_lighting_total(province, tables)
     frames += extract_cooling_intensity(province, tables)
+    frames += extract_cooling_efficiency(province, tables)
+    frames += extract_appliance_stock_energy(province, tables)
     frames += extract_heating_intensity(province, tables)
     frames += extract_minor_appliance_intensity(province, tables)
 
@@ -1813,7 +1796,7 @@ def main(
             df = extract_all_data(prov, apply_projections, params)
 
             if prov.upper() == 'TR':
-                territory_df = disaggregate_territories(df, RESD_CSV, POP_CSV, EFFICIENCY_XLS)
+                territory_df = disaggregate_territories(df, RESD_CSV, POP_CSV)
                 for terr_code in ['YT', 'NT', 'NU']:
                     terr_data = territory_df.filter(pl.col('province') == terr_code)
                     results[terr_code] = terr_data
