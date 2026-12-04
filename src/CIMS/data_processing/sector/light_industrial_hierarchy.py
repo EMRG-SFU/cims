@@ -18,7 +18,7 @@ Structure (config/model-structure/hierarchy-node.csv)
           metal-melting, heat-treatment            (Tech Compete, GJ process heat)
         steam, machine-drive, hvac.heating, hvac.cooling, refrigeration,
         lighting, off-road-transport               (Tech Compete)
-        fuel-blend.methane (Tech Compete)          the old Methane Blend's four
+        fuel-blend.pipeline-gas (Tech Compete)          the old Methane Blend's four
                                                    technologies (D1)
       feedstock (Fixed Ratio)          lubricants and asphalt, as before (D4)
 
@@ -148,7 +148,7 @@ def fuel_mix(region: str, years, exclude=()) -> dict[str, float]:
 def fuel_node(fuel: str, region: str) -> str:
     """The model node a CER fuel is requested from in this sector."""
     if fuel == 'Natural Gas':
-        return f'{head(region)}.service.fuel-blend.methane'
+        return f'{head(region)}.service.fuel-blend.pipeline-gas'
     if fuel in MOBILE_FUELS:
         return f'CIMS.CAN.{region}.Fuel Blends.Diesel_Industrial'
     from CIMS.data_processing.utils.calibration_helpers import fuel_target
@@ -340,15 +340,15 @@ def methane_blend_rows(fixed: pl.DataFrame, region: str) -> pl.DataFrame:
     """The old Methane Blend technologies on the new fuel-blend node (D1)."""
     old = f'CIMS.CAN.{region}.Light Industrial.Methane Blend'
     techs = fixed.filter((pl.col('Branch') == old) & (pl.col('Technology').fill_null('') != ''))
-    return _rename(techs, {old: f'{head(region)}.service.fuel-blend.methane'}, cols=('Branch',)) \
-        .with_columns(pl.lit('fuel-blend.methane').alias('Service'), pl.lit(SECTOR).alias('Sector'))
+    return _rename(techs, {old: f'{head(region)}.service.fuel-blend.pipeline-gas'}, cols=('Branch',)) \
+        .with_columns(pl.lit('fuel-blend.pipeline-gas').alias('Service'), pl.lit(SECTOR).alias('Sector'))
 
 
 def steam_rows(region: str) -> list[dict]:
     """Steam technologies from techdb_steam, renamed onto the new steam node."""
     rows = techdb_steam.build_steam_rows(DISPLAY, region)
     m = {f'CIMS.CAN.{region}.Light Industrial.Steam': f'{head(region)}.service.steam',
-         f'CIMS.CAN.{region}.Light Industrial.Methane Blend': f'{head(region)}.service.fuel-blend.methane'}
+         f'CIMS.CAN.{region}.Light Industrial.Methane Blend': f'{head(region)}.service.fuel-blend.pipeline-gas'}
     for r in rows:
         r['Branch'] = m.get(r['Branch'], r['Branch'])
         r['Target'] = m.get(r['Target'], r['Target'])
@@ -363,7 +363,7 @@ def tech_rows(region: str, log: list) -> list[dict]:
         if n['competition'] != 'Tech Compete':
             continue
         r = rel(n['branch'])
-        if r in ('service.steam', 'service.fuel-blend.methane'):
+        if r in ('service.steam', 'service.fuel-blend.pipeline-gas'):
             continue
         out += tx.tech_rows(n['branch'], region, SECTOR, head(region),
                             market_share_2000=base_year_shares(n['branch'], region), log=log)

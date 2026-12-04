@@ -54,7 +54,7 @@ SERVICE_UNIT = {
     'service.refrigeration': 'GJ cooling',
     'service.lighting': 'Mlm-h',
     'service.off-road-transport': 'GJ mobile work',
-    'service.fuel-blend.methane': 'GJ',
+    'service.fuel-blend.pipeline-gas': 'GJ',
 }
 
 # heterogeneity, discount_rate_financial: seeded from the old fixed_data node each
@@ -67,7 +67,7 @@ DEFAULTS = [
     ('service.lighting', 10, 0.5, 'old Light Industrial.Lighting (fixed_data)'),
     ('service.refrigeration', 10, 0.5, 'judgement: no old node; as HVAC'),
     ('service.off-road-transport', 10, 0.5, 'judgement: no old node; as Motive Power'),
-    ('service.fuel-blend.methane', 15, 0.1, 'old Light Industrial.Methane Blend (fixed_data)'),
+    ('service.fuel-blend.pipeline-gas', 15, 0.1, 'old Light Industrial.Methane Blend (fixed_data)'),
 ]
 
 CROSSWALK = [
@@ -83,7 +83,7 @@ CROSSWALK = [
     ('Light Industrial.Manufacturing.Electronics and Other', 'light-industrial.product.electronics-and-other', 'same', ''),
     ('Light Industrial.Steam', 'light-industrial.service.steam', 'same', ''),
     ('Light Industrial.Motive Power', 'light-industrial.service.machine-drive', 'same', 'motors; process archetypes also request machine drive'),
-    ('Light Industrial.Methane Blend', 'light-industrial.service.fuel-blend.methane', 'same', 'D1 (decision log): the old blend technologies carry over'),
+    ('Light Industrial.Methane Blend', 'light-industrial.service.fuel-blend.pipeline-gas', 'same', 'D1 (decision log): the old blend technologies carry over'),
     ('Light Industrial.Feedstock', 'light-industrial.feedstock', 'same', 'D4 (decision log): a node outside the hierarchy'),
     ('Light Industrial.Heat', 'light-industrial.service.heat', 'split', 'old direct and indirect heat go to the six heat sub-nodes by each product\'s heat split'),
     ('Light Industrial.Heat.Direct', 'light-industrial.service.heat', 'split', 'as Heat'),
@@ -144,7 +144,7 @@ def main() -> int:
             continue                                   # D2: diesel goes to the regional blend node
         if rel == '':
             node_type, competition = 'Sector', 'Sector'
-        elif b in has_tech or rel == 'service.fuel-blend.methane':
+        elif b in has_tech or rel == 'service.fuel-blend.pipeline-gas':
             node_type, competition = 'Service', 'Tech Compete'
         else:
             node_type, competition = 'Service', 'Fixed Ratio'

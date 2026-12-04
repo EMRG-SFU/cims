@@ -10,7 +10,7 @@
 <sector>.light-industrial.product.wood-products,Light Industrial.Product.Wood Products
 <sector>.light-industrial.service,Light Industrial.Service
 <sector>.light-industrial.service.fuel-blend,Light Industrial.Service.Fuel Blend
-<sector>.light-industrial.service.fuel-blend.methane,Light Industrial.Service.Fuel Blend.Methane
+<sector>.light-industrial.service.fuel-blend.pipeline-gas,Light Industrial.Service.Fuel Blend.Pipeline Gas
 <sector>.light-industrial.service.heat,Light Industrial.Service.Heat
 <sector>.light-industrial.service.heat.baking-frying-roasting,Light Industrial.Service.Heat.Baking Frying Roasting
 <sector>.light-industrial.service.heat.drying,Light Industrial.Service.Heat.Drying
@@ -18,9 +18,9 @@
 <sector>.light-industrial.service.heat.heat-treatment,Light Industrial.Service.Heat.Heat Treatment
 <sector>.light-industrial.service.heat.metal-melting,Light Industrial.Service.Heat.Metal Melting
 <sector>.light-industrial.service.heat.process-heating,Light Industrial.Service.Heat.Process Heating
-<sector>.light-industrial.service.hvac,Light Industrial.Service.Hvac
-<sector>.light-industrial.service.hvac.cooling,Light Industrial.Service.Hvac.Cooling
-<sector>.light-industrial.service.hvac.heating,Light Industrial.Service.Hvac.Heating
+<sector>.light-industrial.service.hvac,Light Industrial.Service.HVAC
+<sector>.light-industrial.service.hvac.cooling,Light Industrial.Service.HVAC.Cooling
+<sector>.light-industrial.service.hvac.heating,Light Industrial.Service.HVAC.Heating
 <sector>.light-industrial.service.lighting,Light Industrial.Service.Lighting
 <sector>.light-industrial.service.machine-drive,Light Industrial.Service.Machine Drive
 <sector>.light-industrial.service.off-road-transport,Light Industrial.Service.Off Road Transport

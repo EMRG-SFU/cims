@@ -75,7 +75,7 @@
 <sector>.agriculture.service,data/service-technology-map/agriculture/service
 <sector>.agriculture.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.agriculture.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.agriculture.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.agriculture.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.agriculture.service.heat,data/service-technology-map/agriculture/service/heat
 <sector>.agriculture.service.tractors,data/service-technology-map/agriculture/service/tractors
 <sector>.biofuels,data/service-technology-map/biofuels
@@ -91,7 +91,7 @@
 <sector>.biofuels.service.ccs.diffuse,data/service-technology-map/general-services/ccs/diffuse
 <sector>.biofuels.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.biofuels.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.biofuels.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.biofuels.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.biofuels.service.machine-drive,data/service-technology-map/general-services/machine-drive
 <sector>.biofuels.service.machine-drive.compressed-air,data/service-technology-map/general-services/machine-drive/compressed-air
 <sector>.biofuels.service.machine-drive.fans-and-blowers,data/service-technology-map/general-services/machine-drive/fans-and-blowers
@@ -123,7 +123,7 @@
 <sector>.chemicals.service.ccs.diffuse,data/service-technology-map/general-services/ccs/diffuse
 <sector>.chemicals.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.chemicals.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.chemicals.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.chemicals.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.chemicals.service.hvac,data/service-technology-map/general-services/industrial/hvac
 <sector>.chemicals.service.hvac.cooling,data/service-technology-map/general-services/industrial/hvac/cooling
 <sector>.chemicals.service.hvac.heating,data/service-technology-map/general-services/industrial/hvac/heating
@@ -152,7 +152,7 @@
 <sector>.coal-mining.service,data/service-technology-map/general-services
 <sector>.coal-mining.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.coal-mining.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.coal-mining.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.coal-mining.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.coal-mining.service.hvac,data/service-technology-map/general-services/industrial/hvac
 <sector>.coal-mining.service.hvac.cooling,data/service-technology-map/general-services/industrial/hvac/cooling
 <sector>.coal-mining.service.hvac.heating,data/service-technology-map/general-services/industrial/hvac/heating
@@ -192,7 +192,7 @@
 <sector>.commercial.service.cooking,data/service-technology-map/commercial/service/cooking
 <sector>.commercial.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.commercial.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.commercial.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.commercial.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.commercial.service.hot-water,data/service-technology-map/commercial/service/hot-water
 <sector>.commercial.service.hvac,data/service-technology-map/commercial/service/hvac
 <sector>.commercial.service.hvac.cooling,data/service-technology-map/commercial/service/hvac/cooling
@@ -222,7 +222,7 @@
 <sector>.electricity.service.ccs.diffuse_natural-gas,data/service-technology-map/electricity/service/ccs/diffuse_natural-gas
 <sector>.electricity.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.electricity.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.electricity.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.electricity.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.electricity.service.storage,data/service-technology-map/electricity/service/storage
 <sector>.electricity.service.storage.battery,data/service-technology-map/electricity/service/storage/battery
 <sector>.electricity.service.storage.seasonal,data/service-technology-map/electricity/service/storage/seasonal
@@ -239,7 +239,7 @@
 <sector>.hydrogen.service.distribution,data/service-technology-map/hydrogen/service/distribution
 <sector>.hydrogen.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.hydrogen.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.hydrogen.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.hydrogen.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.hydrogen.service.machine-drive,data/service-technology-map/general-services/machine-drive
 <sector>.hydrogen.service.machine-drive.compressed-air,data/service-technology-map/general-services/machine-drive/compressed-air
 <sector>.hydrogen.service.machine-drive.fans-and-blowers,data/service-technology-map/general-services/machine-drive/fans-and-blowers
@@ -268,7 +268,7 @@
 <sector>.industrial-minerals.service.ccs.concentrated,data/service-technology-map/general-services/ccs/concentrated
 <sector>.industrial-minerals.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.industrial-minerals.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.industrial-minerals.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.industrial-minerals.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.industrial-minerals.service.hvac,data/service-technology-map/general-services/industrial/hvac
 <sector>.industrial-minerals.service.hvac.cooling,data/service-technology-map/general-services/industrial/hvac/cooling
 <sector>.industrial-minerals.service.hvac.heating,data/service-technology-map/general-services/industrial/hvac/heating
@@ -301,7 +301,7 @@
 <sector>.iron-and-steel.service.direct-reduced-iron,data/service-technology-map/iron-and-steel/service/direct-reduced-iron
 <sector>.iron-and-steel.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.iron-and-steel.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.iron-and-steel.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.iron-and-steel.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.iron-and-steel.service.fuel-blend.process-gas,data/service-technology-map/general-services/fuel-blend/process-gas
 <sector>.iron-and-steel.service.hot-metal,data/service-technology-map/iron-and-steel/service/hot-metal
 <sector>.iron-and-steel.service.hvac,data/service-technology-map/general-services/industrial/hvac
@@ -331,7 +331,7 @@
 <sector>.light-industrial.service,data/service-technology-map/light-industrial/service
 <sector>.light-industrial.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.light-industrial.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.light-industrial.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.light-industrial.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.light-industrial.service.heat,data/service-technology-map/light-industrial/service/heat
 <sector>.light-industrial.service.heat.drying,data/service-technology-map/light-industrial/service/heat/drying
 <sector>.light-industrial.service.heat.process-heating,data/service-technology-map/light-industrial/service/heat/process-heating
@@ -398,7 +398,7 @@
 <sector>.non-ferrous-metals.service.ccs.diffuse,data/service-technology-map/general-services/ccs/diffuse
 <sector>.non-ferrous-metals.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.non-ferrous-metals.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.non-ferrous-metals.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.non-ferrous-metals.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.non-ferrous-metals.service.hvac,data/service-technology-map/general-services/industrial/hvac
 <sector>.non-ferrous-metals.service.hvac.cooling,data/service-technology-map/general-services/industrial/hvac/cooling
 <sector>.non-ferrous-metals.service.hvac.heating,data/service-technology-map/general-services/industrial/hvac/heating
@@ -436,7 +436,7 @@
 <sector>.mining.service.extraction.underground,data/service-technology-map/mining/service/extraction/underground
 <sector>.mining.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.mining.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.mining.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.mining.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.mining.service.hvac,data/service-technology-map/general-services/industrial/hvac
 <sector>.mining.service.hvac.cooling,data/service-technology-map/general-services/industrial/hvac/cooling
 <sector>.mining.service.hvac.heating,data/service-technology-map/general-services/industrial/hvac/heating
@@ -498,7 +498,7 @@
 <sector>.natural-gas.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.natural-gas.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
 <sector>.natural-gas.service.fuel-blend.gasoline,data/service-technology-map/general-services/fuel-blend/gasoline
-<sector>.natural-gas.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.natural-gas.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.natural-gas.service.machine-drive,data/service-technology-map/general-services/machine-drive
 <sector>.natural-gas.service.machine-drive.pumps,data/service-technology-map/general-services/machine-drive/pumps
 <sector>.natural-gas.service.artificial-lift,data/service-technology-map/natural-gas/service/artificial-lift
@@ -534,7 +534,7 @@
 <sector>.crude-oil.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.crude-oil.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
 <sector>.crude-oil.service.fuel-blend.gasoline,data/service-technology-map/general-services/fuel-blend/gasoline
-<sector>.crude-oil.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.crude-oil.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.crude-oil.service.fuel-blend.still-gas,data/service-technology-map/general-services/fuel-blend/still-gas
 <sector>.crude-oil.service.hydrogen,data/service-technology-map/crude-oil/service/hydrogen
 <sector>.crude-oil.service.machine-drive,data/service-technology-map/general-services/machine-drive
@@ -582,7 +582,7 @@
 <sector>.petroleum-refining.service.direct-heat,data/service-technology-map/petroleum-refining/service/direct-heat
 <sector>.petroleum-refining.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.petroleum-refining.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.petroleum-refining.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.petroleum-refining.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.petroleum-refining.service.fuel-blend.still-gas,data/service-technology-map/general-services/fuel-blend/still-gas
 <sector>.petroleum-refining.service.hvac,data/service-technology-map/general-services/industrial/hvac
 <sector>.petroleum-refining.service.hvac.cooling,data/service-technology-map/general-services/industrial/hvac/cooling
@@ -633,7 +633,7 @@
 <sector>.pulp-and-paper.service.effluent-treatment.secondary,data/service-technology-map/pulp-and-paper/service/effluent-treatment/secondary
 <sector>.pulp-and-paper.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.pulp-and-paper.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
-<sector>.pulp-and-paper.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.pulp-and-paper.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.pulp-and-paper.service.hvac,data/service-technology-map/general-services/industrial/hvac
 <sector>.pulp-and-paper.service.hvac.cooling,data/service-technology-map/general-services/industrial/hvac/cooling
 <sector>.pulp-and-paper.service.hvac.heating,data/service-technology-map/general-services/industrial/hvac/heating
@@ -704,7 +704,7 @@
 <sector>.residential.service.dishwashing.non-machine,data/service-technology-map/residential/service/dishwashing/non-machine
 <sector>.residential.service.freezers,data/service-technology-map/residential/service/freezers
 <sector>.residential.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
-<sector>.residential.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.residential.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.residential.service.lighting,data/service-technology-map/residential/service/lighting
 <sector>.residential.service.minor-appliances,data/service-technology-map/residential/service/minor-appliances
 <sector>.residential.service.non-appliance-hot-water,data/service-technology-map/residential/service/non-appliance-hot-water
@@ -733,7 +733,7 @@
 <sector>.freight-transportation.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.freight-transportation.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
 <sector>.freight-transportation.service.fuel-blend.gasoline,data/service-technology-map/general-services/fuel-blend/gasoline
-<sector>.freight-transportation.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.freight-transportation.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.passenger-transportation,data/service-technology-map/passenger-transportation
 <sector>.passenger-transportation.product,data/service-technology-map/passenger-transportation/product
 <sector>.passenger-transportation.product.intercity-air,data/service-technology-map/passenger-transportation/product/intercity-air
@@ -743,7 +743,7 @@
 <sector>.passenger-transportation.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
 <sector>.passenger-transportation.service.fuel-blend.diesel,data/service-technology-map/general-services/fuel-blend/diesel
 <sector>.passenger-transportation.service.fuel-blend.gasoline,data/service-technology-map/general-services/fuel-blend/gasoline
-<sector>.passenger-transportation.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.passenger-transportation.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.passenger-transportation.service.intercity-bus,data/service-technology-map/passenger-transportation/service/intercity-bus
 <sector>.passenger-transportation.service.intercity-rail,data/service-technology-map/passenger-transportation/service/intercity-rail
 <sector>.passenger-transportation.service.passenger-vehicle-motors,data/service-technology-map/passenger-transportation/service/passenger-vehicle-motors
@@ -758,5 +758,5 @@
 <sector>.waste.product.small-sites,data/service-technology-map/waste/product/small-sites
 <sector>.waste.service,data/service-technology-map/general-services
 <sector>.waste.service.fuel-blend,data/service-technology-map/general-services/fuel-blend
-<sector>.waste.service.fuel-blend.methane,data/service-technology-map/general-services/fuel-blend/methane
+<sector>.waste.service.fuel-blend.pipeline-gas,data/service-technology-map/general-services/fuel-blend/pipeline-gas
 <sector>.non-ferrous-metals.product.magnesium.cover-gas,data/service-technology-map/non-ferrous-metals/product/magnesium/cover-gas
