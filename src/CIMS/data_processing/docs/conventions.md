@@ -20,7 +20,7 @@ the words within a part; an underscore `_` separates the parts.
 
 | What | Today | After the reorganization |
 | - | - | - |
-| Folders and data files | `iron_and_steel_ab.csv`, `CIMS_base_AB.csv`, `FIC_AB.csv` | `iron-and-steel_ab.csv`, `cims-base_ab.csv`, `fixed-intangible-cost_ab.csv` |
+| Folders and data files | `iron_and_steel_ab.csv`, `CIMS_base_AB.csv`, `FIC_AB.csv` | `iron-and-steel_ab.csv`, `region_ab.csv`, `fixed-intangible-cost_ab.csv` |
 | Extracted files | as named | `author_year_slug[_suffix].csv`, as in the technology database: `cer_2026_benchmark-price.csv` |
 | Column headers | `Branch`, `Sub_Context` | `branch`, `sub-context` |
 | Branch paths | `CIMS.CAN.BC.Iron and Steel` | `cims.can.bc.iron-and-steel` |
@@ -36,6 +36,8 @@ the words within a part; an underscore `_` separates the parts.
   `uv.lock`, `pyproject.toml`) and the `CIMS` import name.
 - **Display spellings** ("Iron and Steel", "BC") come from `config/display-name.csv`
   and are used only when results are shown or reported.
+- **RoW in file names** is already `rest-of-world` (`region_rest-of-world.csv`, from
+  `common/paths.region_file_code`); the value `RoW` inside the files changes in phase 14.
 - **When each part changes.** Folders and data file names change in phase 3, the
   pipeline's own code in phases 4 to 8, and the Python file names in phase 11. The
   values the model reads (headers, branch paths, regions, parameters, and units)
@@ -87,19 +89,22 @@ process, and nothing reads a layer upstream of its own place in the flow.
   instead, and writes to `processed/`.
 - **Policies are data, not records.** They will be built from sources like any other
   input: extracted, processed, and written to `model/` by the policy stage. Until
-  then, they're made by hand directly in today's `model_inputs/policies/`.
+  then, they're made by hand directly in `model/policy/`.
 - **Generated files are never committed.** They always come from the build (Q2).
 - **The data folder follows the code.** The pipeline reads and writes the `data/`
   folder beside the code it imports, unless `CIMS_DATA_ROOT` is set. Run it with
-  `uv run` from the worktree. Phase 2 puts every layer's root in one module,
+  `uv run` from the worktree. Every layer's root is in one module,
   `common/paths.py`.
-- **Today's folders** map to the layers this way (phase 3 moves them, and phase 13
-  retires `fixed_data`):
+- **The folders before phase 3** map to the layers this way (phase 13 retires
+  `fixed_data`, now `extracted/legacy/fixed-data/`):
   - `raw_data/` to `extracted/`, and its documents to `primary-sources/`
   - `mappings_conversions/`, `technology_database/`, and the hand-made parts of
     `model_inputs/` to `config/`
   - `processed_data/` to `processed/`
   - the generated parts of `model_inputs/`, and `calibration/`, to `model/`
+
+  `tools/data-layout_renames.csv` lists every file's move, and
+  `tools/migrate_data_layout.py --apply` moves a data folder from the old layout.
 
 ## 3. Schema
 
@@ -143,7 +148,7 @@ columns, in this order:
 - **No index column.** With pandas, write with `index=False`.
 - **Rows in a stable order**, so two runs of the same code give the same bytes. Sort
   by the key columns where order carries no meaning.
-- **Phase 2 adds `common/io.py`** to read and write CSVs this way, and every stage
+- **Phase 5 adds `common/io.py`** to read and write CSVs this way, and every stage
   uses it.
 
 ## 5. Precedence between files
