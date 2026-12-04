@@ -24,7 +24,8 @@ Structure (config/model-structure/hierarchy-node.csv)
 Each product's requests come from config/activity-share/light-industrial-service-share.csv
 (the provincial ratio file, per million 2017 CAD GDP, held constant: L3). The share
 of each product's energy that no service represents is requested as fuel directly,
-at the province's light-industrial fuel mix, 2018-22 (L2 option a; D7).
+at the province's light-industrial fuel mix in each year (L2 option a; IA21: a 3-year
+centred mean to 2024, then the 2020-24 mean).
 
 Energy data: the sector's energy by province and fuel comes from cer_resd_demand,
 which, with Light Industrial set to energy-source = resd (config/mapping/sector.csv),
@@ -58,6 +59,9 @@ estimated-share notebook):
   * off-road transport: CEUD-style split of mobile work between diesel (25.65%
     efficiency) and LPG (70% of LPG at 18.5%), from the province's diesel and
     LPG.
+  * drying and process heating also hold steam-heated stock (lumber kilns,
+    steam-heated heat exchangers): the steam-delivered share of the node's demand
+    (tools/move_process_steam_to_heat.py moved it from the products' steam requests).
   * steam: techdb_steam, as before.
 Assumed (no target; Brad sets them in the estimated-share notebook, option 2b):
   machine drive, lighting, refrigeration, HVAC cooling, forming-pressing.
@@ -383,7 +387,30 @@ def target_shares(node_rel: str, region: str, year: int) -> dict[str, float]:
         per_unit = sum(tx.sec_by_carrier(a).values()) / k
         shares[a] = shares[a] / per_unit if per_unit > 0 else 0.0
     t = sum(shares.values())
-    return {a: v / t for a, v in shares.items()} if t > 0 else {}
+    shares = {a: v / t for a, v in shares.items()} if t > 0 else {}
+    # steam-delivered process heat (tools/move_process_steam_to_heat.py): its share of the
+    # node's demand goes to the node's steam-heated archetype
+    sa = STEAM_HEATED.get(node_rel)
+    s_steam = steam_heat_share(region, node_t) if sa else 0.0
+    if sa and s_steam > 0 and tx.first_year(sa) <= year:
+        shares = {a: v * (1 - s_steam) for a, v in shares.items()}
+        shares[sa] = shares.get(sa, 0.0) + s_steam
+    return shares
+
+
+STEAM_HEATED = {'heat.process-heating': 'heat-exchanger_steam-heated', 'heat.drying': 'kiln_lumber-steam'}
+STEAM_TAG = 'process heat from steam: '
+
+
+def steam_heat_share(region: str, node_t: str) -> float:
+    """Steam-delivered share of a heat node's demand in a region (2018-22 product GDP weights)."""
+    s = service_shares()
+    s = s[(s['region'] == region) & (s['target'] == node_t)]
+    gdp = product_gdp(region)
+    w = s['branch'].str.rsplit('.', n=1).str[-1].map(lambda p: gdp.get(p, 0.0))
+    tot = (s['value'] * w).sum()
+    steam = (s['value'] * w)[s['request'].str.startswith(STEAM_TAG)].sum()
+    return float(steam / tot) if tot > 0 else 0.0
 
 
 CLASS_CARRIERS = {'gas': {'natural-gas'}, 'biomass': {'biomass', 'biomass-solid'},
@@ -434,11 +461,29 @@ def rename_map(region: str) -> dict[str, str]:
     return m
 
 
+LAST_DATA_YEAR = 2024
+RESIDUAL_SMOOTH = 3          # centred mean (years) for the residual fuel mix (IA21)
+RESIDUAL_HELD = range(2020, 2025)
+MODEL_YEARS = range(2000, 2101)
+
+
+def residual_mix(region: str, year: int) -> dict[str, float]:
+    """The residual fuel mix in one year (IA21, Brad 2026-12-04: annual): a centred
+    RESIDUAL_SMOOTH-year mean of the province's mix through the last data year, then
+    the mean of RESIDUAL_HELD."""
+    if year > LAST_DATA_YEAR:
+        return fuel_mix(region, RESIDUAL_HELD)
+    half = RESIDUAL_SMOOTH // 2
+    years = [y for y in range(year - half, year + half + 1) if 2000 <= y <= LAST_DATA_YEAR]
+    return fuel_mix(region, years)
+
+
 def product_request_rows(region: str) -> list[dict]:
-    """Each product's service requests, plus its residual fuels (L2 option a, D7)."""
+    """Each product's service requests, plus its residual fuels by year (L2 option a, IA21)."""
     s = service_shares()
     s = s[s['region'] == region]
-    mix = fuel_mix(region, range(2018, 2023))
+    mixes = {y: residual_mix(region, y) for y in MODEL_YEARS}
+    by_target: dict[tuple, list] = {}
     out = []
     for r in s.itertuples():
         b = st.branch(r.branch, region)
@@ -446,19 +491,25 @@ def product_request_rows(region: str) -> list[dict]:
         if r.value == 0:
             continue
         if r.target == 'residual-fuel':
-            by_node: dict[str, list] = {}
-            for fuel, share in sorted(mix.items()):
-                node = fuel_node(fuel, region)
-                by_node.setdefault(node, [0.0, []])
-                by_node[node][0] += r.value * share
-                by_node[node][1].append(fuel)
-            for node, (q, fuels) in sorted(by_node.items()):
-                out.append(st.row(b, region, SECTOR, 'service_request', q, service=prod, target=node, unit='GJ',
-                                  source=f'{r.source}; fuel at the StatCan RESD 2018-22 light-industrial mix ({", ".join(fuels)})'))
+            for year, mix in mixes.items():
+                by_node: dict[str, float] = {}
+                for fuel, share in mix.items():
+                    node = fuel_node(fuel, region)
+                    by_node[node] = by_node.get(node, 0.0) + r.value * share
+                for node, q in by_node.items():
+                    out.append(st.row(b, region, SECTOR, 'service_request', q, service=prod, target=node,
+                                      unit='GJ', year=year,
+                                      source=f'{r.source}; fuel at the StatCan RESD light-industrial mix '
+                                             f'(3-yr centred mean; 2020-24 mean after 2024)'))
             continue
-        out.append(st.row(b, region, SECTOR, 'service_request', r.value, service=prod,
-                          target=st.branch(r.target, region), unit=r.unit.split(' per ')[0],
-                          source=f'{r.source} ({r.grade})'))
+        # several record rows can share a target (direct and steam-delivered process heat)
+        key = (b, prod, st.branch(r.target, region), r.unit.split(' per ')[0])
+        by_target.setdefault(key, [0.0, []])
+        by_target[key][0] += r.value
+        by_target[key][1].append(f'{r.source} ({r.grade})')
+    for (b, prod, target, unit), (q, sources) in by_target.items():
+        out.append(st.row(b, region, SECTOR, 'service_request', q, service=prod, target=target, unit=unit,
+                          source='; '.join(dict.fromkeys(sources))))
     return out
 
 

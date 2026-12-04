@@ -297,15 +297,17 @@ def _aggregate(merged: pd.DataFrame) -> pd.DataFrame:
     return result.sort_values(["Region", "Node", "Variable", "Year"]).reset_index(drop=True)
 
 
-def replace_with_resd(df: pd.DataFrame, feedstock: bool = False) -> pd.DataFrame:
-    """Swap the rows of every energy-source = resd sector for the StatCan ones."""
+def replace_with_resd(df: pd.DataFrame, feedstock: bool = False, energy: bool = True) -> pd.DataFrame:
+    """Swap the rows of every energy-source = resd sector for the StatCan ones:
+    energy, feedstock, or both (main(), like the CER files, holds both)."""
     from CIMS.data_processing.source.stats_can import resd_sector_demand as _resd
     sectors = _resd.resd_sectors()
     if not sectors:
         return df
     nodes = tuple(node for node, _ in sectors.values())
     drop = df["Node"].str.startswith(nodes)
-    new = _resd.load_resd_feedstock() if feedstock else _resd.load_resd_demand()
+    parts = ([_resd.load_resd_demand()] if energy else []) + ([_resd.load_resd_feedstock()] if feedstock else [])
+    new = pd.concat(parts, ignore_index=True)
     new = new.astype({"Year": df["Year"].dtype}) if len(df) else new
     out = pd.concat([df[~drop], new], ignore_index=True)
     return out.sort_values(["Region", "Node", "Variable", "Year"]).reset_index(drop=True)
@@ -321,7 +323,7 @@ def load_feedstock_demand() -> pd.DataFrame:
     cer = cer[cer["demand_type"] == "feedstock"]
     mapping, energy_map, region_map = _load_mapping_tables()
     merged = _map_to_cims(cer, mapping, energy_map, region_map, verbose=False)
-    return replace_with_resd(_aggregate(merged), feedstock=True)
+    return replace_with_resd(_aggregate(merged), feedstock=True, energy=False)
 
 
 def main() -> pd.DataFrame:
@@ -349,7 +351,7 @@ def main() -> pd.DataFrame:
 
     # Sectors on energy-source = resd: StatCan RESD in place of every CER row.
     print("Replacing CER rows for energy-source = resd sectors (resd_sector_demand)...")
-    result = replace_with_resd(result)
+    result = replace_with_resd(result, feedstock=True)
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     result.to_csv(OUTPUT_FILE, index=False, encoding="utf-8-sig", na_rep="")
