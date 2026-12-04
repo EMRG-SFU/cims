@@ -21,6 +21,11 @@ labelled Source = 'StatCan 25-10-0031 (biomass_demand)'.
 Petroleum Refining fuels at the sector node are replaced with StatCan RESD
 refinery fuel (stats_can/refinery_fuel.py, replace_cer_refinery_fuel);
 labelled Source = 'StatCan RESD 25-10-0029 (refinery_fuel)'.
+
+Sectors that config/mapping/sector.csv sets to ``energy-source = resd`` get no CER
+rows at all: their energy and feedstock come from StatCan instead
+(stats_can/resd_sector_demand.py, replace_with_resd). Every other sector keeps the
+CER rows.
 """
 
 import pandas as pd
@@ -292,6 +297,20 @@ def _aggregate(merged: pd.DataFrame) -> pd.DataFrame:
     return result.sort_values(["Region", "Node", "Variable", "Year"]).reset_index(drop=True)
 
 
+def replace_with_resd(df: pd.DataFrame, feedstock: bool = False) -> pd.DataFrame:
+    """Swap the rows of every energy-source = resd sector for the StatCan ones."""
+    from CIMS.data_processing.source.stats_can import resd_sector_demand as _resd
+    sectors = _resd.resd_sectors()
+    if not sectors:
+        return df
+    nodes = tuple(node for node, _ in sectors.values())
+    drop = df["Node"].str.startswith(nodes)
+    new = _resd.load_resd_feedstock() if feedstock else _resd.load_resd_demand()
+    new = new.astype({"Year": df["Year"].dtype}) if len(df) else new
+    out = pd.concat([df[~drop], new], ignore_index=True)
+    return out.sort_values(["Region", "Node", "Variable", "Year"]).reset_index(drop=True)
+
+
 def load_feedstock_demand() -> pd.DataFrame:
     """
     Region/Node/Variable/Unit/Source/Year/Value for feedstock-only CER
@@ -302,7 +321,7 @@ def load_feedstock_demand() -> pd.DataFrame:
     cer = cer[cer["demand_type"] == "feedstock"]
     mapping, energy_map, region_map = _load_mapping_tables()
     merged = _map_to_cims(cer, mapping, energy_map, region_map, verbose=False)
-    return _aggregate(merged)
+    return replace_with_resd(_aggregate(merged), feedstock=True)
 
 
 def main() -> pd.DataFrame:
@@ -327,6 +346,10 @@ def main() -> pd.DataFrame:
     # AB upgraders removed) in place of CER (see refinery_fuel.py).
     print("Replacing CER refining fuels with StatCan refinery fuel (refinery_fuel)...")
     result = replace_cer_refinery_fuel(result)
+
+    # Sectors on energy-source = resd: StatCan RESD in place of every CER row.
+    print("Replacing CER rows for energy-source = resd sectors (resd_sector_demand)...")
+    result = replace_with_resd(result)
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     result.to_csv(OUTPUT_FILE, index=False, encoding="utf-8-sig", na_rep="")

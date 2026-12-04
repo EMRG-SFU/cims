@@ -199,7 +199,10 @@ def _load_basis() -> pd.DataFrame:
     ], ignore_index=True)
 
     merged = _cer_mod._map_to_cims(cer, custom_map, energy_map, region_map, verbose=False)
-    return replace_cer_refinery_fuel(replace_cer_biomass(_cer_mod._aggregate(merged)))
+    basis = replace_cer_refinery_fuel(replace_cer_biomass(_cer_mod._aggregate(merged)))
+    # energy-source = resd sectors: StatCan RESD (no end uses, so no Process Heat rows;
+    # those sectors take their steam fuel split from the RESD mix)
+    return _cer_mod.replace_with_resd(basis)
 
 
 def build_mecs_steam_rows(sector_node: str) -> pd.DataFrame:

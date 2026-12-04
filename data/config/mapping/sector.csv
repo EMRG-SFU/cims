@@ -1,24 +1,24 @@
-CIMS,CER (Grouped),structure-source
-Coal Mining,Industrial,fixed-data
-Natural Gas,Industrial,fixed-data
-Petroleum Crude,Industrial,fixed-data
-Petroleum Refining,Industrial,fixed-data
-Electricity,Industrial,fixed-data
-Ethanol,Industrial,fixed-data
-Biodiesel,Industrial,fixed-data
-Hydrogen,Industrial,fixed-data
-Mining,Industrial,fixed-data
-Industrial Minerals,Industrial,fixed-data
-Chemical Products,Industrial,fixed-data
-Pulp and Paper,Industrial,fixed-data
-Metal Smelting,Industrial,fixed-data
-Iron and Steel,Industrial,fixed-data
-Light Industrial,Industrial,hierarchy
-Residential,Residential,fixed-data
-Commercial,Commercial,fixed-data
-Transportation Passenger,Transportation,fixed-data
-Transportation Freight,Transportation,fixed-data
-Waste,Industrial,fixed-data
-Agriculture,Industrial,fixed-data
-Construction,Industrial,fixed-data
-Forestry,Industrial,fixed-data
+CIMS,CER (Grouped),structure-source,energy-source
+Coal Mining,Industrial,fixed-data,cer
+Natural Gas,Industrial,fixed-data,cer
+Petroleum Crude,Industrial,fixed-data,cer
+Petroleum Refining,Industrial,fixed-data,cer
+Electricity,Industrial,fixed-data,cer
+Ethanol,Industrial,fixed-data,cer
+Biodiesel,Industrial,fixed-data,cer
+Hydrogen,Industrial,fixed-data,cer
+Mining,Industrial,fixed-data,cer
+Industrial Minerals,Industrial,fixed-data,cer
+Chemical Products,Industrial,fixed-data,cer
+Pulp and Paper,Industrial,fixed-data,cer
+Metal Smelting,Industrial,fixed-data,cer
+Iron and Steel,Industrial,fixed-data,cer
+Light Industrial,Industrial,hierarchy,resd
+Residential,Residential,fixed-data,cer
+Commercial,Commercial,fixed-data,cer
+Transportation Passenger,Transportation,fixed-data,cer
+Transportation Freight,Transportation,fixed-data,cer
+Waste,Industrial,fixed-data,cer
+Agriculture,Industrial,fixed-data,cer
+Construction,Industrial,fixed-data,cer
+Forestry,Industrial,fixed-data,cer

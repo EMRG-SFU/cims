@@ -24,10 +24,15 @@ Structure (config/model-structure/hierarchy-node.csv)
 Each product's requests come from config/activity-share/light-industrial-service-share.csv
 (the provincial ratio file, per million 2017 CAD GDP, held constant: L3). The share
 of each product's energy that no service represents is requested as fuel directly,
-at the province's CER light-industrial fuel mix, 2018-22 (L2 option a; D7).
+at the province's light-industrial fuel mix, 2018-22 (L2 option a; D7).
 
-Feedstock (IA27): each product requests the sector's RESD feedstock (CER vFsDmd:
-lubricants and asphalt) in a ratio per million 2017 CAD GDP, so the products add up to
+Energy data: the sector's energy by province and fuel comes from cer_resd_demand,
+which, with Light Industrial set to energy-source = resd (config/mapping/sector.csv),
+holds StatCan RESD "All other manufacturing" (CEEDC filled) and StatCan biomass, not
+the CER demand files (stats_can/resd_sector_demand.py).
+
+Feedstock (IA27): each product requests the sector's feedstock (lubricants and asphalt:
+StatCan 25-10-0027 manufacturing use x the sector's supply and use share) in a ratio per million 2017 CAD GDP, so the products add up to
 the province's RESD total (2018-22 mean). The split among products is each product's
 share of the province's light-industrial purchases of that product in the StatCan
 supply and use tables (36-10-0478, use at purchaser prices, 2018-22): Lubricants and
@@ -44,14 +49,14 @@ Data targets (L4; D8: graded US proxy, overridden by any share set in the
 estimated-share notebook):
   * heat sub-nodes: electricity share of process heating from MECS 2018 (by each
     product's MECS sector, weighted by the region's product requests to the node);
-    the fuel part split by the province's CER combustion-fuel mix that year
+    the fuel part split by the province's combustion-fuel mix that year
     (5-year centred mean). Each carrier's energy goes to its conventional archetype
     (HEAT_STOCK), then becomes an output share through that archetype's energy use
     per unit of the node's service.
-  * HVAC heating: the same fuel mix (CER), with electricity at the CER electricity
+  * HVAC heating: the same fuel mix, with electricity at the electricity
     share of the sector's energy less its motor and lighting use (judgement).
   * off-road transport: CEUD-style split of mobile work between diesel (25.65%
-    efficiency) and LPG (70% of LPG at 18.5%), from the province's CER diesel and
+    efficiency) and LPG (70% of LPG at 18.5%), from the province's diesel and
     LPG.
   * steam: techdb_steam, as before.
 Assumed (no target; Brad sets them in the estimated-share notebook, option 2b):
@@ -139,7 +144,7 @@ HEAT_STOCK = {
     'heat.heat-treatment': {'gas': 'furnace_heat-treatment', 'electricity': 'induction-heater_reheating'},
     'hvac.heating': {'gas': 'hvac-heater_fuel-fired', 'electricity': 'resistance-heater_hvac'},
 }
-# CER fuel -> carrier class for HEAT_STOCK (fuels a node has no archetype for go to gas)
+# fuel -> carrier class for HEAT_STOCK (fuels a node has no archetype for go to gas)
 FUEL_CLASS = {'Natural Gas': 'gas', 'Solid Biomass': 'biomass', 'Coke': 'coke',
               'Thermal Coal': 'coke', 'Petroleum Coke': 'coke', 'Electricity': 'electricity'}
 DATA_TARGET_NODES = set(HEAT_STOCK) | {'off-road-transport'}
@@ -160,11 +165,11 @@ def rel(template: str) -> str:
     return template.removeprefix(HEAD_T + '.')
 
 
-# ── CER fuel mix ────────────────────────────────────────────────────────────
+# ── fuel mix (StatCan RESD through cer_resd_demand) ────────────────────────────────────────────────────────────
 
 @lru_cache(maxsize=1)
 def cer_fuels() -> pd.DataFrame:
-    """Light Industrial CER energy by region, year, and fuel (GJ), less feedstock.
+    """Light Industrial energy by region, year, and fuel (GJ), less feedstock (cer_resd_demand: StatCan RESD).
 
     The sector node holds every end use (cer_resd_demand sums all end uses into a
     sector-only mapping); its Motive Power node is a part of it, so it is not added.
@@ -186,7 +191,7 @@ def fuel_mix(region: str, years, exclude=()) -> dict[str, float]:
 
 
 def fuel_node(fuel: str, region: str) -> str:
-    """The model node a CER fuel is requested from in this sector."""
+    """The model node a fuel is requested from in this sector."""
     if fuel == 'Natural Gas':
         return f'{head(region)}.service.fuel-blend.pipeline-gas'
     if fuel in MOBILE_FUELS:
@@ -280,7 +285,7 @@ def sut_use() -> pd.DataFrame:
 
 @lru_cache(maxsize=1)
 def resd_feedstock() -> pd.DataFrame:
-    """Light Industrial RESD feedstock (CER vFsDmd) by region and fuel, 2018-22 mean, GJ."""
+    """Light Industrial feedstock (load_feedstock_demand: StatCan 25-10-0027 x supply and use) by region and fuel, 2018-22 mean, GJ."""
     import CIMS.data_processing.source.cer.cer_resd_demand as cer
     f = cer.load_feedstock_demand()
     f = f[(f['Node'] == '.Light Industrial') & f['Year'].between(2018, 2022)]
@@ -298,11 +303,11 @@ def feedstock_ratios(region: str, log: list | None = None) -> list[tuple[str, st
             continue
         how = f'StatCan 36-10-0478 {PROVINCE[region]}'
         u = use[(use['GEO'] == PROVINCE[region]) & (use['feedstock'] == r.Variable)]
-        u = u[u['product'].map(lambda p: gdp.get(p, 0.0) > 0)]
+        u = u[u['product'].map(lambda p: gdp.get(p, 0.0) > 0).astype(bool)] if len(u) else u
         if u['VALUE'].sum() <= 0:
             how = 'StatCan 36-10-0478 Canada (the province\'s light-industrial industries buy none)'
             u = use[(use['GEO'] == 'Canada') & (use['feedstock'] == r.Variable)]
-            u = u[u['product'].map(lambda p: gdp.get(p, 0.0) > 0)]
+            u = u[u['product'].map(lambda p: gdp.get(p, 0.0) > 0).astype(bool)] if len(u) else u
         if u['VALUE'].sum() > 0:
             split = dict(zip(u['product'], u['VALUE'] / u['VALUE'].sum()))
         else:
@@ -322,8 +327,20 @@ def feedstock_rows(region: str, log: list) -> list[dict]:
     for prod, feed, q, how in feedstock_ratios(region, log):
         rows.append(st.row(f'{head(region)}.product.{prod}', region, SECTOR, 'service_request', q,
                            service=prod, target=fuel_target(region, feed), unit='GJ',
-                           source=f'CER/RESD feedstock 2018-22 split by {how} (IA27)'))
+                           source=f'StatCan 25-10-0027 feedstock 2018-22 split by {how} (IA27)'))
     return rows
+
+
+# ── machine-drive target ────────────────────────────────────────────────────
+
+@lru_cache(maxsize=1)
+def mecs_motor_share() -> dict[str, float]:
+    """Machine-drive share of each MECS 2018 sector's electricity input."""
+    m = pd.read_csv(MECS_FILE)
+    e = m[(m['flow'] == 'input') & (m['type'] == 'electricity')]
+    tot = e.groupby('name')['value'].sum()
+    md = e[e['end_use'] == 'process_machine drive'].groupby('name')['value'].sum()
+    return (md / tot).fillna(0.0).to_dict()
 
 
 # ── shares ──────────────────────────────────────────────────────────────────
@@ -437,7 +454,7 @@ def product_request_rows(region: str) -> list[dict]:
                 by_node[node][1].append(fuel)
             for node, (q, fuels) in sorted(by_node.items()):
                 out.append(st.row(b, region, SECTOR, 'service_request', q, service=prod, target=node, unit='GJ',
-                                  source=f'{r.source}; fuel at the CER 2018-22 light-industrial mix ({", ".join(fuels)})'))
+                                  source=f'{r.source}; fuel at the StatCan RESD 2018-22 light-industrial mix ({", ".join(fuels)})'))
             continue
         out.append(st.row(b, region, SECTOR, 'service_request', r.value, service=prod,
                           target=st.branch(r.target, region), unit=r.unit.split(' per ')[0],
@@ -497,5 +514,5 @@ def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
                                        'calibration_market_share_total', shares.get(a, 0.0),
                                        service=r.rsplit('.', 1)[-1], technology=a, unit='%', year=year,
                                        source='US proxy: MECS 2018 process-heating electricity share; '
-                                              'CER provincial fuel mix (5-yr mean); D8 in the decision log'))
+                                              'StatCan RESD provincial fuel mix (5-yr mean); D8 in the decision log'))
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})

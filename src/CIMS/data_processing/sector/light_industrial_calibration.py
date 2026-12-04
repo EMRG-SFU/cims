@@ -28,8 +28,11 @@ Hierarchy build (Phase 3a)
 When config/mapping/sector.csv sets Light Industrial to ``structure-source =
 hierarchy``, the same targets are renamed onto the new nodes through
 config/activity-share/node-crosswalk.csv (the sector node to ``light-industrial``,
-Steam to ``service.steam``, Motive Power to ``service.machine-drive``), and these
-are added (light_industrial_hierarchy.py):
+Steam to ``service.steam``), and these are added (light_industrial_hierarchy.py):
+    calibration_quantity_requested (electricity) on service.machine-drive: the
+        sector's electricity x each product's MECS 2018 machine-drive share of
+        electricity, weighted by the products' electricity targets (US proxy; with
+        energy-source = resd there are no CER Motors rows)
     calibration_quantity_requested on each product node: the product's CEUD energy
         intensity by region (2018-22) x its GDP that year, split by its national
         CEUD fuel shares (config/activity-share/light-industrial-product-energy.csv)
@@ -113,6 +116,25 @@ def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
                                                unit='GJ', year=year,
                                                source='CEUD 2018-22 product intensity x StatCan GDP; national CEUD fuel shares'))
     products = pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS})
+
+    # machine drive: sector electricity x product-weighted MECS motor share
+    ms = h.mecs_motor_share()
+    pe = products.filter(pl.col('Target').str.ends_with('.Electricity')).with_columns(
+        pl.col('Value').cast(pl.Float64), pl.col('Branch').str.split('.').list.last().alias('prod'))
+    pe = pe.with_columns(pl.col('prod').replace_strict(
+        {p: ms.get(m, 0.0) for p, m in h.MECS_SECTOR.items()}, return_dtype=pl.Float64).alias('ms'))
+    w = pe.group_by('Region', 'Year').agg(((pl.col('Value') * pl.col('ms')).sum() / pl.col('Value').sum()).alias('share'))
+    head_e = renamed.filter((pl.col('Parameter') == 'calibration_quantity_requested')
+                            & (pl.col('Branch').str.count_matches(r'\.') == 3)
+                            & pl.col('Target').str.ends_with('.Electricity'))
+    md = head_e.join(w, on=['Region', 'Year'], how='inner').with_columns(
+        (pl.col('Value').cast(pl.Float64) * pl.col('share')).cast(pl.Utf8).alias('Value'),
+        (pl.col('Branch') + '.service.machine-drive').alias('Branch'),
+        pl.lit('machine-drive').alias('Service'), pl.lit('Service').alias('Type'),
+        pl.lit('StatCan RESD electricity x MECS 2018 machine-drive share of electricity, by product (US proxy)').alias('Source'),
+    ).select(OUTPUT_COLS)
+    renamed = renamed.filter(~pl.col('Branch').str.ends_with('.service.machine-drive'))
+    products = pl.concat([products, md.cast(pl.Utf8)], how='vertical_relaxed')
     shares = h.market_share_target_rows(regions)
     print(f'  Product energy targets: {products.height:,} rows; market-share targets: {shares.height:,} rows')
     return pl.concat([renamed.cast(pl.Utf8), products, shares], how='vertical_relaxed').select(OUTPUT_COLS)
