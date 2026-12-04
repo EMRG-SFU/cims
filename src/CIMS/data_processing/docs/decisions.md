@@ -80,3 +80,24 @@ rationale (phase 4), and the method and data review (phase 16) looks at each one
 | Petroleum Crude | Onshore production is removed from NL, and offshore from the regions without it. | same |
 | Petroleum Crude | MB is the proxy for NT. | same (open: NT likely has more exploration) |
 | Pulp and Paper | MB and SK use AB's fixed data. | `sector/pulp_and_paper_model_inputs.py` |
+
+## Phase 3a: light industrial on the hierarchy (2026-12-03)
+
+Approved plan (Brad): `C:\_dev\phase-3a_light-industrial_plan.md`, decisions L1 to L6. Where more input was needed, a model decided and the decision is marked **for review**.
+
+| ID | Decision | Where |
+| - | - | - |
+| IA12 (L2) | Each product requests the energy no service represents as fuel directly, as a fixed request. | `sector/light_industrial_hierarchy.py` |
+| IA13 (L3) | The provincial service ratios are held constant from 2000 to 2050. | `config/activity-share/light-industrial-service-share.csv` |
+| IA14 (L4) | Data market-share targets at the heat sub-nodes, HVAC heating, off-road transport, and steam; machine drive, lighting, refrigeration, HVAC cooling, and forming-pressing get assumed shares, set by hand in the estimated-share notebook (Brad, option 2b). | same |
+| IA15 (L5, D1) | Natural gas goes to the sector's `service.fuel-blend.methane` node, which carries the old Methane Blend's four technologies, limits included. This revises L5 for methane: the old sector had its own blend node. **For review.** | `config/technology-database/carrier-map.csv` |
+| IA16 (D2) | Diesel goes to the regional `Fuel Blends.Diesel_Industrial` node; the hierarchy's `fuel-blend.diesel` node is left out. **For review.** | same |
+| IA17 (D3) | The build writes `data/model/policy-built/` from the hand-made `data/model/policy/`, renaming branches for hierarchy sectors; `Reference.py` loads `policy-built/`. **For review.** | `model/policies.py` |
+| IA18 (D4) | Feedstock (lubricants, asphalt) stays on a build-added `light-industrial.feedstock` node outside the hierarchy. **For review.** | `config/model-structure/hierarchy-node.csv` |
+| IA19 (D5, revised) | The Sector column carries `light-industrial`: the model's validator requires the Sector in the branch path. The decider had chosen to keep "Light Industrial". **For review.** | `sector/light_industrial_hierarchy.py` |
+| IA20 (D6) | FIC, limit, DCC, and DIC rows naming the old nodes are dropped (logged to `results/logs/retired-rows.csv`); the Methane Blend rows are renamed. **For review.** | `model/structure.py` |
+| IA21 (D7) | The residual fuel mix is each province's CER light-industrial mix, 2018-22. **For review.** | `sector/light_industrial_hierarchy.py` |
+| IA22 (D8) | The heat sub-node targets (MECS 2018 electricity share x CER provincial fuel mix) are written as `calibration_market_share_total`, graded US proxy; shares set in the notebook override them. **For review.** | same |
+| IA23 | Spark-ignition mobile equipment burns LPG, not the natural gas the database records (the ratio file sizes its work from CEUD LPG). **For review.** | `config/technology-database/carrier-map.csv` |
+| IA24 | Steam stays in `utils/techdb_steam.py`, renamed onto `service.steam`; the plan's steam refactor into the general exporter is not done. **For review.** | `utils/techdb_steam.py`, `sector/light_industrial_hierarchy.py` |
+| IA25 | Node types, competitions, and units go in `config/model-structure/hierarchy-node.csv`, not as new columns in the database's `cims-hierarchy.csv`, so the database records stay as the database writes them. **For review.** | same |
