@@ -642,3 +642,20 @@ sievert_2024_001,Sievert et al. 2024,multi-technology,2024,5,intake 2026-11-20: 
 scott_2025_001,Scott 2025,multi-technology,2025,6,intake 2026-11-20: price learning rates only
 wu_2025_001,Wu et al. 2025,multi-technology,2025,6,"intake 2026-11-20: working paper, feedstock conversion rates only"
 mi_2022_001,Methanol Institute 2022,multi-technology,2022,6,intake 2026-11-20: facility emissions of four new natural-gas plants
+de-almeida_2011_001,de Almeida et al. 2011,multi-technology,2011,6,"intake 2026-11-24: Navius review; IIP motor-systems compendium, Figure 4 pumping-system chain"
+cfi_2004_001,CFI 2004 (potash benchmarking),multi-technology,2004,4,intake 2026-12-03 (group 1 plan): Canadian potash mine and mill energy benchmark
+doe_2002_002,DOE 2002 ch. 3 (potash),multi-technology,2002,6,intake 2026-12-03 (group 1 plan): US model mine energy by equipment
+doe_2002_003,DOE 2002 ch. 9 (crushed rock),multi-technology,2002,6,intake 2026-12-03 (group 1 plan): US model quarry energy by equipment
+moray_2005_001,Moray 2005 (stone and asphalt),multi-technology,2005,6,intake 2026-12-03 (group 1 plan): audited quarry crushing energy
+mac_2018_001,MAC 2018 (facility energy and GHG),multi-technology,2018,4,intake 2026-12-03 (group 1 plan): measured facility energy for Canadian mines
+yip-pollock_2017_001,Diavik 2017 (NI 43-101),multi-technology,2017,5,intake 2026-12-03 (group 1 plan): Diavik production and power
+csa_2023_001,Ekati 2023 (CSA Global),multi-technology,2023,5,intake 2026-12-03 (group 1 plan): Ekati production and power
+jds_2024_001,Gahcho Kue 2024 (NI 43-101),multi-technology,2024,5,intake 2026-12-03 (group 1 plan): Gahcho Kue power
+cameco_2019_001,Cameco 2019 (McArthur River),multi-technology,2019,5,intake 2026-12-03 (group 1 plan): McArthur River and Key Lake production and site power
+epa_1995_001,EPA 1995 (AP-42 12.7 zinc),multi-technology,1995,6,intake 2026-12-03 (group 1 plan): zinc roasting practice
+rpc_1978_001,RPC 1978 (New Brunswick zinc roast study),multi-technology,1978,6,intake 2026-12-03 (group 1 plan): fluid-bed zinc roaster thermal balance
+gueguin-cardarelli_2007_001,Gueguin and Cardarelli 2007 (titania slags),multi-technology,2007,6,intake 2026-12-03 (group 1 plan): Sorel slag and UGS process description
+cstm_2020_001,CSTM 2020 (hydrometallurgy history),multi-technology,2020,7,intake 2026-12-03 (group 1 plan): UGS plant capacity and steps
+cer_2026_003,CER 2026 (gas production by type),multi-technology,2026,5,intake 2026-12-03 (group 1 plan): production shares by gas type
+alberta-innovates_2022_001,Alberta Innovates 2022 (Montney gas LCA),multi-technology,2022,6,intake 2026-12-03 (group 1 plan): Montney gas cradle-to-gate emissions
+cnlopb_2026_001,C-NLOPB (offshore production),multi-technology,2026,3,intake 2026-12-03 (group 1 plan): measured offshore oil production by field
