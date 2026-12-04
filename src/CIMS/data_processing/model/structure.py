@@ -1,0 +1,194 @@
+"""
+Structure builder: model-file rows for a sector built from the hierarchy records.
+
+Phase 3a (step 15e) pulls this forward from steps 29 and 48, for the industrial
+sectors that ``config/mapping/sector.csv`` sets to ``structure-source = hierarchy``.
+Assembly reads a sector's structure only through this module.
+
+Records read
+------------
+config/mapping/sector.csv                     structure-source per sector (IA11)
+config/model-structure/hierarchy-node.csv     each node's type, competition, service unit
+config/model-parameter/industrial-default.csv heterogeneity and discount rate by node
+config/activity-share/node-crosswalk.csv      old model branch -> new node (IA9 names)
+
+Branch names
+------------
+Records name nodes as ``<sector>.<sector-name>....`` (the technology database's
+form). In the model files ``<sector>`` becomes the region root ``CIMS.CAN.<R>``
+(IA9: the region root and the fuel nodes keep their names). The Sector column keeps
+the display name ("Light Industrial") for now, so the mapping files and reporting
+work unchanged (D5 in the Phase 3a decision log).
+"""
+from __future__ import annotations
+
+import csv
+from functools import lru_cache
+
+from CIMS.data_processing.common import paths
+
+OUTPUT_COLS = [
+    'Branch', 'Type', 'Region', 'Sector', 'Service', 'Technology',
+    'Parameter', 'Context', 'Sub_Context', 'Target', 'Source', 'Unit',
+    'Year', 'Value',
+]
+
+SECTOR_FILE = paths.CONFIG / 'mapping' / 'sector.csv'
+NODE_FILE = paths.CONFIG / 'model-structure' / 'hierarchy-node.csv'
+DEFAULT_FILE = paths.CONFIG / 'model-parameter' / 'industrial-default.csv'
+CROSSWALK_FILE = paths.CONFIG / 'activity-share' / 'node-crosswalk.csv'
+
+HIERARCHY = 'hierarchy'
+FIXED_DATA = 'fixed-data'
+
+
+def _read(path) -> list[dict]:
+    with open(path, encoding='utf-8-sig', newline='') as fh:
+        return list(csv.DictReader(fh))
+
+
+@lru_cache(maxsize=None)
+def structure_source(sector: str) -> str:
+    """``hierarchy`` or ``fixed-data`` for a sector's display name (config/mapping/sector.csv)."""
+    for r in _read(SECTOR_FILE):
+        if r['CIMS'] == sector:
+            value = (r.get('structure-source') or FIXED_DATA).strip()
+            if value not in (HIERARCHY, FIXED_DATA):
+                raise ValueError(f'{SECTOR_FILE.name}: {sector} has structure-source {value!r}')
+            return value
+    raise KeyError(f'{SECTOR_FILE.name}: no row for {sector!r}')
+
+
+def on_hierarchy(sector: str) -> bool:
+    return structure_source(sector) == HIERARCHY
+
+
+def branch(template: str, region: str) -> str:
+    """``<sector>.light-industrial.product`` -> ``CIMS.CAN.ON.light-industrial.product``."""
+    return template.replace('<sector>', f'CIMS.CAN.{region}', 1)
+
+
+def head_template(sector_name: str) -> str:
+    """The sector head's record name, e.g. ``<sector>.light-industrial``."""
+    return f'<sector>.{sector_name}'
+
+
+@lru_cache(maxsize=None)
+def nodes(sector_name: str) -> tuple[dict, ...]:
+    """The sector's nodes from hierarchy-node.csv, parents before children."""
+    rows = [r for r in _read(NODE_FILE) if r['sector'] == sector_name]
+    if not rows:
+        raise KeyError(f'{NODE_FILE.name}: no nodes for {sector_name!r}')
+    return tuple(sorted(rows, key=lambda r: (r['branch'].count('.'), r['branch'])))
+
+
+@lru_cache(maxsize=None)
+def defaults() -> dict[str, dict]:
+    return {r['branch']: r for r in _read(DEFAULT_FILE)}
+
+
+@lru_cache(maxsize=None)
+def crosswalk() -> tuple[dict, ...]:
+    return tuple(_read(CROSSWALK_FILE))
+
+
+def rename_map(region: str, rule: tuple[str, ...] = ('same',)) -> dict[str, str]:
+    """Old branch -> new branch for one region, for crosswalk rows with these rules."""
+    return {f'CIMS.CAN.{region}.{r["old-branch"]}': f'CIMS.CAN.{region}.{r["new-branch"]}'
+            for r in crosswalk() if r['rule'] in rule}
+
+
+def row(branch_name, region, sector, parameter, value=None, *, type_='Service', service='',
+        technology='', context='', sub_context='', target='', source='', unit='', year='') -> dict:
+    """One model-file row, all strings."""
+    return {
+        'Branch': branch_name, 'Type': type_, 'Region': region, 'Sector': sector,
+        'Service': service, 'Technology': technology, 'Parameter': parameter,
+        'Context': context, 'Sub_Context': sub_context, 'Target': target,
+        'Source': source, 'Unit': unit, 'Year': '' if year is None else str(year),
+        'Value': '' if value is None else str(value),
+    }
+
+
+def node_rows(sector_name: str, sector: str, region: str) -> list[dict]:
+    """competition, service_provide, heterogeneity, and discount rate rows for every node.
+
+    The sector head is Type ``Sector``; every other node is Type ``Service``, with
+    the node's last name as Service.
+    """
+    out = []
+    for n in nodes(sector_name):
+        if 'all' not in n['regions'].split(';') and region not in n['regions'].split(';'):
+            continue
+        b = branch(n['branch'], region)
+        is_head = n['node-type'] == 'Sector'
+        kw = dict(type_='Sector' if is_head else 'Service',
+                  service='' if is_head else n['branch'].rsplit('.', 1)[-1])
+        out.append(row(b, region, sector, 'competition', n['competition'], **kw))
+        out.append(row(b, region, sector, 'service_provide', None, **kw))
+        d = defaults().get(n['branch'])
+        if n['competition'] == 'Tech Compete':
+            if d is None:
+                raise KeyError(f'{DEFAULT_FILE.name}: no heterogeneity or discount rate for {n["branch"]}')
+            src = f'industrial-default.csv: {d["rationale"]}'
+            out.append(row(b, region, sector, 'heterogeneity', d['heterogeneity'], source=src, **kw))
+            out.append(row(b, region, sector, 'discount_rate_financial', d['discount_rate_financial'],
+                           source=src, **kw))
+    return out
+
+
+def node_of(branch_name: str) -> dict | None:
+    """The hierarchy-node.csv row for a model branch (any region), or None."""
+    parts = branch_name.split('.')
+    if len(parts) < 4 or parts[:2] != ['CIMS', 'CAN']:
+        return None
+    template = '<sector>.' + '.'.join(parts[3:])
+    for sector_rows in (_read(NODE_FILE),):
+        for r in sector_rows:
+            if r['branch'] == template:
+                return r
+    return None
+
+
+def retired_row_mask(df):
+    """polars expression: rows naming nodes of a sector now on the hierarchy (old names)."""
+    import polars as pl
+    sectors = [r['CIMS'] for r in _read(SECTOR_FILE) if (r.get('structure-source') or '') == HIERARCHY]
+    mask = pl.lit(False)
+    for s in sectors:
+        mask = mask | pl.col('Branch').str.contains(r'^CIMS\.CAN\.[^.]+\.' + s.replace(' ', r'\ ') + r'(\.|$)')
+    return mask
+
+
+def drop_retired_rows(df, label: str = ''):
+    """Drop rows (FIC, market-share limits, DCC, DIC) naming a hierarchy sector's old nodes.
+
+    D6 in the Phase 3a decision log. Rows on a crosswalk node marked
+    ``keeps-technologies`` (the old Methane Blend) are renamed to the new node instead.
+    Dropped rows are appended to results/logs/retired-rows.csv. A sector on
+    ``fixed-data`` loses nothing, so switching back restores every row.
+    """
+    import polars as pl
+    if df.is_empty() or 'Branch' not in df.columns:
+        return df
+    df = df.with_columns(pl.col('Branch').cast(pl.Utf8))
+    keep_map = {}
+    on = {r['CIMS'] for r in _read(SECTOR_FILE) if (r.get('structure-source') or '') == HIERARCHY}
+    regions = df['Region'].drop_nulls().unique().to_list() if 'Region' in df.columns else []
+    for region in regions:
+        for r in crosswalk():
+            if r.get('keeps-technologies') == 'yes' and r['old-branch'].split('.')[0] in on:
+                keep_map[f'CIMS.CAN.{region}.{r["old-branch"]}'] = f'CIMS.CAN.{region}.{r["new-branch"]}'
+    df = df.with_columns(pl.col('Branch').replace(keep_map))
+    mask = retired_row_mask(df)
+    dropped = df.filter(mask)
+    if dropped.height:
+        paths.LOGS.mkdir(parents=True, exist_ok=True)
+        log = paths.LOGS / 'retired-rows.csv'
+        out = dropped.select([c for c in OUTPUT_COLS if c in dropped.columns]).cast(pl.Utf8) \
+            .with_columns(pl.lit(label).alias('file'))
+        if log.exists():
+            out = pl.concat([pl.read_csv(log, infer_schema_length=0), out], how='diagonal_relaxed')
+        out.unique().write_csv(log)
+        print(f'  Retired rows dropped ({label}): {dropped.height:,} (→ {log.name})')
+    return df.filter(~mask)
