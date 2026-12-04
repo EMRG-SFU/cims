@@ -1297,6 +1297,7 @@ tp-nccp_1999_002-0007,nccp_1999_002:reactor_silicothermic-pidgeon@timminco-ontar
 tp-nccp_1999_002-0008,nccp_1999_002:reactor_silicothermic-pidgeon@timminco-ontario-existing-capacity-sect-4|co2e|33.46|||t/t
 tp-nccp_1999_002-0009,nccp_1999_002:reactor_silicothermic-pidgeon@timminco-new-cast-house-sect-4|sf6|0.89|||kg/t
 tp-nccp_1999_002-0010,nccp_1999_002:reactor_silicothermic-pidgeon@timminco-new-cast-house-sect-4|co2e|21.271|||t/t
+tp-nccp_1999_003-0050,nccp_1999_003:flotation-cell_potash@potash-production-energy-by-process-sect-9-5-3-table-9-12|fuel||1|2|GJ/t
 tp-nccp_1999_004-0013,nccp_1999_004:electrolysis-cell_prebaked-anode@upgrade-hss-vss-capacity-to-cwpb-sect-6-5-direct-action|co2e|31|||1997_CAD/t-CO2e
 tp-nccp_1999_005-0006,nccp_1999_005:compressor_vapour-recovery@oil-and-gas-increased-vapour-recovery-from-light-oil-stock-tanks-conserve-or-flare-cost-curve-data-sheet-1-50-gj-case|co2e|24.29|||1999_CAD/t-CO2e
 tp-nccp_1999_005-0055,nccp_1999_005:flare_enclosed-combustor_casing-gas_primary-wells@oil-and-gas-flare-or-incinerate-casing-gas-and-tank-vapours-instead-of-venting-primary-wells-cost-curve-data-sheet-1-50-gj-case|co2e|10.31|||1999_CAD/t-CO2e

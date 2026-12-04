@@ -65,8 +65,8 @@ chiller_absorption,<sector>.light-industrial.service.refrigeration,refrigeration
 chiller_high-efficiency,<sector>.light-industrial.service.refrigeration,refrigeration,,,,food-and-beverage/refrigeration: every leaf of the end use
 chiller_hvac,<sector>.*.service.hvac.cooling,hvac-cooling,,,,every sector's hvac cooling node (naming and end-use split 2026-10-23 (modeller)) Moved to chiller_hvac 2026-10-28 (S164).
 chiller_vapour-compression,<sector>.light-industrial.service.refrigeration,refrigeration,,,,"food-and-beverage/refrigeration: every leaf of the end use (product override dropped 2026-10-28, S164: the archetype's own product is cooling)"
-cleaning-system,<sector>.light-industrial.service.heat.cleaning,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
-cleaning-system_efficiency-strong,<sector>.light-industrial.service.heat.cleaning,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
+cleaning-system,<sector>.light-industrial.service.heat.process-heating,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv) | moved from heat.cleaning when cleaning merged into process heating (Brad 2026-12-03)
+cleaning-system_efficiency-strong,<sector>.light-industrial.service.heat.process-heating,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv) | moved from heat.cleaning when cleaning merged into process heating (Brad 2026-12-03)
 coating-line_electrolytic,<sector>.iron-and-steel.product.continuous-cast.annealing-and-coating.coating,annealing-and-coating,,,,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 coating-line_hot-dip,<sector>.iron-and-steel.product.continuous-cast.annealing-and-coating.coating,annealing-and-coating,,,,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 coke-oven_by-product,<sector>.iron-and-steel.service.coke,cokemaking,,,,iron-and-steel/cokemaking: every leaf of the end use
@@ -548,7 +548,6 @@ process-improvement_landfill-gas-recovery,<sector>.biofuels.product.renewable-na
 process-improvement_low-emission-components,<sector>.natural-gas.product.supply.fugitive,fugitive-emissions,,,,oil-and-gas/fugitive-emissions: every leaf of the end use
 process-improvement_nru-optimization,<sector>.natural-gas.product.supply.venting.other-point-venting,venting,,,,Natural Gas STAR archetype added 2026-10-03 (Brad); see the archetype note
 pulper_chemi-thermomechanical,<sector>.pulp-and-paper.product.pulp.pulping-mechanical,mechanical-pulping,,,,pulp-and-paper/mechanical-pulping: every leaf of the end use
-pulper_fibreboard-refiner,<sector>.light-industrial.product.wood-products,forming-and-pressing,,,,added 2026-10-01 End use wood-drying-and-pressing -> forming-and-pressing (node-split review 2026-10-22).
 pulper_groundwood,<sector>.pulp-and-paper.product.pulp.pulping-mechanical,mechanical-pulping,,,,copied from pulper_thermomechanical 2026-10-01
 pulper_recycled-fibre,<sector>.pulp-and-paper.product.pulp.pulping-recycled,recycled-pulping,,,,pulp-and-paper/recycled-pulping: every leaf of the end use
 pulper_refiner-low-energy,<sector>.pulp-and-paper.product.pulp.pulping-mechanical,mechanical-pulping,,,,pulp-and-paper/mechanical-pulping: every leaf of the end use
@@ -757,3 +756,80 @@ reactor_co2-to-higher-alcohols,<sector>.petroleum-refining.product.synthetic-fue
 reactor_co2-to-ome1,<sector>.biofuels.product.renewable-diesel-and-saf,renewable-diesel-and-saf,,,,"added 2026-11-26 (S198, Brad 2026-11-26)"
 reactor_co2-to-ome3-5,<sector>.biofuels.product.renewable-diesel-and-saf,renewable-diesel-and-saf,,,,"added 2026-11-26 (S198, Brad 2026-11-26)"
 boiler_recovery_lignin-extraction,<sector>.pulp-and-paper.service.chemical-recovery.recovery-furnace,chemical-recovery,,,,"added 2026-11-26 (S198, Brad 2026-11-26)"
+yield_asphalt,<sector>.petroleum-refining.product.petroleum-fractions.asphalt,conversion-and-treating,,,,group 1 plan 2026-12-02 (tech_data reviews/group-1-build-plan_2026-12-02.md)
+separator_lube-oil,<sector>.petroleum-refining.product.petroleum-fractions.lubes,conversion-and-treating,,,,group 1 plan 2026-12-02 (tech_data reviews/group-1-build-plan_2026-12-02.md)
+kiln_ilmenite,<sector>.non-ferrous-metals.product.titanium-slag.pyrometallurgy.roasting,electric-smelting,,,,group 1 plan 2026-12-02 (tech_data reviews/group-1-build-plan_2026-12-02.md)
+compressor_casing-gas,<sector>.natural-gas.product.supply.venting.other-diffuse-venting,venting,,,,group 1 plan 2026-12-02 (tech_data reviews/group-1-build-plan_2026-12-02.md)
+no-abatement_methane,<sector>.natural-gas.product.supply.venting.other-diffuse-venting,venting,,,,group 1 plan 2026-12-02 (tech_data reviews/group-1-build-plan_2026-12-02.md)
+flare_enclosed-combustor,<sector>.natural-gas.product.supply.venting.other-diffuse-venting,venting,,,,group 1 plan 2026-12-02 (tech_data reviews/group-1-build-plan_2026-12-02.md)
+compressor_blowdown-recovery,<sector>.crude-oil.service.venting.blowdowns,venting,,,,mirrored from natural-gas.product.supply.venting.blowdowns (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+compressor_flare-gas-recovery,<sector>.crude-oil.service.flaring,flaring,gas flared,1000-m3,0.001 per cf-ef-co2-natural-gas-volume,mirrored from natural-gas.product.supply.flaring (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+compressor_low-emission-seal,<sector>.crude-oil.service.fugitive,fugitive-emissions,,,,mirrored from natural-gas.product.supply.fugitive (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+compressor_vapour-recovery,<sector>.crude-oil.service.venting.other-point-venting,venting,,,,mirrored from natural-gas.product.supply.venting.other-point-venting (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+flare,<sector>.crude-oil.service.flaring,flaring,gas flared,1000-m3,0.001 per cf-ef-co2-natural-gas-volume,mirrored from natural-gas.product.supply.flaring (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+flare_enclosed-combustor,<sector>.crude-oil.service.venting.other-point-venting,venting,,,,mirrored from natural-gas.product.supply.venting.other-point-venting (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+flare_high-efficiency,<sector>.crude-oil.service.flaring,flaring,gas flared,1000-m3,0.001 per cf-ef-co2-natural-gas-volume,mirrored from natural-gas.product.supply.flaring (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+management-system_leak-detection,<sector>.crude-oil.service.fugitive,fugitive-emissions,,,,mirrored from natural-gas.product.supply.fugitive (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+no-abatement_methane,<sector>.crude-oil.service.fugitive,fugitive-emissions,,,,mirrored from natural-gas.product.supply.fugitive (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+no-abatement_methane,<sector>.crude-oil.service.venting.blowdowns,venting,,,,mirrored from natural-gas.product.supply.venting.blowdowns (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+no-abatement_methane,<sector>.crude-oil.service.venting.other-point-venting,venting,,,,mirrored from natural-gas.product.supply.venting.other-point-venting (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+no-abatement_methane,<sector>.crude-oil.service.well-tests,drilling-and-well-services,,,,mirrored from natural-gas.product.supply.well-tests (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+pneumatic-device_gas-driven,<sector>.crude-oil.service.venting.controls,venting,,,,mirrored from natural-gas.product.supply.venting.controls (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+pneumatic-device_low-bleed,<sector>.crude-oil.service.venting.controls,venting,,,,mirrored from natural-gas.product.supply.venting.controls (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+pneumatic-device_non-emitting,<sector>.crude-oil.service.venting.controls,venting,,,,mirrored from natural-gas.product.supply.venting.controls (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+process-improvement_automatic-shutoff,<sector>.crude-oil.service.venting.other-point-venting,venting,,,,mirrored from natural-gas.product.supply.venting.other-point-venting (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+process-improvement_low-emission-components,<sector>.crude-oil.service.fugitive,fugitive-emissions,,,,mirrored from natural-gas.product.supply.fugitive (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+process-improvement_nru-optimization,<sector>.crude-oil.service.venting.other-point-venting,venting,,,,mirrored from natural-gas.product.supply.venting.other-point-venting (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+separator_reduced-emission-completion,<sector>.crude-oil.service.well-tests,drilling-and-well-services,,,,mirrored from natural-gas.product.supply.well-tests (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+compressor_casing-gas,<sector>.crude-oil.service.venting.other-diffuse-venting,venting,,,,mirrored from natural-gas.product.supply.venting.other-diffuse-venting (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+no-abatement_methane,<sector>.crude-oil.service.venting.other-diffuse-venting,venting,,,,mirrored from natural-gas.product.supply.venting.other-diffuse-venting (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+flare_enclosed-combustor,<sector>.crude-oil.service.venting.other-diffuse-venting,venting,,,,mirrored from natural-gas.product.supply.venting.other-diffuse-venting (Brad 2026-12-03: mirror the oil and gas services in crude oil)
+mine_open-pit-excavation,<sector>.mining.service.extraction.open-pit,extraction-and-haulage,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); extraction split (Brad 2026-12-03)
+mine_underground-excavation,<sector>.mining.service.extraction.underground,extraction-and-haulage,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); extraction split (Brad 2026-12-03)
+mine_open-pit-metal,<sector>.mining.product.metal.open-pit,extraction-and-haulage,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md)
+mine_underground-metal,<sector>.mining.product.metal.underground,extraction-and-haulage,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md)
+well_light-medium-oil,<sector>.crude-oil.product.light-medium.onshore,oil-and-gas-production,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md)
+well_cold-heavy-oil,<sector>.crude-oil.product.heavy,oil-and-gas-production,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md)
+platform_gbs,<sector>.crude-oil.product.light-medium.offshore,oil-and-gas-production,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-02: offshore as a whole-platform archetype
+platform_fpso,<sector>.crude-oil.product.light-medium.offshore,oil-and-gas-production,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-02: offshore as a whole-platform archetype
+well_heavy-oil-waterflood,<sector>.crude-oil.product.heavy,oil-and-gas-production,,,,"group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: split heavy oil into two archetypes, each province uses the appropriate one"
+well_conventional-gas,<sector>.natural-gas.product.supply.extraction.conventional,oil-and-gas-production,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: carry on with the gas extraction routes
+well_tight-gas,<sector>.natural-gas.product.supply.extraction.tight,oil-and-gas-production,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: carry on with the gas extraction routes
+well_shale-gas,<sector>.natural-gas.product.supply.extraction.shale,oil-and-gas-production,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: carry on with the gas extraction routes
+well_coalbed-methane,<sector>.natural-gas.product.supply.extraction.coalbed-methane,oil-and-gas-production,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: carry on with the gas extraction routes
+mine_potash-conventional,<sector>.mining.product.potash.conventional,extraction-and-haulage,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: process the sources in intake
+mine_potash-solution,<sector>.mining.product.potash.solution,extraction-and-haulage,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: process the sources in intake
+compactor_roll,<sector>.mining.service.compaction,separation-and-processing,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: process the sources in intake
+crusher_mining,<sector>.mining.service.crushing,comminution,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: process the sources in intake
+crusher_mining,<sector>.coal-mining.product.size-reduced-product.crushing,comminution,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: process the sources in intake
+mine_aggregate-quarry,<sector>.mining.product.aggregate.open-pit,extraction-and-haulage,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: process the sources in intake
+mine_diamond-open-pit,<sector>.mining.product.diamond.open-pit,extraction-and-haulage,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: process the sources in intake
+mine_diamond-underground,<sector>.mining.product.diamond.underground,extraction-and-haulage,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: process the sources in intake
+mine_uranium-underground,<sector>.mining.product.uranium.underground,extraction-and-haulage,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: process the sources in intake
+roaster_zinc-fluid-bed,<sector>.non-ferrous-metals.product.zinc.pyrometallurgy.roasting,pyrometallurgy,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: process the sources in intake
+leaching-vessel_ugs,<sector>.non-ferrous-metals.product.titanium-slag.hydrometallurgy,hydrometallurgy,,,,group 1 plan (tech_data reviews/group-1-build-plan_2026-12-02.md); Brad 2026-12-03: process the sources in intake
+press_electric-heated,<sector>.light-industrial.service.heat.forming-pressing,forming-and-pressing,process heat,GJ,process-heat,Brad 2026-12-03: second archetype for forming-pressing
+mobile-equipment_battery-electric,<sector>.mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_diesel,<sector>.mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_diesel-electric,<sector>.mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_hydrogen-combustion,<sector>.mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_hydrogen-fuel-cell,<sector>.mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_spark-ignition,<sector>.mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_battery-electric,<sector>.crude-oil.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_diesel,<sector>.crude-oil.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_diesel-electric,<sector>.crude-oil.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_hydrogen-combustion,<sector>.crude-oil.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_hydrogen-fuel-cell,<sector>.crude-oil.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_spark-ignition,<sector>.crude-oil.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_battery-electric,<sector>.light-industrial.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_diesel,<sector>.light-industrial.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_diesel-electric,<sector>.light-industrial.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_hydrogen-combustion,<sector>.light-industrial.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_hydrogen-fuel-cell,<sector>.light-industrial.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_spark-ignition,<sector>.light-industrial.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_battery-electric,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_diesel,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_diesel-electric,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_hydrogen-combustion,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_hydrogen-fuel-cell,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+mobile-equipment_spark-ignition,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"

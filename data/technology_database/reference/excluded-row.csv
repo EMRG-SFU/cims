@@ -38,8 +38,6 @@ tp-gielen_1997_001-0277,"Gielen 1997 variable O&M 250 ECU/t incl. labour: a whol
 tp-gielen_1997_001-0295,Gielen 1997 variable O&M 250 ECU/t incl. labour on the electric melter: a whole product cost (sanity-check R366),modeller 2026-10-05
 tp-moore_2017_001-0005,Moore 2017 ATR capex 150 USD/kW: 10-20x below any whole hydrogen plant; the scope is not stated (sanity-check R492),modeller 2026-10-05
 tp-worrell_2015_001-0044,"Worrell 2015: site electricity divided by the sulphur throughput, a whole-refinery figure (sanity-check R509)",modeller 2026-10-05
-tp-van-geene_2024_001-0948,MIDDEN tc0383 base lube oil production: a whole lube plant mapped to hydroprocessing (sanity-check R521),modeller 2026-10-05
-tp-van-geene_2024_001-0949,MIDDEN tc0383 base lube oil production: emissions of a whole lube plant (sanity-check R522),modeller 2026-10-05
 tp-doe_2015_004-0098,"DOE 2015 hydrogen bandwidth: onsite process energy excluding the feedstock gas, not the SMR total (sanity-check R527)",modeller 2026-10-05
 tp-doe_2015_004-0099,"DOE 2015 hydrogen bandwidth, state of the art: onsite process energy excluding feedstock (sanity-check R527)",modeller 2026-10-05
 tp-etsap_2013_007-0002,"ETSAP 2013 BLG investment 4,400 USD/t-yr: scope and product basis not stated, 15x the other example (sanity-check R597)",modeller 2026-10-05
@@ -1259,3 +1257,4 @@ tp-svensson_2021_001-0010,"O&M is 4% of the annualized investment (6%, 40 years;
 tp-svensson_2021_001-0015,"O&M is 4% of the annualized investment (6%, 40 years; Svensson 2021 Economic Evaluation), a costing convention, not an annual O&M cost: about 0.3% of capex a year (full check F027)",Brad 2026-12-01 (full check F027)
 tp-svensson_2021_001-0019,"O&M is 4% of the annualized investment (6%, 40 years; Svensson 2021 Economic Evaluation), a costing convention, not an annual O&M cost: about 0.3% of capex a year (full check F027)",Brad 2026-12-01 (full check F027)
 tp-saygin_2012_001-x001,"scope (2026-11-27 rule, full check F026): the 2.1 GJ/t left after anode baking is potline-room and casthouse fuel (holding and casting furnaces), not the cell, which burns no fuel; the cell keeps electricity only",Brad 2026-12-01 (judgement on the open item)
+tp-nccp_1999_003-0050,"whole-site figure, not the mill: NCCP 1999 Table 9-12 gives 1-2 GJ per t KCl for conventional potash, and CFI 2004 measures 1.31 GJ per t KCl for the whole conventional mine and mill (1.11 for the surface plant), so on flotation-cell_potash it double counted the route's underground energy and carried no electricity; CFI 2004 surface figures replace it",Brad 2026-12-03 (go ahead for potash)

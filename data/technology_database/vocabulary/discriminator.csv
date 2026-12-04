@@ -539,3 +539,31 @@ system,"A whole motor-driven system on a useful-output basis, at the typical (ME
 system-low,"A whole motor-driven system on a useful-output basis, at the LOW efficiency level (S194)",no
 air-system,"A whole compressed-air system on a useful-output basis, at the typical (MEDIUM) efficiency level (S194)",no
 air-system-low,"A whole compressed-air system on a useful-output basis, at the LOW efficiency level (S194)",no
+asphalt,Paving asphalt (bitumen) from refinery vacuum residue,no
+lube-oil,Lube base oil,no
+ilmenite,Ilmenite or hemo-ilmenite ore,no
+casing-gas,Surface casing vent and annulus gas from oil wells,no
+open-pit-excavation,"Drilling, blasting and loading at an open-pit metal or mineral mine",no
+underground-excavation,"Drilling, blasting and mucking at an underground hard-rock mine",no
+open-pit-metal,Open-pit metal mining route (requests its steps),no
+underground-metal,Underground hard-rock metal mining route (requests its steps),no
+light-medium-oil,Onshore light and medium crude production route,no
+cold-heavy-oil,Cold heavy oil production route (primary and CHOPS),no
+gbs,Gravity-based structure (offshore platform),no
+fpso,"Floating production, storage and offloading vessel",no
+heavy-oil-waterflood,Heavy oil production route with waterflooding (Saskatchewan),no
+conventional-gas,Conventional natural gas production route,no
+tight-gas,Tight natural gas production route (Montney and Deep Basin),no
+shale-gas,"Shale gas production route (Horn River, Liard, and Duvernay)",no
+coalbed-methane,Coalbed methane production route (Alberta),no
+potash-conventional,Conventional underground potash mine route,no
+potash-solution,Solution potash mine route,no
+roll,Roll compaction,no
+aggregate-quarry,Aggregate quarry route,no
+mining,Used in mining service (ore and rock),no
+diamond-open-pit,Open-pit diamond mine route,no
+diamond-underground,Underground diamond mine route,no
+uranium-underground,Underground uranium mine and mill route,no
+zinc-fluid-bed,Fluid-bed zinc roasting,no
+ugs,Upgraded titania slag process,no
+electric-heated,Heated by electric resistance in place of a fuel burner,no

@@ -245,3 +245,4 @@ direct-heater_refinery_efficiency-moderate,cf-hhv-lhv-methane,,several fuels; do
 refinery_alumina,cf-hhv-lhv-methane,,several fuels; dominant fuel natural-gas (recommended); product t alumina (decided 2026-10-05) (alumina split 2026-10-28)
 digester_bayer_electric-heating,cf-hhv-lhv-methane,,several fuels; dominant fuel natural-gas (recommended); product t alumina (decided 2026-10-05) (alumina split 2026-10-28)
 reactor_methanol-loop,cf-hhv-lhv-hydrogen,cf-hhv-lhv-methanol,"hydrogen and CO2 in; methanol out (added 2026-11-05, so per-kW loop costs on an LHV basis convert)"
+separator_lube-oil,cf-hhv-lhv-methane,,"dominant fuel refinery gas or natural gas, as reactor_hydroprocessing (2026-12-02)"
