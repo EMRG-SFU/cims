@@ -43,6 +43,7 @@ MODULES = [
     f"{PACKAGE}.exogenous_demand_model_inputs",
     f"{PACKAGE}.exogenous_prices_model_inputs",
     f"{PACKAGE}.fic_model_inputs",
+    f"{PACKAGE}.policy_model_inputs",       # policy-built/: hand-made policies, renamed for hierarchy sectors
     f"{PACKAGE}.forestry_model_inputs",
     f"{PACKAGE}.fuels_model_inputs",
     f"{PACKAGE}.hydrogen_model_inputs",

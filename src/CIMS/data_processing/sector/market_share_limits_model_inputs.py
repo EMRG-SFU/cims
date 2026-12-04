@@ -23,6 +23,7 @@ from CIMS.data_processing.utils.flatten_fixed_data import read_fixed_data_folder
 from CIMS.data_processing.common import paths
 from CIMS.data_processing.utils.output_builder import write_per_region_csvs
 from CIMS.data_processing.utils.techdb_steam import drop_replaced_steam_rows
+from CIMS.data_processing.model.structure import drop_retired_rows
 
 # ── configuration ─────────────────────────────────────────────────────────────
 FIXED_INPUT_DIR = paths.FIXED_DATA / 'market_share_limits'
@@ -47,7 +48,7 @@ def main() -> pl.DataFrame:
     fixed = read_fixed_data_folder(FIXED_INPUT_DIR)
     print(f'  Rows: {len(fixed):,}')
 
-    output = drop_replaced_steam_rows(fixed.cast(pl.String).select(OUTPUT_COLS))
+    output = drop_retired_rows(drop_replaced_steam_rows(fixed.cast(pl.String).select(OUTPUT_COLS)), 'market_share_limits')
 
     regions = write_per_region_csvs(output, OUTPUT_DIR, 'market-share-limit', collapse_years=True, finalise_currency=True)
 

@@ -1,0 +1,381 @@
+"""
+Light Industrial built from the hierarchy (Phase 3a, sector 1)
+
+Used by ``light_industrial_model_inputs.py`` and ``light_industrial_calibration.py``
+when config/mapping/sector.csv sets Light Industrial to ``structure-source =
+hierarchy``. Branches follow IA9 (``CIMS.CAN.<R>.light-industrial....``); the Sector
+column keeps "Light Industrial" (D5 in the Phase 3a decision log).
+
+Structure (config/model-structure/hierarchy-node.csv)
+-----------------------------------------------------
+    light-industrial (Sector)
+      product (Fixed Ratio)            the product mix: StatCan GDP shares, as before
+        <7 products> (Fixed Ratio)     request services directly (hierarchy item H4)
+      service (Fixed Ratio, no requests: groups the services)
+        heat (Fixed Ratio, groups the six heat sub-nodes)
+          drying, process-heating, baking-frying-roasting, forming-pressing,
+          metal-melting, heat-treatment            (Tech Compete, GJ process heat)
+        steam, machine-drive, hvac.heating, hvac.cooling, refrigeration,
+        lighting, off-road-transport               (Tech Compete)
+        fuel-blend.methane (Tech Compete)          the old Methane Blend's four
+                                                   technologies (D1)
+      feedstock (Fixed Ratio)          lubricants and asphalt, as before (D4)
+
+Each product's requests come from config/activity-share/light-industrial-service-share.csv
+(the provincial ratio file, per million 2017 CAD GDP, held constant: L3). The share
+of each product's energy that no service represents is requested as fuel directly,
+at the province's CER light-industrial fuel mix, 2018-22 (L2 option a; D7).
+
+Technologies: steam from utils/techdb_steam.py (renamed onto the new branch); every
+other competition from utils/techdb_export.py.
+
+Base-year (2000) shares and the market-share targets
+-----------------------------------------------------
+Data targets (L4; D8: graded US proxy, overridden by any share set in the
+estimated-share notebook):
+  * heat sub-nodes: electricity share of process heating from MECS 2018 (by each
+    product's MECS sector, weighted by the region's product requests to the node);
+    the fuel part split by the province's CER combustion-fuel mix that year
+    (5-year centred mean). Each carrier's energy goes to its conventional archetype
+    (HEAT_STOCK), then becomes an output share through that archetype's energy use
+    per unit of the node's service.
+  * HVAC heating: the same fuel mix (CER), with electricity at the CER electricity
+    share of the sector's energy less its motor and lighting use (judgement).
+  * off-road transport: CEUD-style split of mobile work between diesel (25.65%
+    efficiency) and LPG (70% of LPG at 18.5%), from the province's CER diesel and
+    LPG.
+  * steam: techdb_steam, as before.
+Assumed (no target; Brad sets them in the estimated-share notebook, option 2b):
+  machine drive, lighting, refrigeration, HVAC cooling, forming-pressing.
+  Their 2000 shares are judgement rows in
+  config/model-parameter/industrial-base-year-share.csv.
+"""
+from __future__ import annotations
+
+import csv
+from functools import lru_cache
+
+import pandas as pd
+import polars as pl
+
+from CIMS.data_processing.common import paths
+from CIMS.data_processing.model import structure as st
+from CIMS.data_processing.utils import techdb_export as tx
+from CIMS.data_processing.utils import techdb_steam
+
+SECTOR = 'Light Industrial'          # display name (Sector column, sector.csv)
+NAME = 'light-industrial'            # hierarchy name (IA9)
+HEAD_T = st.head_template(NAME)
+SHARE_FILE = paths.CONFIG / 'activity-share' / 'light-industrial-service-share.csv'
+BASE_SHARE_FILE = paths.CONFIG / 'model-parameter' / 'industrial-base-year-share.csv'
+MECS_FILE = paths.EXTRACTED / 'gov-usa/eia/mecs/2018/doe_2021_mecs-2018-energy-footprint.csv'
+
+FEEDSTOCK_FUELS = {'Asphalt', 'Lubricants'}
+MOBILE_FUELS = {'Diesel', 'Biodiesel', 'Renewable Diesel'}
+
+# Product -> MECS 2018 footprint sector (as the ratio note maps them)
+MECS_SECTOR = {
+    'food-tobacco-and-beverage': 'food_beverage',
+    'leather-and-textiles': 'textiles',
+    'rubber-and-plastics': 'plastics_rubber',
+    'furniture-printing-and-machinery': 'machinery',
+    'transportation-equipment': 'transportation_equipment',
+    'electronics-and-other': 'computers_electronics_electrical',
+    'wood-products': 'forest_products',
+}
+
+# Heat sub-node: carrier class -> the archetype that carries that class's stock
+# (conventional archetypes; judgement where a node has none for a carrier).
+HEAT_STOCK = {
+    'heat.drying': {'gas': 'dryer_direct-fired', 'biomass': 'dryer_solid-fuel',
+                    'electricity': 'dryer_electric'},
+    'heat.process-heating': {'gas': 'cleaning-system', 'electricity': 'radio-frequency-heater_food'},
+    'heat.baking-frying-roasting': {'gas': 'oven_fuel-fired', 'electricity': 'oven_electric'},
+    'heat.metal-melting': {'gas': 'melting-furnace_crucible-gas-fired', 'coke': 'melting-furnace_cupola',
+                           'electricity': 'melting-furnace_induction'},
+    'heat.heat-treatment': {'gas': 'furnace_heat-treatment', 'electricity': 'induction-heater_reheating'},
+    'hvac.heating': {'gas': 'hvac-heater_fuel-fired', 'electricity': 'resistance-heater_hvac'},
+}
+# CER fuel -> carrier class for HEAT_STOCK (fuels a node has no archetype for go to gas)
+FUEL_CLASS = {'Natural Gas': 'gas', 'Solid Biomass': 'biomass', 'Coke': 'coke',
+              'Thermal Coal': 'coke', 'Petroleum Coke': 'coke', 'Electricity': 'electricity'}
+DATA_TARGET_NODES = set(HEAT_STOCK) | {'off-road-transport'}
+ASSUMED_NODES = {'machine-drive', 'lighting', 'refrigeration', 'hvac.cooling', 'heat.forming-pressing'}
+SMOOTH_YEARS = 5
+
+
+def _read(path) -> list[dict]:
+    with open(path, encoding='utf-8-sig', newline='') as fh:
+        return list(csv.DictReader(fh))
+
+
+def head(region: str) -> str:
+    return st.branch(HEAD_T, region)
+
+
+def rel(template: str) -> str:
+    return template.removeprefix(HEAD_T + '.')
+
+
+# ── CER fuel mix ────────────────────────────────────────────────────────────
+
+@lru_cache(maxsize=1)
+def cer_fuels() -> pd.DataFrame:
+    """Light Industrial CER energy by region, year, and fuel (GJ), less feedstock.
+
+    The sector node holds every end use (cer_resd_demand sums all end uses into a
+    sector-only mapping); its Motive Power node is a part of it, so it is not added.
+    """
+    import CIMS.data_processing.source.cer.cer_resd_demand as cer
+    d = cer.main()
+    d = d[(d['Node'] == '.Light Industrial') & ~d['Variable'].isin(FEEDSTOCK_FUELS)]
+    d = d.assign(Value=pd.to_numeric(d['Value'], errors='coerce').fillna(0.0))
+    return d.groupby(['Region', 'Year', 'Variable'], as_index=False)['Value'].sum()
+
+
+def fuel_mix(region: str, years, exclude=()) -> dict[str, float]:
+    """Fuel shares (sum 1) over the given years, leaving out the fuels in exclude."""
+    d = cer_fuels()
+    d = d[(d['Region'] == region) & d['Year'].isin(list(years)) & ~d['Variable'].isin(exclude)]
+    tot = d.groupby('Variable')['Value'].sum()
+    tot = tot[tot > 0]
+    return (tot / tot.sum()).to_dict() if tot.sum() > 0 else {}
+
+
+def fuel_node(fuel: str, region: str) -> str:
+    """The model node a CER fuel is requested from in this sector."""
+    if fuel == 'Natural Gas':
+        return f'{head(region)}.service.fuel-blend.methane'
+    if fuel in MOBILE_FUELS:
+        return f'CIMS.CAN.{region}.Fuel Blends.Diesel_Industrial'
+    from CIMS.data_processing.utils.calibration_helpers import fuel_target
+    return fuel_target(region, fuel)
+
+
+# ── records ─────────────────────────────────────────────────────────────────
+
+@lru_cache(maxsize=1)
+def service_shares() -> pd.DataFrame:
+    d = pd.DataFrame(_read(SHARE_FILE))
+    d['value'] = pd.to_numeric(d['value'])
+    return d
+
+
+@lru_cache(maxsize=1)
+def judged_base_shares() -> dict[tuple[str, str], float]:
+    """(node template, archetype) -> 2000 share, from industrial-base-year-share.csv (all regions)."""
+    out = {}
+    for r in _read(BASE_SHARE_FILE):
+        if r['sector'] == NAME and r['region'] in ('all', ''):
+            out[(r['branch'], r['archetype'])] = float(r['value'])
+    return out
+
+
+@lru_cache(maxsize=1)
+def mecs_electric_share() -> dict[str, float]:
+    """Electricity share of process-heating input (fuel + electricity) by MECS sector, 2018."""
+    m = pd.read_csv(MECS_FILE)
+    m = m[(m['flow'] == 'input') & (m['end_use'] == 'process_heating') & m['type'].isin(['fuel', 'electricity'])]
+    p = m.pivot_table(index='name', columns='type', values='value', aggfunc='sum').fillna(0.0)
+    return (p['electricity'] / (p['electricity'] + p['fuel'])).to_dict()
+
+
+def product_weights(region: str, node_template: str) -> dict[str, float]:
+    """Each product's share of the region's requests to a node (2018-22 GDP x ratio)."""
+    s = service_shares()
+    s = s[(s['region'] == region) & (s['target'] == node_template)]
+    gdp = product_gdp(region)
+    w = {r.branch.rsplit('.', 1)[-1]: r.value * gdp.get(r.branch.rsplit('.', 1)[-1], 0.0)
+         for r in s.itertuples()}
+    tot = sum(w.values())
+    return {k: v / tot for k, v in w.items()} if tot > 0 else {}
+
+
+@lru_cache(maxsize=None)
+def product_gdp(region: str) -> dict[str, float]:
+    """2018-22 mean GDP by product (million 2017 CAD), from the ratio file's provincial rows."""
+    import CIMS.data_processing.source.activity.light_industrial as act
+    a = activity()
+    tot = a[(a['Variable'] == 'Light Industrial') & (a['Region'] == region) & a['Year'].between(2018, 2022)]['Value'].mean()
+    out = {}
+    for prod in MECS_SECTOR:
+        old = [c['old-branch'] for c in st.crosswalk() if c['new-branch'] == f'{NAME}.product.{prod}'][0]
+        share = a[(a['Variable'] == old) & (a['Region'] == region) & a['Year'].between(2018, 2022)]['Value'].mean()
+        out[prod] = float(tot) * float(share) if pd.notna(share) and pd.notna(tot) else 0.0
+    return out
+
+
+@lru_cache(maxsize=1)
+def activity() -> pd.DataFrame:
+    import CIMS.data_processing.source.activity.light_industrial as act
+    a = act.main().to_pandas()
+    a['Year'] = pd.to_numeric(a['Year'])
+    a['Value'] = pd.to_numeric(a['Value'], errors='coerce')
+    return a
+
+
+# ── shares ──────────────────────────────────────────────────────────────────
+
+def target_shares(node_rel: str, region: str, year: int) -> dict[str, float]:
+    """Archetype shares at a data-target node in one year (empty if no data)."""
+    years = range(year - SMOOTH_YEARS // 2, year + SMOOTH_YEARS // 2 + 1)
+    if node_rel == 'off-road-transport':
+        mix = fuel_mix(region, years)
+        diesel = sum(mix.get(f, 0.0) for f in MOBILE_FUELS) * 0.2565
+        lpg = mix.get('LPG', 0.0) * 0.7 * 0.185
+        tot = diesel + lpg
+        if tot <= 0:
+            return {}
+        return {'mobile-equipment_diesel': diesel / tot, 'mobile-equipment_spark-ignition': lpg / tot}
+    stock = HEAT_STOCK[node_rel]
+    if node_rel == 'hvac.heating':
+        mix = fuel_mix(region, years, exclude=MOBILE_FUELS | {'LPG'})
+        elec = mix.pop('Electricity', 0.0) * 0.1          # judgement: most electricity is motors and lighting
+    else:
+        w = product_weights(region, f'{HEAD_T}.service.{node_rel}')
+        es = mecs_electric_share()
+        elec = sum(wt * es.get(MECS_SECTOR[p], 0.0) for p, wt in w.items()) if w else 0.0
+        mix = fuel_mix(region, years, exclude=MOBILE_FUELS | {'Electricity'})
+    tot = sum(mix.values())
+    shares: dict[str, float] = {}
+    node_t = f'{HEAD_T}.service.{node_rel}'
+    a = _stock_archetype(node_t, stock, 'electricity', year)
+    if a and elec > 0:
+        shares[a] = elec
+    fuel_part = 1.0 - elec
+    for fuel, s in mix.items():
+        a = _stock_archetype(node_t, stock, FUEL_CLASS.get(fuel, 'gas'), year) \
+            or _stock_archetype(node_t, stock, 'gas', year)
+        if a:
+            shares[a] = shares.get(a, 0.0) + fuel_part * s / (tot or 1.0)
+    # energy shares -> output shares: each archetype's energy over its energy per GJ of service
+    for a in list(shares):
+        k, _ = tx.unit_factor(a, node_t)
+        per_unit = sum(tx.sec_by_carrier(a).values()) / k
+        shares[a] = shares[a] / per_unit if per_unit > 0 else 0.0
+    t = sum(shares.values())
+    return {a: v / t for a, v in shares.items()} if t > 0 else {}
+
+
+CLASS_CARRIERS = {'gas': {'natural-gas'}, 'biomass': {'biomass', 'biomass-solid'},
+                  'coke': {'coke', 'coal', 'petroleum-coke'}, 'electricity': {'electricity'}}
+
+
+def _stock_archetype(node_t: str, stock: dict, cls: str, year: int) -> str | None:
+    """The archetype holding a carrier class's stock at a node in a year: the
+    preferred one if available that year, else any archetype at the node whose
+    largest energy carrier is in the class and that is available; None if none."""
+    pref = stock.get(cls)
+    if pref and tx.first_year(pref) <= year:
+        return pref
+    for a in tx.archetypes_at(node_t):
+        sec = tx.sec_by_carrier(a)
+        if sec and max(sec, key=sec.get) in CLASS_CARRIERS[cls] and tx.first_year(a) <= year:
+            return a
+    return None
+
+
+def base_year_shares(node_template: str, region: str) -> dict[str, float]:
+    r = rel(node_template).removeprefix('service.')
+    if r in DATA_TARGET_NODES:
+        shares = target_shares(r, region, 2000)
+        if shares:
+            return shares
+    shares = {a: v for (b, a), v in judged_base_shares().items() if b == node_template}
+    if not shares:
+        archs = tx.archetypes_at(node_template)
+        shares = {archs[0]: 1.0} if archs else {}
+    return shares
+
+
+# ── model-file rows ─────────────────────────────────────────────────────────
+
+def _rename(df: pl.DataFrame, mapping: dict[str, str], cols=('Branch', 'Target')) -> pl.DataFrame:
+    """Rename exact branch names, longest first."""
+    out = df
+    for col in cols:
+        if col not in out.columns:
+            continue
+        out = out.with_columns(pl.col(col).replace(mapping))
+    return out
+
+
+def rename_map(region: str) -> dict[str, str]:
+    m = st.rename_map(region)
+    return m
+
+
+def product_request_rows(region: str) -> list[dict]:
+    """Each product's service requests, plus its residual fuels (L2 option a, D7)."""
+    s = service_shares()
+    s = s[s['region'] == region]
+    mix = fuel_mix(region, range(2018, 2023))
+    out = []
+    for r in s.itertuples():
+        b = st.branch(r.branch, region)
+        prod = r.branch.rsplit('.', 1)[-1]
+        if r.target == 'residual-fuel':
+            for fuel, share in sorted(mix.items()):
+                out.append(st.row(b, region, SECTOR, 'service_request', r.value * share, service=prod,
+                                  target=fuel_node(fuel, region), unit='GJ',
+                                  source=f'{r.source}; fuel at the CER 2018-22 light-industrial mix ({fuel})'))
+            continue
+        out.append(st.row(b, region, SECTOR, 'service_request', r.value, service=prod,
+                          target=st.branch(r.target, region), unit=r.unit.split(' per ')[0],
+                          source=f'{r.source} ({r.grade})'))
+    return out
+
+
+def methane_blend_rows(fixed: pl.DataFrame, region: str) -> pl.DataFrame:
+    """The old Methane Blend technologies on the new fuel-blend node (D1)."""
+    old = f'CIMS.CAN.{region}.Light Industrial.Methane Blend'
+    techs = fixed.filter((pl.col('Branch') == old) & (pl.col('Technology').fill_null('') != ''))
+    return _rename(techs, {old: f'{head(region)}.service.fuel-blend.methane'}, cols=('Branch',)) \
+        .with_columns(pl.lit('fuel-blend.methane').alias('Service'))
+
+
+def steam_rows(region: str) -> list[dict]:
+    """Steam technologies from techdb_steam, renamed onto the new steam node."""
+    rows = techdb_steam.build_steam_rows(SECTOR, region)
+    m = {f'CIMS.CAN.{region}.Light Industrial.Steam': f'{head(region)}.service.steam',
+         f'CIMS.CAN.{region}.Light Industrial.Methane Blend': f'{head(region)}.service.fuel-blend.methane'}
+    for r in rows:
+        r['Branch'] = m.get(r['Branch'], r['Branch'])
+        r['Target'] = m.get(r['Target'], r['Target'])
+        r['Service'] = 'steam'
+    return rows
+
+
+def tech_rows(region: str, log: list) -> list[dict]:
+    out = []
+    for n in st.nodes(NAME):
+        if n['competition'] != 'Tech Compete':
+            continue
+        r = rel(n['branch'])
+        if r in ('service.steam', 'service.fuel-blend.methane'):
+            continue
+        out += tx.tech_rows(n['branch'], region, SECTOR, head(region),
+                            market_share_2000=base_year_shares(n['branch'], region), log=log)
+    return out
+
+
+def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
+    """calibration_market_share_total rows at the data-target nodes (D8)."""
+    rows = []
+    for region in regions:
+        for r in sorted(DATA_TARGET_NODES):
+            node_t = f'{HEAD_T}.service.{r}'
+            archs = tx.archetypes_at(node_t)
+            for year in years:
+                shares = target_shares(r, region, year)
+                if not shares:
+                    continue
+                for a in archs:
+                    if tx.first_year(a) > year:
+                        continue
+                    rows.append(st.row(st.branch(node_t, region), region, SECTOR,
+                                       'calibration_market_share_total', shares.get(a, 0.0),
+                                       service=r.rsplit('.', 1)[-1], technology=a, unit='%', year=year,
+                                       source='US proxy: MECS 2018 process-heating electricity share; '
+                                              'CER provincial fuel mix (5-yr mean); D8 in the decision log'))
+    return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})

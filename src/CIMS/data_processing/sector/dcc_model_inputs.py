@@ -29,6 +29,7 @@ from CIMS.data_processing.common import paths
 from CIMS.data_processing.utils.controls_conversions import DATA_START, PROJECTION_END, LAST_DATA_YEAR
 from CIMS.data_processing.utils.currency import write_model_csv
 from CIMS.data_processing.utils.techdb_steam import drop_replaced_steam_rows
+from CIMS.data_processing.model.structure import drop_retired_rows
 
 # ── configuration ─────────────────────────────────────────────────────────────
 FIXED_INPUT_DIR = paths.FIXED_DATA / 'dcc'
@@ -61,7 +62,7 @@ def main() -> None:
         total_rows = 0
         for f in output_files:
             dest = OUTPUT_DIR / f"declining-capital-cost_{paths.region_file_code(f.stem.split('_', 1)[1])}.csv"   # the model file name (conventions §1)
-            df = drop_replaced_steam_rows(pl.read_csv(f, infer_schema_length=0))
+            df = drop_retired_rows(drop_replaced_steam_rows(pl.read_csv(f, infer_schema_length=0)), 'dcc')
             total_rows += len(df)
             write_model_csv(df, dest)
             print(f'  Wrote {len(df):,} rows -> {dest.name}')

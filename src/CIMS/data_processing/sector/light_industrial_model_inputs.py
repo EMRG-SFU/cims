@@ -66,6 +66,15 @@ Output order per region
 4. fixed_mfg_header — Manufacturing branch competition + service_provide
 5. service_request  — Manufacturing → each sub-service (from light_industrial)
 6. rest of fixed data
+
+Hierarchy build (Phase 3a)
+--------------------------
+When config/mapping/sector.csv sets Light Industrial to ``structure-source =
+hierarchy``, main() writes the sector from the hierarchy records and the technology
+database instead (sector/light_industrial_hierarchy.py; branches in the IA9 names,
+``CIMS.CAN.<R>.light-industrial....``). The activity, price-multiplier, product-mix,
+and feedstock rows are the same as above, renamed through
+config/activity-share/node-crosswalk.csv. ``fixed-data`` keeps the build above.
 """
 
 
@@ -87,6 +96,7 @@ from CIMS.data_processing.utils.currency import write_model_csv, GDP_ACTIVITY_UN
 from CIMS.data_processing.utils.collapse_constant_years import collapse_constant_years
 from CIMS.data_processing.utils.drop_zero_activity import drop_zero_activity_regions
 from CIMS.data_processing.utils.feedstock_demand import build_feedstock_rows_all_regions
+from CIMS.data_processing.model import structure as _structure
 
 # ── configuration ──────────────────────────────────────────────────────────────
 FIXED_INPUT_DIR = paths.FIXED_DATA / 'light_industrial'
@@ -236,11 +246,79 @@ def _build_feedstock_rows(light_ind: pl.DataFrame) -> pl.DataFrame:
 
 # ── main ───────────────────────────────────────────────────────────────────────
 
+def _write(output: pl.DataFrame, regions: list[str]) -> None:
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    for region in regions:
+        region_df = output.filter(pl.col('Region') == region)
+        out_path = OUTPUT_DIR / f'light-industrial_{paths.region_file_code(region)}.csv'
+        region_df = collapse_constant_years(region_df)
+        write_model_csv(region_df, out_path)
+        print(f'  Wrote {len(region_df):,} rows → {out_path.name}')
+
+
+def _main_hierarchy() -> pl.DataFrame:
+    """Light Industrial from the hierarchy records (structure-source = hierarchy)."""
+    import csv as _csv
+    from CIMS.data_processing.sector import light_industrial_hierarchy as h
+
+    fixed = read_fixed_data_folder(FIXED_INPUT_DIR)
+    light_ind = _light_industrial_mod.main()
+    multipliers = pl.from_pandas(_energy_price_mod.load_multipliers())
+    total_rows = _build_total_rows(light_ind)
+    regions = total_rows['Region'].unique().sort().to_list()
+
+    old_rows = pl.concat([
+        total_rows,
+        _build_price_rows(multipliers),
+        _build_mfg_split_rows(light_ind),
+        _build_feedstock_rows(light_ind),
+    ], how='diagonal_relaxed').select(OUTPUT_COLS)
+
+    parts, log = [], []
+    schema = {c: pl.Utf8 for c in OUTPUT_COLS}
+    for region in regions:
+        rename = _structure.rename_map(region)
+        renamed = h._rename(old_rows.filter(pl.col('Region') == region), rename)
+        # keep only the request and price rows from the old builders; the node rows come from the records
+        renamed = renamed.filter(~pl.col('Parameter').is_in(['competition', 'service_provide']))
+        rows = _structure.node_rows(h.NAME, SECTOR_NAME, region)
+        rows.append(_structure.row(h.head(region), region, SECTOR_NAME, 'service_request', 1.0,
+                                   type_='Sector', target=f'{h.head(region)}.product',
+                                   unit=GDP_ACTIVITY_UNIT, source='the product mix carries all activity'))
+        rows += h.product_request_rows(region)
+        rows += h.steam_rows(region)
+        rows += h.tech_rows(region, log)
+        parts += [pl.DataFrame(rows, schema=schema), renamed.cast(pl.Utf8),
+                  h.methane_blend_rows(fixed, region).select(OUTPUT_COLS).cast(pl.Utf8)]
+        print(f'  {region}: {sum(len(p) for p in parts[-3:]):,} rows')
+    output = pl.concat(parts, how='vertical_relaxed').select(OUTPUT_COLS)
+
+    paths.LOGS.mkdir(parents=True, exist_ok=True)
+    log_path = paths.LOGS / 'light-industrial_hierarchy-build.csv'
+    with open(log_path, 'w', encoding='utf-8-sig', newline='') as fh:
+        w = _csv.writer(fh, lineterminator='\n')
+        w.writerow(['archetype', 'issue'])
+        w.writerows(sorted(set(log)))
+    print(f'  Exporter notes: {len(set(log))} (→ {log_path})')
+
+    _write(output, regions)
+    print(f'\n✅ Light Industrial model inputs complete (hierarchy)')
+    print(f'   Total rows:  {len(output):,}')
+    return output
+
+
+SECTOR_NAME = 'Light Industrial'
+
+
 def main() -> pl.DataFrame:
     """Assemble Light Industrial model inputs and write one CSV per region."""
     print('=' * 60)
     print('LIGHT INDUSTRIAL MODEL INPUTS')
     print('=' * 60)
+
+    if _structure.on_hierarchy(SECTOR_NAME):
+        print('structure-source = hierarchy (config/mapping/sector.csv)')
+        return _main_hierarchy()
 
     print('\nFlattening fixed structural data...')
     fixed = read_fixed_data_folder(FIXED_INPUT_DIR)

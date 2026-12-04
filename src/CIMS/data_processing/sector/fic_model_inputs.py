@@ -27,6 +27,7 @@ from CIMS.data_processing.common import paths
 from CIMS.data_processing.utils.currency import write_model_csv
 from CIMS.data_processing.utils.collapse_constant_years import collapse_constant_years
 from CIMS.data_processing.utils.techdb_steam import drop_replaced_steam_rows
+from CIMS.data_processing.model.structure import drop_retired_rows
 
 # ── configuration ──────────────────────────────────────────────────────────────
 FIXED_INPUT_DIR = paths.FIXED_DATA / 'fic'
@@ -76,7 +77,7 @@ def main() -> dict[str, pl.DataFrame]:
         try:
             print(f'\n{region}:')
             print('  Flattening fixed data...')
-            output = drop_replaced_steam_rows(read_fixed_data_file(fixed_path).select(OUTPUT_COLS))
+            output = drop_retired_rows(drop_replaced_steam_rows(read_fixed_data_file(fixed_path).select(OUTPUT_COLS)), 'fic')
             output = drop_removed_lighting_rows(output)
 
             out_path = OUTPUT_DIR / f'fixed-intangible-cost_{paths.region_file_code(region)}.csv'

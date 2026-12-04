@@ -22,6 +22,19 @@ Output columns
 --------------
 Branch, Type, Region, Sector, Service, Technology, Parameter,
 Context, Sub_Context, Target, Source, Unit, Year, Value
+
+Hierarchy build (Phase 3a)
+--------------------------
+When config/mapping/sector.csv sets Light Industrial to ``structure-source =
+hierarchy``, the same targets are renamed onto the new nodes through
+config/activity-share/node-crosswalk.csv (the sector node to ``light-industrial``,
+Steam to ``service.steam``, Motive Power to ``service.machine-drive``), and these
+are added (light_industrial_hierarchy.py):
+    calibration_quantity_requested on each product node: the product's CEUD energy
+        intensity by region (2018-22) x its GDP that year, split by its national
+        CEUD fuel shares (config/activity-share/light-industrial-product-energy.csv)
+    calibration_market_share_total at the heat sub-nodes, HVAC heating, and
+        off-road transport (US proxy; D8 in the Phase 3a decision log)
 """
 
 from pathlib import Path
@@ -45,11 +58,64 @@ from CIMS.data_processing.utils.calibration_helpers import (
 from CIMS.data_processing.utils.output_builder import write_per_region_csvs
 from CIMS.data_processing.utils.mecs_steam_calibration import apply_mecs_steam
 from CIMS.data_processing.utils.techdb_steam import add_steam_market_share_targets
+from CIMS.data_processing.model import structure as _structure
 
 # ── configuration ─────────────────────────────────────────────────────────────
 OUTPUT_DIR = paths.CALIBRATION_TARGETS / 'light-industrial'
 
 SECTOR_NAME = 'Light Industrial'
+
+
+# ── hierarchy ─────────────────────────────────────────────────────────────────
+
+def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
+    """Rename the targets onto the hierarchy nodes and add the product and share targets."""
+    import pandas as pd
+    from CIMS.data_processing.sector import light_industrial_hierarchy as h
+    from CIMS.data_processing.utils.calibration_helpers import fuel_target
+
+    parts = []
+    regions = output['Region'].unique().sort().to_list()
+    for region in regions:
+        part = h._rename(output.filter(pl.col('Region') == region), _structure.rename_map(region),
+                         cols=('Branch',))
+        # the steam technologies keep their names; the steam node moves
+        part = part.with_columns(
+            pl.when(pl.col('Branch') == f'{h.head(region)}.service.steam').then(pl.lit('steam'))
+            .otherwise(pl.col('Service')).alias('Service'))
+        parts.append(part)
+    renamed = pl.concat(parts, how='vertical_relaxed')
+    left = renamed.filter(_structure.retired_row_mask(renamed))
+    if left.height:
+        print(f'  Warning: {left.height:,} target rows still name old nodes: '
+              f'{sorted(set(left["Branch"]))[:5]}')
+
+    # product energy targets
+    energy = pd.read_csv(paths.CONFIG / 'activity-share' / 'light-industrial-product-energy.csv',
+                         encoding='utf-8-sig')
+    act = h.activity()
+    rows = []
+    for region in regions:
+        tot = act[(act['Variable'] == 'Light Industrial') & (act['Region'] == region)].set_index('Year')['Value']
+        for prod in h.MECS_SECTOR:
+            old = [c['old-branch'] for c in _structure.crosswalk()
+                   if c['new-branch'] == f'{h.NAME}.product.{prod}'][0]
+            share = act[(act['Variable'] == old) & (act['Region'] == region)].set_index('Year')['Value']
+            e = energy[(energy['region'] == region) & (energy['product'] == prod)]
+            b = f'{h.head(region)}.product.{prod}'
+            for year in range(2000, 2025):
+                if year not in tot.index or year not in share.index or pd.isna(share[year]):
+                    continue
+                gdp = float(tot[year]) * float(share[year])
+                for fuel, v in zip(e['fuel'], e['value']):
+                    rows.append(_structure.row(b, region, SECTOR_NAME, 'calibration_quantity_requested',
+                                               v * gdp, service=prod, target=fuel_target(region, fuel),
+                                               unit='GJ', year=year,
+                                               source='CEUD 2018-22 product intensity x StatCan GDP; national CEUD fuel shares'))
+    products = pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS})
+    shares = h.market_share_target_rows(regions)
+    print(f'  Product energy targets: {products.height:,} rows; market-share targets: {shares.height:,} rows')
+    return pl.concat([renamed.cast(pl.Utf8), products, shares], how='vertical_relaxed').select(OUTPUT_COLS)
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -101,6 +167,10 @@ def main() -> pl.DataFrame:
 
     output = filter_excluded_branches(output)
     output = add_steam_market_share_targets(output, SECTOR_NAME)
+
+    if _structure.on_hierarchy(SECTOR_NAME):
+        print('structure-source = hierarchy: renaming targets onto the new nodes...')
+        output = _to_hierarchy(output)
 
     regions = write_per_region_csvs(output, OUTPUT_DIR, 'light-industrial', skip_if_all_zero=True)
 

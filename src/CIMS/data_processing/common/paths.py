@@ -68,6 +68,7 @@ MODEL_SECTOR = MODEL / 'sector'                             # <sector>/<sector>_
 MODEL_COST = MODEL / 'cost'                                 # declining-capital-cost/, declining-intangible-cost/, fixed-intangible-cost/
 MODEL_EXOGENOUS = MODEL / 'exogenous'                       # exogenous-price/, exogenous-demand/, market-share-limit/
 POLICIES = MODEL / 'policy'                                 # policy files (hand-made until the policy stage)
+POLICIES_BUILT = MODEL / 'policy-built'                     # the policies the run loads: POLICIES, translated for hierarchy sectors (model/policies.py)
 CALIBRATION_TARGETS = MODEL / 'calibration' / 'target'      # calibration targets, written by the pipeline
 CALIBRATION_OUTPUTS = MODEL / 'calibration' / 'fitted'      # written by calibration: fitted FICs and lifetimes
 TECHDB_EXTRACTED = EXTRACTED / 'technology-database'        # its extractions and manifest
