@@ -101,7 +101,9 @@ def _update_year_dict(existing_year_dict, update_data):
         if not update_ok:
             continue
 
-        if param == PARAM.service_request:
+        if param == "calibration_quantity_requested":
+            year_dict[param].update({target: value_dict})
+        elif param == PARAM.service_request:
             year_dict[param].update({target: value_dict})
         elif param == PARAM.multiplier_price:
             year_dict[param].update({target: value_dict})
@@ -206,9 +208,11 @@ def _standardize_param_value(val):
 
 def _add_node_constant(graph, node_df, node, parameter, required=False):
     parameter_list = list(node_df[node_df[COL.parameter] == parameter][COL.value])
+    unit_val = None
 
     if len(set(parameter_list)) == 1:
         parameter_val = infer_type(_standardize_param_value(parameter_list[0]))
+        unit_val = node_df.loc[node_df[COL.parameter] == parameter, COL.unit].iloc[0] or None
     elif len(set(parameter_list)) > 1:
         raise ValueError(f"{parameter} has too many values at {node}.")
     elif parameter in graph.nodes[node]:
@@ -220,6 +224,8 @@ def _add_node_constant(graph, node_df, node, parameter, required=False):
 
     # Add constant to graph
     graph.nodes[node][parameter] = parameter_val
+    if unit_val:
+        graph.nodes[node][PARAM.unit] = unit_val
 
     return graph
 

@@ -1,0 +1,196 @@
+"""
+Extract Waste model input data and save to CIMS-formatted CSV.
+
+Sources
+-------
+Fixed structural parameters
+    raw_data/fixed_data/waste/*.csv
+    Flattened from wide (2000–2050 year columns) to long format via
+    utils/flatten_fixed_data.
+    Encodes the full hierarchy:
+      Waste (Sector)
+        └── Waste.Sites (Service, Fixed Ratio competition)
+              ├── Waste.Sites.Large Sites  (Service, Tech Compete)
+              ├── Waste.Sites.Medium Sites (Service, Tech Compete)
+              └── Waste.Sites.Small Sites  (Service, Tech Compete)
+                    └── Technologies: No Control, Flaring,
+                                      Electricity Generation
+    The constant Waste → Waste.Sites passthrough (value=1) and the fixed
+    fractional splits from Sites to Large/Medium/Small Sites are all
+    structural parameters already present in the fixed data CSVs.
+
+Activity demand  (service_provide levels)
+    pipeline/source/activity/emissions_drivers.py  (called directly via main())
+    Variables used:
+      'Waste'   → total tCO2e (region-level service_request)
+
+    Unlike Agriculture, Waste has no fractional sub-service splits sourced
+    from emissions_drivers. The Large/Medium/Small Sites fractions are
+    fixed constants already present in the fixed data CSVs.
+
+Energy price multipliers
+    pipeline/source/energy_prices/energy_price_multipliers.py  (called directly via main())
+    Waste is classified as Industrial in sector_map.csv and receives
+    multipliers accordingly.
+
+Output columns
+--------------
+Branch, Type, Region, Sector, Service, Technology, Parameter,
+Context, Sub_Context, Target, Source, Unit, Year, Value
+"""
+
+
+import polars as pl
+
+# ── path setup ────────────────────────────────────────────────────────────────
+from CIMS.data_processing.utils.flatten_fixed_data import read_fixed_data_folder
+
+import CIMS.data_processing.source.activity.emissions_drivers as _emissions_mod
+
+import CIMS.data_processing.source.energy_prices.energy_price_multipliers as _energy_price_mod
+
+from CIMS.data_processing.common import paths
+from CIMS.data_processing.utils.output_builder import write_per_region_csvs
+
+# ── configuration ─────────────────────────────────────────────────────────────
+FIXED_INPUT_DIR = paths.FIXED_DATA / 'waste'
+OUTPUT_DIR      = paths.MODEL / 'waste'
+
+OUTPUT_COLS = [
+    'Branch', 'Type', 'Region', 'Sector', 'Service', 'Technology',
+    'Parameter', 'Context', 'Sub_Context', 'Target', 'Source', 'Unit',
+    'Year', 'Value',
+]
+
+
+# ── helpers ───────────────────────────────────────────────────────────────────
+
+def _build_emission_rows(emissions: pl.DataFrame) -> pl.DataFrame:
+    """
+    Build the region-level service_request row from emissions_drivers.
+
+    Waste has a single top-level tCO2e demand. The sector→Sites passthrough
+    (value=1) and the Sites→{Large,Medium,Small} fixed fractional splits are
+    structural parameters already in the fixed data, so they are not
+    produced here.
+
+    Returns a DataFrame with one row per (Region, Year) representing the
+    region-level service_request pointing to the Waste sector node.
+    """
+    return (
+        emissions
+        .filter(pl.col('Variable') == 'Waste')
+        .select([
+            ('CIMS.CAN.' + pl.col('Region')).alias('Branch'),
+            pl.lit('Region').alias('Type'),
+            pl.col('Region'),
+            pl.lit('Waste').alias('Sector'),
+            pl.lit('').alias('Service'),
+            pl.lit('').alias('Technology'),
+            pl.lit('service_request').alias('Parameter'),
+            pl.lit('').alias('Context'),
+            pl.lit('').alias('Sub_Context'),
+            ('CIMS.CAN.' + pl.col('Region') + pl.lit('.Waste')).alias('Target'),
+            pl.col('Source'),
+            pl.lit('tCO2e').alias('Unit'),
+            pl.col('Year').cast(pl.String).alias('Year'),
+            pl.col('Value').cast(pl.String).alias('Value'),
+        ])
+    )
+
+
+def _build_price_mult_rows(multipliers: pl.DataFrame) -> pl.DataFrame:
+    """
+    Build price_mult rows from the energy price multipliers output.
+
+    All Waste energies flow through directly; the energy name is used
+    as the Target so no manual fuel mapping is required.
+    """
+    return (
+        multipliers
+        .filter(pl.col('Sector') == 'Waste')
+        .select([
+            ('CIMS.CAN.' + pl.col('Region') + '.Waste').alias('Branch'),
+            pl.lit('Sector').alias('Type'),
+            pl.col('Region').alias('Region'),
+            pl.lit('Waste').alias('Sector'),
+            pl.lit('').alias('Service'),
+            pl.lit('').alias('Technology'),
+            pl.lit('multiplier_price').alias('Parameter'),
+            pl.lit('').alias('Context'),
+            pl.lit('').alias('Sub_Context'),
+            pl.when(pl.col('Energy').is_in([
+                'Electricity', 'Biodiesel',
+                'Ethanol', 'Hydrogen',
+            ]))
+            .then(pl.lit('CIMS.CAN.') + pl.col('Region') + pl.lit('.') + pl.col('Energy'))
+            .otherwise(pl.lit('CIMS.Generic Fuels.') + pl.col('Energy'))
+            .alias('Target'),
+            pl.col('Source').alias('Source'),
+            pl.lit('').alias('Unit'),
+            pl.col('Year').cast(pl.String).alias('Year'),
+            pl.col('Multiplier').cast(pl.String).alias('Value'),
+        ])
+    )
+
+
+# ── main ──────────────────────────────────────────────────────────────────────
+
+def main() -> pl.DataFrame:
+    """Assemble waste model inputs and write one CSV per region."""
+    print('=' * 60)
+    print('WASTE MODEL INPUTS')
+    print('=' * 60)
+
+    print('\nFlattening fixed structural data...')
+    # The fixed data encodes the full Waste → Sites → {Large, Medium, Small}
+    # hierarchy, including the constant sector→Sites passthrough (value=1)
+    # and the fixed fractional splits from Sites to each sub-service.
+    fixed = read_fixed_data_folder(FIXED_INPUT_DIR)
+    print(f'  Rows: {len(fixed):,}')
+
+    print('Building emission rows...')
+    emissions = (
+        _emissions_mod.main()
+        .filter(pl.col('Variable').str.starts_with('Waste'))
+    )
+    total_emissions = _build_emission_rows(emissions)
+    print(f'  Rows: {len(total_emissions):,}')
+
+    print('Building energy price multiplier rows...')
+    multipliers = pl.from_pandas(_energy_price_mod.main())
+    price_rows = _build_price_mult_rows(multipliers)
+    print(f'  Rows: {len(price_rows):,}')
+
+    print('Combining...')
+    fixed_str = fixed.cast(pl.String)
+    _waste_branch = pl.col('Branch').str.ends_with('.Waste')
+    _sites_branch = pl.col('Branch').str.ends_with('.Waste.Sites')
+    _header_params = pl.col('Parameter').is_in(['service_provide', 'competition'])
+
+    fixed_waste_header = fixed_str.filter(_waste_branch & _header_params)
+    fixed_waste_tail   = fixed_str.filter(_waste_branch & ~_header_params)
+    fixed_sites_header = fixed_str.filter(_sites_branch & _header_params)
+    fixed_sites_tail   = fixed_str.filter(_sites_branch & ~_header_params)
+    fixed_rest         = fixed_str.filter(~_waste_branch & ~_sites_branch)
+
+    output = (
+        pl.concat(
+            [total_emissions, fixed_waste_header, price_rows,
+             fixed_waste_tail, fixed_sites_header, fixed_sites_tail, fixed_rest],
+            how='diagonal_relaxed',
+        )
+        .select(OUTPUT_COLS)
+    )
+
+    regions = write_per_region_csvs(output, OUTPUT_DIR, 'waste', collapse_years=True, finalise_currency=True)
+
+    print(f'\n✅ Waste model inputs complete')
+    print(f'   Total rows:  {len(output):,}')
+    print(f'   Files:       {len(regions)} (one per region)')
+
+    return output
+
+
+if __name__ == '__main__':
+    main()

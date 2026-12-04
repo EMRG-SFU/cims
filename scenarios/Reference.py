@@ -1,11 +1,15 @@
 import marimo
 
-__generated_with = "0.24.0"
+__generated_with = "0.25.0"
 app = marimo.App(width="medium")
 
 with app.setup:
     import marimo as mo
     import CIMS
+    from CIMS.data_processing.common import paths
+
+    # The data root follows the imported code, not the current folder (common/paths.py).
+    paths.announce()
 
 
 @app.cell(hide_code=True)
@@ -24,20 +28,20 @@ def _():
     return
 
 
-@app.function(hide_code=True)
+@app.function
 def reset_model_files():
     ### Base model and standard files below are required for the model to run
-    model_path = 'data/new_model_inputs'
+    model_path = str(paths.MODEL)
     # Model files should be located at: data/model_inputs/
 
     ### Base model to start initialisation
     base_model = 'CIMS_base'
 
     ### Default values and parameter list files
-    default_path = 'data/model_inputs/defaults/defaults_Parameters.csv'
-    list_path = 'data/model_inputs/defaults/defaults_Lists.csv'
-    deflator_path = 'data/processed_data/deflator_exchange/currency_deflator.csv'
-    exchange_path = 'data/processed_data/deflator_exchange/currency_exchange.csv'
+    default_path = str(paths.DEFAULTS / 'defaults_Parameters.csv')
+    list_path = str(paths.DEFAULTS / 'defaults_Lists.csv')
+    deflator_path = str(paths.PROCESSED / 'deflator_exchange' / 'currency_deflator.csv')
+    exchange_path = str(paths.PROCESSED / 'deflator_exchange' / 'currency_exchange.csv')
 
     update_files = {}
 
@@ -47,6 +51,7 @@ def reset_model_files():
         'transmission',
         'coal_mining',
         'natural_gas',
+        'natural_gas_market', # must come after natural_gas: it overrides the regional production path
         'petroleum_crude',
         'petroleum_refining',
         'electricity',
@@ -72,9 +77,9 @@ def reset_model_files():
 
     ### Required model files (included in data/model_inputs/model/)
     model_req = [
-        'DCC', # declining capital cost
-        'DIC', # declining intangible cost (neighbour effect)
-        'FIC', # fixed intangible cost; primarily used for calibration
+        'dcc', # declining capital cost
+        # 'dic', # declining intangible cost (neighbour effect)
+        'fic', # fixed intangible cost; primarily used for calibration
         'market_share_limits', # use of limits should be minimised
         ]
 
@@ -140,29 +145,55 @@ def _():
         'RoW', # Required
         'CAN', # Required
         'BC',
-        # 'AB',
-        # 'SK',
-        # 'MB',
-        # 'ON',
-        # 'QC',
-        # 'AT',
+        'AB',
+        'SK',
+        'MB',
+        'ON',
+        'QC',
+        'NB',
+        'NL',
+        'NS',
+        'PE',
+        'NT',
+        'NU',
+        'YT',
     ]
 
     # Only uncommented years below will be run in the simulation
     year_list = [
         ### Historical ###
         2000,
+        2001,
+        2002,
+        2003,
+        2004,
         2005,
+        2006,
+        2007,
+        2008,
+        2009,
         2010,
+        2011,
+        2012,
+        2013,
+        2014,
         2015,
+        2016,
+        2017,
+        2018,
+        2019,
         2020,
+        2021,
+        2022,
+        2023,
+        2024,
         ### Forecast ###
-        2025,
-        2030,
-        2035,
-        2040,
-        2045,
-        2050,
+        # 2025,
+        # 2030,
+        # 2035,
+        # 2040,
+        # 2045,
+        # 2050,
     ]
 
     # Only uncommented sectors below will be run in the simulation
@@ -170,8 +201,11 @@ def _():
     # Must use Exogenous prices (and optional exogenous demand) file below when calibrating
     sector_list = [
         'Coal Mining',
-        # 'Natural Gas', # Must run all regions due to Natural Gas Market
-        # 'Petroleum Crude', # Must also run 'Natural Gas' sector since shared fuel blending
+        'Natural Gas',
+        # 'Natural Gas Market', # Routes each region's production through the national market; needs 'Natural Gas' and all regions.
+                                # Off: regions supply themselves and any subset of regions can run. Prices come from Generic Fuels either way.
+                                # Design note: docs/design/natural-gas-market.md.
+        'Petroleum Crude', # Must also run 'Natural Gas' sector since shared fuel blending
         'Petroleum Refining',
         'Electricity',
         'Biodiesel',
@@ -218,30 +252,35 @@ def _():
 
 
 @app.cell
-def _(model_path, update_files):
+def _(calibration_data, calibration_path, model_path, update_files):
     ### Optional model folder files (included in data/model_inputs/model/)
     model_optional = [
         'exogenous_prices',  # needed for correct calibration of historical years
-        # 'exogenous_demand',  # use this file when calibrating endogenous supply sectors
+        'exogenous_demand',  # use this file when calibrating endogenous supply sectors
         ]
 
 
-    ### Reference scenario update files (these files should always be included as the base model specification, but they can be excluded if appropriate for your scenario)
-    ref_path = 'data/model_inputs/policies/reference'
+    ### Policy files: one folder per policy under data/model_inputs/policies/
+    # (<policy>/<policy>_<region>.csv). Entries are applied in list order, so the
+    # reference policies come first, then turn-off files, then scenario files.
+    policy_path = str(paths.POLICIES)
+
+    ### Reference scenario policies (always included as the base model
+    # specification, but they can be excluded if appropriate for your scenario)
     ref_policies = [
     ### Economy
-        'ref_carbon_tax',
-        'ref_obps_fed',
+        'carbon-tax_ref',        # federal fuel charge, BC tax (both 0 from 2025), QC cap-and-trade
+        'obps_federal',          # federal OBPS, May 2026 headline trajectory
     ### Coal Mining
     ### Natural Gas Production
     ### Petroleum Crude
     ### Mining
     ### Electricity
-        'ref_coal_phase_out',
-        'ref_nuclear_ban',
-        'ref_nuclear_decommission',
-        'ref_clean_electricity',
-        'ref_cer',
+        'coal-phase-out',
+        'nuclear-ban',
+        'nuclear-decommission',
+        'clean-electricity',
+        'cer',
     ### Biodiesel
     ### Ethanol
     ### Hydrogen
@@ -253,88 +292,95 @@ def _(model_path, update_files):
     ### Pulp and Paper
     ### Light Industrial
     ### Residential
-        'ref_incandescent_phase_out',
+        'incandescent-phase-out',
     ### Commercial
     ### Transportation Personal
-        'ref_ldv_zev_federal', #include before Prov version
-        'ref_ldv_zev_prov',
-        'ref_renewable_fuel_content_fed', #include before Prov version
-        'ref_renewable_fuel_content_prov',
+        'ldv-zev_federal',                     # include before provincial version
+        'ldv-zev_provincial',
+        'renewable-fuel-content_federal',      # include before provincial version
+        'renewable-fuel-content_provincial',
+        # 'cfr',                               # Clean Fuel Regulations
     ### Transportation Freight
     ### Waste
-        'ref_waste_methane_large_sites',
+        'waste-methane-large-sites',
     ### Agriculture
         ]
 
 
     # These files turn off existing Reference policies starting in the first model year
     # Off files must be updated annually to reflect the last common year between a set of scenarios
-    turn_off_path = 'data/model_inputs/policies/turn off'
     turn_off_policies = [
         ### Economy
-        # 'Off_OBPS_Fed',
-        ### Coal Mining
-        ### Natural Gas Production
-        ### Petroleum Crude
-        ### Mining
-        ### Electricity
-        ### Biodiesel
-        ### Ethanol
-        ### Hydrogen
-        ### Petroleum Refining
-        ### Industrial Minerals
-        ### Iron and Steel
-        ### Metal Smelting
-        ### Chemical Products
-        ### Pulp and Paper
-        ### Light Industrial
-        ### Residential
-        ### Commercial
-        ### Transportation Personal
-        ### Transportation Freight
-        ### Waste
-        ### Agriculture
+        # 'carbon-tax_off',
+        # 'obps_federal_off',
         ]
 
 
-    ### Optional scenario update files
-    scenario_path = 'data/model_inputs/policies/net zero'    # Change this path as necessary based on current scenario
+    ### Optional scenario policies
     scenario_policies = [
         ### Economy
-        # 'NZ_carbon tax',
-        ### Coal Mining
-        ### Natural Gas Production
-        # 'NZ_natural gas',
-        ### Petroleum Crude
-        # 'NZ_petroleum crude',
-        ### Mining
-        ### Electricity
-        # 'NZ_electricity',
-        ### Biodiesel
-        ### Ethanol
-        ### Hydrogen
-        ### Petroleum Refining
-        ### Industrial Minerals
-        ### Iron and Steel
-        ### Metal Smelting
-        ### Chemical Products
-        ### Pulp and Paper
-        ### Light Industrial
-        ### Residential
-        ### Commercial
-        ### Transportation Personal
-        ### Transportation Freight
-        ### Waste
-        ### Agriculture
+        # 'carbon-tax_net-zero',   # 2026 on, 2025 CAD rising 10%/yr
         ]
+
+    ### Calibration Counterfactual Files
+    # calibration_path = str(paths.CALIBRATION_TARGETS)
+    # calibration_data = [
+    #     'agriculture',
+    #     'biodiesel',
+    #     'chemical_products',
+    #     'coal_mining',
+    #     'commercial',
+    #     'construction',
+    #     'electricity',
+    #     'ethanol',
+    #     'forestry',
+    #     'fuels',
+    #     'hydrogen',
+    #     'industrial_minerals',
+    #     'iron_and_steel',
+    #     'light_industrial',
+    #     'metal_smelting',
+    #     'mining',
+    #     'natural_gas',
+    #     'petroleum_crude',
+    #     'petroleum_refining',
+    #     'pulp_and_paper',
+    #     'residential',
+    #     'transportation_freight',
+    #     'transportation_passenger',
+    #     'waste'
+    # ]
+
+    ### Calibration Outputs (fitted FICs / lifetimes from a prior calibration pass)
+    # One subfolder per sector, each with its own fitted_fics/ and fitted_lifetimes/
+    # (data/model_inputs/calibration_outputs/<sector>/fitted_fics, ...), so several
+    # sectors' calibration outputs can be loaded together without overwriting each other.
+    calibration_outputs_path = str(paths.CALIBRATION_OUTPUTS)
+    calibration_output_sectors = [
+        'transportation_passenger',
+        'transportation_freight',
+        'residential',
+        'commercial',
+        'fuels',
+        'pulp_and_paper',
+        'light_industrial',
+        'chemical_products',
+        'metal_smelting',
+        'iron_and_steel',
+    ]
+    calibration_outputs = [
+        f'{_sector}/{_kind}'
+        for _sector in calibration_output_sectors
+        for _kind in ('fitted_fics', 'fitted_lifetimes')
+    ]
 
     # Each entry below is (folder, [file/subfolder names]); merging just means
     # appending the list onto update_files[folder], creating it if needed.
     for _path, _files in [
         (model_path, model_optional),
-        (ref_path, ref_policies),
-        (turn_off_path, turn_off_policies),
-        (scenario_path, scenario_policies),
+        (policy_path, ref_policies + turn_off_policies + scenario_policies),
+        (calibration_path, calibration_data),
+        (calibration_outputs_path, calibration_outputs),
     ]:
         if _files:
             update_files.setdefault(_path, []).extend(_files)
@@ -353,7 +399,7 @@ def _():
 def _():
     ### Scenario Name
     ### This will be the save location for results (i.e., results_dir/scenario_name/results_general.csv)
-    scenario_name = 'Reference'  # Set this to current scenario (e.g., "Reference", "Net Zero")
+    scenario_name = 'reference'  # Set this to current scenario (e.g., "Reference", "Net Zero")
     return (scenario_name,)
 
 
@@ -440,7 +486,7 @@ def _(model, scenario_name):
     #################### Run scenario and output results ###########################
     model.run(equilibrium_threshold=0.05, max_iterations=10, show_warnings=False, print_eq=True)
 
-    results_path = f'results/{scenario_name}'
+    results_path = str(paths.RESULTS / scenario_name)
     return (results_path,)
 
 
@@ -450,7 +496,7 @@ def _(model, results_path):
     results_df = CIMS.log_model(
        model=model,
        output_file = f"{results_path}/results_general.csv",
-       parameter_file="results/results_general.txt",
+       parameter_file=str(paths.CONFIG / "results_general.txt"),
        ensure_dir=True
     )
     return
@@ -462,7 +508,7 @@ def _(model, results_path):
     tech_results_df = CIMS.log_model(
        model=model,
        output_file=f'{results_path}/results_tech.csv',
-       parameter_file = "results/results_tech.txt",
+       parameter_file=str(paths.CONFIG / "results_tech.txt"),
        ensure_dir=True
     )
     return

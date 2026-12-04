@@ -143,3 +143,10 @@ models/*/*.xlsb
 
 # Marimo cache
 __marimo__/
+results/Reference/results_general.csv
+results/Reference/results_tech.csv
+results/Reference/model.pkl
+
+# Claude Code / Claude settings (any directory)
+.claude/
+uv.lock
