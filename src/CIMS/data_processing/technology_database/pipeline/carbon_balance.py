@@ -47,7 +47,12 @@ def _tables():
     F = convert.Factors().rows
     ef = {fid[len("cf-ef-co2-"):]: f.get("_f") for fid, f in F.items()
           if fid.startswith("cf-ef-co2-") and not fid.endswith("-volume")}
-    pc = {(r["product"], r["product-unit"]): fnum(r["co2-per-unit"]) for r in read(REFERENCE / "product-carbon.csv")}
+    # a row with an `archetype` applies to that archetype only (a co-product such as
+    # methane pyrolysis' solid carbon; full check F010, 2026-12-01)
+    pc = {}
+    for r in read(REFERENCE / "product-carbon.csv"):
+        key = ("@", r["archetype"]) if (r.get("archetype") or "").strip() else (r["product"], r["product-unit"])
+        pc[key] = fnum(r["co2-per-unit"])
     return ef, pc
 
 
@@ -56,6 +61,18 @@ def _index(psum):
     for r in psum:
         by[r["archetype"]][(r["parameter"], r.get("target", "") or "")] = r
     return by
+
+
+_CB = None
+
+
+def _captured_biogenic():
+    """Archetypes whose captured CO2 is a biogenic stream only (emission-fix.csv
+    captured-biogenic): none of their capture comes off the fossil carbon."""
+    global _CB
+    if _CB is None:
+        _CB = {r["archetype"] for r in read(REFERENCE / "emission-fix.csv") if r.get("action") == "captured-biogenic"}
+    return _CB
 
 
 def balance(a, h, ef, pc):
@@ -90,7 +107,7 @@ def balance(a, h, ef, pc):
         why.append("energy use names no carrier")
     elif not named and not tot:
         why.append("no energy or feed rows (the fuel is not recorded as a carrier)")
-    prod = pc.get((a.get("product", ""), a.get("product-unit", "")))
+    prod = pc.get(("@", a.get("archetype", "")), pc.get((a.get("product", ""), a.get("product-unit", ""))))
     if prod is None and cfeed > 0:
         why.append(f"product carbon not tabulated ({a.get('product')} per {a.get('product-unit')})")
     proc = h.get(("emissions-process", "co2"))
@@ -103,7 +120,9 @@ def balance(a, h, ef, pc):
     bio = h.get(("emissions-biomass", "co2"))
     v_bio = (fnum(bio.get("central")) or 0.0) if bio else 0.0
     fossil_cap = v_cap
-    if v_cap > 0 and v_bio > 0 and cin > 0:
+    if a.get("archetype") in _captured_biogenic():
+        fossil_cap = 0.0                    # a biogenic stream captured (fermentation CO2; F010)
+    elif v_cap > 0 and v_bio > 0 and cin > 0:
         lo, hi_ = 0.0, 0.999
         for _ in range(60):
             r = (lo + hi_) / 2
@@ -158,11 +177,17 @@ def _evaluate(a, h, ef, pc):
 def check(psum, records) -> dict:
     ef, pc = _tables()
     by = _index(psum)
+    # `accept` rulings (full check F010, 2026-12-01): an off-balance total Brad has
+    # ruled on, with the reason, shown as `accepted`
+    ok = {r["archetype"]: r for r in read(REFERENCE / "carbon-balance-fix.csv") if r["action"] == "accept"}
     rows, n = [], defaultdict(int)
     for a in records.archetypes:
         row = _evaluate(a, by.get(a["archetype"], {}), ef, pc)
         if row is None:
             continue
+        if a["archetype"] in ok and row["result"] in ("above balance", "below balance"):
+            row["note"] = f"{row['result']}, accepted: {ok[a['archetype']]['rationale']} ({ok[a['archetype']]['decided']})"
+            row["result"] = "accepted"
         n[row["result"]] += 1
         rows.append(row)
     write(OUTPUT / "carbon-balance-check.csv", COLS, rows)
@@ -200,11 +225,17 @@ def apply_fixes(psum, records) -> int:
             raise SystemExit(f"carbon-balance-fix.csv: unknown archetype {k}")
         h = by[k]
         targets = [rule["target"]] if rule["target"] else [t for t in ("co2", "co2e") if (p, t) in h]
+        if act == "accept":
+            continue                        # read by check()
         cin, bal, v_proc, v_cap, prod, parts, why = balance(arch[k], h, ef, pc)
         if act == "balance":
-            v = max(bal, 0.0) + max(v_proc, 0.0)
+            # arg process-from-fuel: the process CO2 comes from the same fuel and feed carbon
+            # (a gasifier's shift CO2), so it is inside the balance, not added to it (Brad 2026-11-27)
+            inside = rule.get("arg") == "process-from-fuel"
+            v = max(bal, 0.0) + (0.0 if inside else max(v_proc, 0.0))
             how = (f"carbon balance: fossil carbon in {cin:.4g} t CO2 ({'; '.join(parts) or 'none'}) less product "
-                   f"carbon {min(prod or 0.0, cin):.4g} and captured {v_cap:.4g}, plus process {v_proc:.4g}")
+                   f"carbon {min(prod or 0.0, cin):.4g} and captured {v_cap:.4g}"
+                   + (f" (its process CO2 {v_proc:.4g} is that carbon)" if inside else f", plus process {v_proc:.4g}"))
         elif act == "host-scaled":
             host = rule["arg"]
             hh = by.get(host, {})

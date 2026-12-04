@@ -15,7 +15,12 @@ from __future__ import annotations
 MAIN_TARGETS = {("efficiency", "electricity"), ("efficiency", "heat"),
                 ("cost-levelized", "calculated"), ("cost-levelized", "calculated-incl-energy"),
                 ("emissions-combustion", "co2e"), ("emissions-process", "co2e"),
-                ("emissions-total", "co2e")}
+                ("emissions-gross-fossil", "co2e"), ("emissions-net", "co2e"),
+                # biogenic and captured CO2 beside the CO2-eq columns, so net = gross
+                # fossil + gross biogenic - captured reads off the archetypes sheet
+                # (Brad 2026-11-27; 2026-12-01, full check F016)
+                ("emissions-gross-biogenic", "co2"), ("emissions-captured", "co2"),
+                ("emissions-captured-fossil", "co2"), ("emissions-captured-biogenic", "co2")}
 MAIN_ANY_TARGET = {"capture-rate", "share-to-capture"}
 REMOVED = {(p, t) for p in ("heat-output-temp", "heat-process-temp")
            for t in ("exhaust", "flue-gas", "heat", "steam")} | {
@@ -26,7 +31,8 @@ REMOVED = {(p, t) for p in ("heat-output-temp", "heat-process-temp")
     ("cost-levelized", "")}
 REMOVED_ANY_TARGET = {"pressure-output", "abatement-cost"}
 EMISSIONS = {"emissions-combustion", "emissions-process", "emissions-total", "emissions-captured",
-             "emissions-biomass"}
+             "emissions-biomass", "emissions-gross-fossil", "emissions-gross-biogenic", "emissions-net",
+             "emissions-captured-fossil", "emissions-captured-biogenic", "emissions-total-as-reported"}
 # secondary with or without a target; efficiency-chp left here is a non-CHP
 # archetype's (CHP archetypes carry it as their efficiency, pipeline/roll_in.py)
 SECONDARY_PARAMS = {"load-range-min", "degradation-rate", "efficiency-chp"}

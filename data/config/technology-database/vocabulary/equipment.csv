@@ -112,3 +112,6 @@ ventilation-unit,A ventilation system and its controls.
 well,A well injecting or producing fluids.
 wind-turbine,A wind turbine generating electricity at a site.
 pulp-mill,"A whole pulp mill treated as one plant: wood handling, pulping, bleaching, chemical recovery, and utilities."
+yield,"A product that another unit's operation makes; the archetype records the output and has no equipment, cost or energy of its own."
+platform,"A whole offshore oil production installation: a fixed or gravity-based platform or a floating production, storage and offloading vessel."
+compactor,A roll press that compacts fine product into sheets for crushing and screening into granules.

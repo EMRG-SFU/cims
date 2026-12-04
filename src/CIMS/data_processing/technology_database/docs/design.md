@@ -75,8 +75,10 @@ vendor designs and product names are never archetypes.
   unit of the host's product (the variant's `emissions-captured`, else the host's
   CO2 x `share-to-capture` x a 90% capture rate). The parts are kept as targets
   `host-plant` and `ccs-add-on`; `output/ccs-variant.csv` shows both tiers. Its
-  emissions are the host's before capture, with `emissions-captured` beside them
-  (net = total less captured). Values the variant's own sources give are kept as
+  gross emissions (`emissions-combustion`, `emissions-process`,
+  `emissions-gross-fossil`, `emissions-gross-biogenic`) are the host's, with
+  `emissions-captured` beside them, and `emissions-net` is gross less captured
+  (2026-10-13; reporting names 2026-12-01). Values the variant's own sources give are kept as
   target `as-sourced` (fill rules `var-host-*`, `ccs-host-*`, design s6a).
 - In CIMS it differs from its host by a service request to the capture node, so
   the CIMS export writes the `host-plant` part as `fcc` and `fom` plus that
@@ -106,7 +108,9 @@ vendor designs and product names are never archetypes.
 
 **Standalone values.** Every archetype carries absolute values. None is stored as
 a delta against a baseline. A negative cost is a saving against a baseline and is
-not pooled. An efficiency measure's cost (the cost of adding it to a plant) pools
+not pooled. The exception is `abatement-cost`: a cost per t CO2-eq abated is a
+cost against the baseline by definition, so a negative one (the option saves money)
+pools like any other (full check F030, 2026-12-01). An efficiency measure's cost (the cost of adding it to a plant) pools
 only as a **whole-plant cost**: the host plant's cost from the same source plus the
 measure's. `records/reference/ukerc-host-baseline.csv` names which archetype is
 which UKERC host step. A measure whose source gives no host cost is set aside
@@ -270,7 +274,9 @@ are not service keys.
 - Where a temperature exists, it decides its tier: `heat-process-tier` and
   `heat-waste-tier` take every band the central, low and high values span;
   `heat-output-tier` must cover them and may reach further, because sources often
-  print only a supplier's maximum. The build lists any archetype whose recorded tier
+  print only a supplier's maximum. For `heat-output-temp` a boundary temperature
+  counts in the tier below it (heat delivered at 150 degC serves processes below
+  150 degC; 2026-11-30). The build lists any archetype whose recorded tier
   disagrees, for correction in `archetype.csv`. On the workbook's heat sheet a tier
   that equals its temperature's bands takes that temperature's shading; a tier no
   temperature decides is shaded as a guess.
@@ -571,11 +577,44 @@ the 2025 rate.
 - Convert once, from the published currency. The factor is not reversible.
 - The reference tables come from the CIMS repository and are refreshed there.
 
-**Emissions** are four parameters, kept separate:
-- `emissions-combustion`;
-- `emissions-process`;
-- `emissions-total`, only where a source reports fuel and process together;
-- `emissions-captured`.
+**Emissions** say whether they are gross or net (Brad 2026-12-01, full check F016
+and F018). Extractions and the build use four working parameters:
+- `emissions-combustion` (fossil, gross);
+- `emissions-process` (fossil, gross);
+- `emissions-total`, only where a source reports fuel and process together; in the
+  build, the fossil total net of capture;
+- `emissions-captured`;
+
+plus `emissions-biomass` for biogenic CO2. The outputs report
+(`pipeline/emission_reporting.py`):
+- `emissions-combustion` and `emissions-process`, fossil and gross;
+- `emissions-gross-fossil` = combustion + process;
+- `emissions-gross-biogenic`, the biogenic CO2 before capture;
+- `emissions-captured`, split into `emissions-captured-fossil` (emissions avoided)
+  and `emissions-captured-biogenic` (a negative emission), in proportion to the
+  stream sent to capture (a stream that is all biogenic, such as fermentation CO2,
+  is ruled `captured-biogenic` in `records/reference/emission-fix.csv`);
+- `emissions-net` = gross fossil + gross biogenic - captured. It can be negative
+  (a capture unit's product is the CO2 it captures). In the CO2-equivalent,
+  biogenic CO2 counts at 1;
+- `emissions-total-as-reported`, a total a source printed, kept for comparison.
+
+**Electricity scope and machine-drive requests** (Brad 2026-11-27; 2026-12-01).
+A process archetype's electricity covers the unit and its dedicated equipment. It
+leaves out steps with their own archetype, oxygen (requested from the air
+separation unit), and site services. The machine-drive requests (pumps,
+fans-and-blowers, compressed air, materials handling, materials processing) are a
+**split** of that electricity, not added on top: the archetype keeps the rest, and
+its total energy use does not change (`pipeline/machine_drive.py`,
+`records/reference/machine-drive-request.csv` and `machine-drive-share.csv`). A
+request is in its node's unit (useful system output for the three system nodes,
+shaft work for handling and processing) and takes the worse of estimated and the
+grade of the electricity it comes from. A unit whose electricity is mostly
+electrolysis, electric heating, or a heat-pump compressor has a judged
+`motor-share`: only that share is split, and its requests are graded guess (full
+check F003). Chain validation adds the requests' electricity back before comparing
+(F007). Fuel-driven drives on the three system nodes are restated as systems
+(shaft work x the typical system efficiency over the motor's; F002).
 
 Species stay explicit in `target` (`co2`, `co2e`, `pfc`) and are not converted to
 CO2e. The exception is `emissions-reduction-potential`: it is one percentage,
@@ -592,7 +631,7 @@ For each archetype and parameter:
 
 | Field | Rule |
 | - | - |
-| central | The median of the examples' values when three or more examples carry one. Otherwise the value from the example whose source ranks highest in `records/reference/source-priority.csv`. A value reached through a compilation carries the compilation's rank. |
+| central | The median of the examples' values when three or more examples carry one. Otherwise the value from the example whose source ranks highest in `records/reference/source-priority.csv`. A value reached through a compilation carries the compilation's rank. A current figure always ranks above a projection (an example whose figures are for a future year or case, or a target: `records/reference/projected-example.csv`; Brad 2026-12-01). |
 | low, high | The smallest and largest value any example gives, including ranges the sources report themselves. Written only where the values spread. |
 | n | The number of examples behind the numbers. Always shown. |
 
