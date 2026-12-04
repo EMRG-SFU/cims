@@ -39,7 +39,7 @@ All energy is on a higher heating value (HHV) basis, all costs are in 2025 Canad
 
 | File | Use it for |
 | - | - |
-| `cims_hierarchy.csv` | The CIMS hierarchy snapshot the build used. |
+| `cims-hierarchy.csv` | The CIMS hierarchy snapshot the build used. |
 | `cims_hierarchy_technology.csv` | The same, with each node repeated once per archetype serving it (blank where none does). |
 | `hierarchy-stamp.csv` | The snapshot's hash and the nodes added or removed since the last build. |
 

@@ -3,3 +3,4 @@ furnace,heat-equipment,"furnaces take the heat-equipment factor (2.60), not the 
 melting-furnace,heat-equipment,as furnace,Brad 2026-11-20 (S179)
 electric-arc-furnace,heat-equipment,as furnace,Brad 2026-11-20 (S179)
 separator,default,"separators take the default factor (2.2), not the process-plant one",Brad 2026-11-20 (S179)
+motor,motor,"motors take their own factor (1.07), not the default (2.2) that other rotating equipment takes",Brad 2026-11-30

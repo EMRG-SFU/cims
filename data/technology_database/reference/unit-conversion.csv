@@ -37,3 +37,4 @@ m3,1000-m3,0.001,0,1000-m3 = a thousand cubic metres (e3m3 in regulator notation
 Nm3,1000-m3,0.001,0,1000-m3 = a thousand cubic metres (e3m3 in regulator notation; added 2026-10-23)
 long-ton-per-d,kt/yr,0.370857,0,"1 long ton = 1.016047 t, x 365 d (capacity recovery 2026-10-28; Gary 2007 sulphur plant)"
 t/yr anode copper,kt/yr,0.001,0,"t/yr of the stated product (anode copper), a spelling of t/yr (capacity recovery 2026-10-28; Coursol 2015)"
+Sm3/h,1000-m3/yr,8.76,0,"8,760 h a year / 1000; standard m3 taken as m3, as elsewhere in the database (S197, Brad 2026-11-25)"

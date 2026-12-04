@@ -83,16 +83,17 @@ PRODUCT_TONNE = {
     "tile": ("ceramic product",), "steel": ("crude steel", "steel"),
     "pulp": ("pulp",), "paper": ("paper",), "lime": ("lime", "quicklime"),
     "methanol": ("methanol",),
+    "hvc": ("high-value chemicals",),  # Ren 2009's t-HVC (2026-11-30)
     "product": None,                 # the archetype's product by definition
 }
-TONNE_Q = re.compile(r"^(?P<num>[^/]+)/(?P<k>k|M)?t-(?P<prod>[a-z]+)(?P<yr>-per-yr)?$")
+TONNE_Q = re.compile(r"^(?P<num>[^/]+)/(?P<k>k|M)?t-(?P<prod>[A-Za-z]+)(?P<yr>-per-yr)?$")
 
 
 def product_tonne(unit, a, p):
     m = TONNE_Q.match(unit)
-    if not m or m.group("prod") not in PRODUCT_TONNE:
+    if not m or m.group("prod").lower() not in PRODUCT_TONNE:
         return unit
-    names = PRODUCT_TONNE[m.group("prod")]
+    names = PRODUCT_TONNE[m.group("prod").lower()]
     prod = (a.get("product") or "").lower().removeprefix("t ")
     if names is not None and not any(prod == n or prod.startswith(n) for n in names):
         return unit

@@ -22,5 +22,7 @@ steam,,cf-steam-enthalpy,
 gasoline,cf-gasoline-density,cf-gasoline-hhv-mass,
 pyrolysis oil,cf-paraffinic-diesel-density,cf-paraffinic-diesel-hhv-mass,"the archetype upgrades the oil (hydroprocessing) to gasoline and diesel blendstocks, so its sources print the upgraded fuel; the paraffinic diesel factors stand in for those blendstocks (PB014, 2026-10-28)"
 crude oil,cf-crude-volume,,"as crude (OG019, 2026-10-28)"
-dimethyl ether,,cf-dme-hhv-mass,"capacity conversion 2026-10-28"
-methylal,,cf-methylal-hhv-mass,"capacity conversion 2026-10-28"
+dimethyl ether,,cf-dme-hhv-mass,capacity conversion 2026-10-28
+methylal,,cf-methylal-hhv-mass,capacity conversion 2026-10-28
+oxymethylene dimethyl ethers,,cf-ome3-5-hhv-mass,product unit t -> GJ 2026-11-26 (S198)
+higher alcohols,,cf-1-butanol-hhv-mass,product unit t -> GJ 2026-11-26 (S198): butanols at 36.07 GJ/t; iso-octanol is 40.6

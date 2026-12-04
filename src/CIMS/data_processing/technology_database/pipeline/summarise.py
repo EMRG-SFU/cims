@@ -6,7 +6,9 @@ archetype rather than keeping every source's number side by side. The rule:
   * central  the median of the examples' values when three or more examples
              carry one; otherwise the value from the example whose source ranks
              highest in records/reference/source-priority.csv (a value that came
-             through a compilation carries the compilation's rank);
+             through a compilation carries the compilation's rank), with every
+             current example ranked above every projection
+             (records/reference/projected-example.csv, Brad 2026-12-01);
   * low/high the smallest and largest value any example gives, including the
              ranges sources report themselves; written only where the values
              actually spread;
@@ -71,6 +73,20 @@ def _example_values(rows):
 
 
 _WEIGHTS = None
+
+
+_PROJECTED = None
+
+
+def projected():
+    """{example-id: kind} from records/reference/projected-example.csv: examples
+    whose figures are projections (a future year, a future case, a target). Brad
+    2026-12-01: a projection never ranks above a current figure."""
+    global _PROJECTED
+    if _PROJECTED is None:
+        from .common import REFERENCE, read
+        _PROJECTED = {r["example-id"]: r["kind"] for r in read(REFERENCE / "projected-example.csv")}
+    return _PROJECTED
 
 
 def _weights():
@@ -161,9 +177,17 @@ def summarise(rows, records, keys, examples_by_id):
             central = median(p["central"] for p in with_c)
             how = f"median of {len(with_c)}"
         elif with_c:
-            best = min(with_c, key=lambda p: (p["rank"], p["example"]))
+            proj = projected()
+            best = min(with_c, key=lambda p: (p["example"] in proj, p["rank"], p["example"]))
             central = best["central"]
-            how = f"top-ranked: {records.short(best['sources'][0]) if best['sources'] else ''}"
+            # "top-ranked of n" where other examples carry no central or share a source,
+            # so n does not read as a median (full check F028, Brad 2026-12-01)
+            how = (f"top-ranked of {len(per)}: " if len(per) > 1 else "top-ranked: ") + \
+                (records.short(best['sources'][0]) if best['sources'] else '')
+            if best["example"] in proj:
+                how += " (a projection: no current figure)"
+            elif any(p["example"] in proj and p["rank"] < best["rank"] for p in with_c):
+                how += " (a current figure, ranked above a projection)"
         else:
             central, how = None, "range only"
         vals = {round(x, 9) for p in per for x in p["all"]}
