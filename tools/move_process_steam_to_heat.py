@@ -10,7 +10,18 @@ This moves the process-heating part of each product's steam:
                                        all steam the product's MECS sector uses
     heat added (GJ process heat)     = steam moved / the node's steam-heated archetype's steam
                                        per GJ of heat (techdb: heat-exchanger_steam-heated at
-                                       process-heating, kiln_lumber-steam at drying)
+                                       process-heating, dryer_indirect-steam at drying)
+
+Wood products request no steam in the ratio files (CEUD leaves steam and waste fuels out),
+but the sector's steam fuel target burns BIOMASS_STEAM_SHARE of the wood waste in boilers
+(utils/mecs_steam_calibration.py: BC 50%, AB 0%, other provinces 100%). So for wood, that
+share of the wood waste's part of the drying heat becomes steam-delivered drying, served by
+lumber kilns (kiln_lumber-steam):
+
+    heat moved (GJ process heat) = drying request x solid biomass / wood products' heating fuels
+                                   x BIOMASS_STEAM_SHARE
+
+and the plain drying request shrinks by the same amount (Brad 2026-12-04, IA33).
 
 The heat goes to drying and process-heating in proportion to the product's own requests to
 those two nodes (all to process-heating if it requests neither). The new rows are marked
@@ -34,7 +45,12 @@ MECS = paths.EXTRACTED / 'gov-usa/eia/mecs/2018/doe_2021_mecs-2018-energy-footpr
 HEAD = '<sector>.light-industrial'
 STEAM = f'{HEAD}.service.steam'
 NODES = {f'{HEAD}.service.heat.process-heating': 'heat-exchanger_steam-heated',
-         f'{HEAD}.service.heat.drying': 'kiln_lumber-steam'}
+         f'{HEAD}.service.heat.drying': 'dryer_indirect-steam'}
+DRYING = f'{HEAD}.service.heat.drying'
+WOOD = 'wood-products'
+WOOD_KILN = 'kiln_lumber-steam'
+WOOD_FUELS = ('Solid Biomass', 'Natural Gas', 'LPG', 'Heavy Fuel Oil', 'Light Fuel Oil')
+ENERGY = paths.CONFIG / 'activity-share' / 'light-industrial-product-energy.csv'
 MECS_SECTOR = {
     'food-tobacco-and-beverage': 'food_beverage', 'leather-and-textiles': 'textiles',
     'rubber-and-plastics': 'plastics_rubber', 'furniture-printing-and-machinery': 'machinery',
@@ -42,6 +58,30 @@ MECS_SECTOR = {
     'electronics-and-other': 'computers_electronics_electrical', 'wood-products': 'forest_products',
 }
 TAG = 'process heat from steam: '
+
+
+def _wood_rows(region, branch, g, en, s_bio) -> list[dict]:
+    rows = g.drop(columns='value_f').to_dict('records')
+    e = en[en['region'] == region].set_index('fuel')['value']
+    fuels = e.reindex(list(WOOD_FUELS)).fillna(0.0)
+    f_bio = float(fuels['Solid Biomass'] / fuels.sum()) if fuels.sum() > 0 else 0.0
+    dry = g.loc[g['target'] == DRYING, 'value_f'].sum()
+    moved = dry * f_bio * s_bio
+    if moved <= 0:
+        return rows
+    for r in rows:
+        if r['target'] == DRYING and not r['request'].startswith(TAG):
+            r['value'] = f'{float(r["value"]) * (1 - f_bio * s_bio):.6g}'
+            r['note'] = (r['note'] or '') + (f'; less {f_bio * s_bio:.0%} steam-delivered (wood waste '
+                                             f'{f_bio:.0%} of heating fuels x {s_bio:.0%} burned in boilers)')
+    rows.append({'region': region, 'branch': branch, 'request': f'{TAG}drying', 'target': DRYING,
+                 'value': f'{moved:.6g}', 'unit': 'GJ process heat per million 2017 CAD GDP',
+                 'grade': 'judgement',
+                 'source': f'drying request x solid biomass share of heating fuels ({f_bio:.0%}, '
+                           f'light-industrial-product-energy.csv) x BIOMASS_STEAM_SHARE ({s_bio:.0%}, '
+                           f'utils/mecs_steam_calibration.py)',
+                 'note': f'lumber kilns ({WOOD_KILN}); tools/move_process_steam_to_heat.py (IA33)'})
+    return rows
 
 
 def main() -> int:
@@ -55,9 +95,15 @@ def main() -> int:
     ph = st[st['end_use'] == 'process_heating'].groupby('name')['value'].sum()
     share = (ph / st.groupby('name')['value'].sum()).fillna(0.0)
     steam_per_heat = {n: tx.sec_by_carrier(a)['steam'] / tx.unit_factor(a, n)[0] for n, a in NODES.items()}
+    from CIMS.data_processing.utils.mecs_steam_calibration import _bio_steam_share
+    en = pd.read_csv(ENERGY, encoding='utf-8-sig')
+    en = en[en['product'] == WOOD]
     out = []
     for (region, branch), g in d.groupby(['region', 'branch'], sort=False):
         prod = branch.rsplit('.', 1)[-1]
+        if prod == WOOD:
+            out += _wood_rows(region, branch, g, en, _bio_steam_share('.Light Industrial', region))
+            continue
         f = float(share.get(MECS_SECTOR[prod], 0.0))
         steam = g[g['target'] == STEAM]
         rows = g.drop(columns='value_f').to_dict('records')

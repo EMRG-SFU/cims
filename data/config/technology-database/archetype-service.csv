@@ -833,3 +833,4 @@ mobile-equipment_diesel-electric,<sector>.coal-mining.service.off-road-transport
 mobile-equipment_hydrogen-combustion,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
 mobile-equipment_hydrogen-fuel-cell,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
 mobile-equipment_spark-ignition,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
+dryer_indirect-steam,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,Brad 2026-12-04: generic steam-heated dryer (IA31)

@@ -59,9 +59,10 @@ estimated-share notebook):
   * off-road transport: CEUD-style split of mobile work between diesel (25.65%
     efficiency) and LPG (70% of LPG at 18.5%), from the province's diesel and
     LPG.
-  * drying and process heating also hold steam-heated stock (lumber kilns,
-    steam-heated heat exchangers): the steam-delivered share of the node's demand
-    (tools/move_process_steam_to_heat.py moved it from the products' steam requests).
+  * drying and process heating also hold steam-heated stock (indirect steam dryers,
+    lumber kilns for wood products, steam-heated heat exchangers): the steam-delivered
+    share of the node's demand (tools/move_process_steam_to_heat.py moved it from the
+    products' steam requests, and from wood products' wood waste burned in boilers).
   * steam: techdb_steam, as before.
 Assumed (no target; Brad sets them in the estimated-share notebook, option 2b):
   machine drive, lighting, refrigeration, HVAC cooling, forming-pressing.
@@ -369,6 +370,11 @@ def target_shares(node_rel: str, region: str, year: int) -> dict[str, float]:
         es = mecs_electric_share()
         elec = sum(wt * es.get(MECS_SECTOR[p], 0.0) for p, wt in w.items()) if w else 0.0
         mix = fuel_mix(region, years, exclude=MOBILE_FUELS | {'Electricity'})
+    # wood waste burned in boilers (BIOMASS_STEAM_SHARE) reaches the heat nodes as steam, not
+    # as a direct fuel (IA33)
+    from CIMS.data_processing.utils.mecs_steam_calibration import _bio_steam_share
+    if 'Solid Biomass' in mix:
+        mix['Solid Biomass'] *= 1.0 - _bio_steam_share('.Light Industrial', region)
     tot = sum(mix.values())
     shares: dict[str, float] = {}
     node_t = f'{HEAD_T}.service.{node_rel}'
@@ -390,27 +396,39 @@ def target_shares(node_rel: str, region: str, year: int) -> dict[str, float]:
     shares = {a: v / t for a, v in shares.items()} if t > 0 else {}
     # steam-delivered process heat (tools/move_process_steam_to_heat.py): its share of the
     # node's demand goes to the node's steam-heated archetype
-    sa = STEAM_HEATED.get(node_rel)
-    s_steam = steam_heat_share(region, node_t) if sa else 0.0
-    if sa and s_steam > 0 and tx.first_year(sa) <= year:
+    steam = {a: v for a, v in steam_heat_share(region, node_t).items() if tx.first_year(a) <= year} \
+        if node_rel in STEAM_HEATED else {}
+    s_steam = sum(steam.values())
+    if s_steam > 0:
         shares = {a: v * (1 - s_steam) for a, v in shares.items()}
-        shares[sa] = shares.get(sa, 0.0) + s_steam
+        for a, v in steam.items():
+            shares[a] = shares.get(a, 0.0) + v
     return shares
 
 
-STEAM_HEATED = {'heat.process-heating': 'heat-exchanger_steam-heated', 'heat.drying': 'kiln_lumber-steam'}
+# steam-heated archetype at each heat node; per-product exceptions in STEAM_HEATED_BY_PRODUCT
+STEAM_HEATED = {'heat.process-heating': 'heat-exchanger_steam-heated', 'heat.drying': 'dryer_indirect-steam'}
+STEAM_HEATED_BY_PRODUCT = {('heat.drying', 'wood-products'): 'kiln_lumber-steam'}   # IA33
 STEAM_TAG = 'process heat from steam: '
 
 
-def steam_heat_share(region: str, node_t: str) -> float:
-    """Steam-delivered share of a heat node's demand in a region (2018-22 product GDP weights)."""
+def steam_heat_share(region: str, node_t: str) -> dict[str, float]:
+    """Steam-delivered share of a heat node's demand in a region, by steam-heated archetype
+    (2018-22 product GDP weights)."""
+    node_rel = rel(node_t).removeprefix('service.')
     s = service_shares()
     s = s[(s['region'] == region) & (s['target'] == node_t)]
     gdp = product_gdp(region)
-    w = s['branch'].str.rsplit('.', n=1).str[-1].map(lambda p: gdp.get(p, 0.0))
-    tot = (s['value'] * w).sum()
-    steam = (s['value'] * w)[s['request'].str.startswith(STEAM_TAG)].sum()
-    return float(steam / tot) if tot > 0 else 0.0
+    prod = s['branch'].str.rsplit('.', n=1).str[-1]
+    q = s['value'] * prod.map(lambda p: gdp.get(p, 0.0))
+    tot = q.sum()
+    if tot <= 0:
+        return {}
+    out: dict[str, float] = {}
+    for p, v in q[s['request'].str.startswith(STEAM_TAG)].groupby(prod).sum().items():
+        a = STEAM_HEATED_BY_PRODUCT.get((node_rel, p), STEAM_HEATED[node_rel])
+        out[a] = out.get(a, 0.0) + float(v / tot)
+    return {a: v for a, v in out.items() if v > 0}
 
 
 CLASS_CARRIERS = {'gas': {'natural-gas'}, 'biomass': {'biomass', 'biomass-solid'},

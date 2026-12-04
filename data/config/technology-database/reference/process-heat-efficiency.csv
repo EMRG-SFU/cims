@@ -22,3 +22,4 @@ melting-furnace_isothermal,80,,immersion heating puts most input into the melt,g
 furnace_heat-treatment,40,,batch fuel-fired heat-treatment furnaces heat fixtures and atmosphere as well as the load,guess,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv); modeller ruling E2: light-industrial sub-nodes per GJ of process heat
 kiln_lumber-heat-pump,250,,"heat-pump kiln: about 2.5 GJ of drying heat per GJ of electricity (COP 2-3), judgement",judgement,Brad 2026-11-05 (node alignment review LI01)
 press_electric-heated,73,,press_hot-platen platen losses (0.60/0.80) with a 98% electric oil heater,guess,Brad 2026-12-03: second archetype for forming-pressing
+dryer_indirect-steam,75,,"indirect steam dryers lose heat in exhaust air and condensate; about 75% of the steam heat reaches the product (judgement, between dryer_direct-fired at 76.5% and the lumber kilns at 71%)",guess,Brad 2026-12-04: generic steam-heated dryer (IA31)
