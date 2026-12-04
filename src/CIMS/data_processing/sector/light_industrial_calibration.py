@@ -33,9 +33,12 @@ Steam to ``service.steam``), and these are added (light_industrial_hierarchy.py)
         sector's electricity x each product's MECS 2018 machine-drive share of
         electricity, weighted by the products' electricity targets (US proxy; with
         energy-source = resd there are no CER Motors rows)
-    calibration_quantity_requested on each product node: the product's CEUD energy
-        intensity by region (2018-22) x its GDP that year, split by its national
-        CEUD fuel shares (config/activity-share/light-industrial-product-energy.csv)
+    calibration_quantity_requested on each product node: the sector-head target by
+        fuel and year (StatCan RESD) split among the products by each product's share
+        of that fuel: its CEUD energy intensity by region (2018-22) x its GDP that year
+        x its national CEUD fuel shares (config/activity-share/
+        light-industrial-product-energy.csv); feedstock by the products' feedstock
+        requests. The products add up to the head target.
     calibration_market_share_total at the heat sub-nodes, HVAC heating, and
         off-road transport (US proxy; D8 in the Phase 3a decision log)
 """
@@ -93,11 +96,13 @@ def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
         print(f'  Warning: {left.height:,} target rows still name old nodes: '
               f'{sorted(set(left["Branch"]))[:5]}')
 
-    # product energy targets
+    # product energy targets: each product's share of the sector's energy by fuel (CEUD
+    # intensity x GDP, national CEUD fuel shares), times the sector target by fuel and year,
+    # so the products add up to the sector-head target
     energy = pd.read_csv(paths.CONFIG / 'activity-share' / 'light-industrial-product-energy.csv',
                          encoding='utf-8-sig')
     act = h.activity()
-    rows = []
+    raw = []
     for region in regions:
         tot = act[(act['Variable'] == 'Light Industrial') & (act['Region'] == region)].set_index('Year')['Value']
         for prod in h.MECS_SECTOR:
@@ -105,16 +110,40 @@ def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
                    if c['new-branch'] == f'{h.NAME}.product.{prod}'][0]
             share = act[(act['Variable'] == old) & (act['Region'] == region)].set_index('Year')['Value']
             e = energy[(energy['region'] == region) & (energy['product'] == prod)]
-            b = f'{h.head(region)}.product.{prod}'
+            feed = {f: q for p_, f, q, _ in h.feedstock_ratios(region) if p_ == prod}
             for year in range(2000, 2025):
                 if year not in tot.index or year not in share.index or pd.isna(share[year]):
                     continue
                 gdp = float(tot[year]) * float(share[year])
                 for fuel, v in zip(e['fuel'], e['value']):
-                    rows.append(_structure.row(b, region, h.SECTOR, 'calibration_quantity_requested',
-                                               v * gdp, service=prod, target=fuel_target(region, fuel),
-                                               unit='GJ', year=year,
-                                               source='CEUD 2018-22 product intensity x StatCan GDP; national CEUD fuel shares'))
+                    raw.append((region, year, prod, fuel_target(region, fuel), v * gdp, 'energy'))
+                for fuel, q in feed.items():
+                    raw.append((region, year, prod, fuel_target(region, fuel), q * gdp, 'feedstock'))
+    raw = pd.DataFrame(raw, columns=['Region', 'Year', 'prod', 'Target', 'raw', 'kind'])
+    head_t = renamed.filter((pl.col('Parameter') == 'calibration_quantity_requested')
+                            & (pl.col('Branch').str.count_matches(r'\.') == 3)).to_pandas()
+    head_t['Year'] = head_t['Year'].astype(int)
+    head_t['Value'] = pd.to_numeric(head_t['Value'], errors='coerce').fillna(0.0)
+    by_fuel = raw.groupby(['Region', 'Year', 'Target', 'prod'])['raw'].sum()
+    by_fuel = by_fuel[by_fuel > 0]
+    fuel_tot = by_fuel.groupby(level=[0, 1, 2]).transform('sum')
+    fuel_share = (by_fuel / fuel_tot).rename('share').reset_index()
+    prod_e = raw[raw['kind'] == 'energy'].groupby(['Region', 'Year', 'prod'])['raw'].sum()
+    prod_share = (prod_e / prod_e.groupby(level=[0, 1]).transform('sum')).rename('share').reset_index()
+    ht = head_t[head_t['Value'] > 0][['Region', 'Year', 'Target', 'Value']]
+    m1 = ht.merge(fuel_share, on=['Region', 'Year', 'Target'], how='inner')
+    m1['how'] = 'product share of this fuel (CEUD intensity x GDP; national CEUD fuel shares)'
+    rest = ht.merge(fuel_share[['Region', 'Year', 'Target']].drop_duplicates(),
+                    on=['Region', 'Year', 'Target'], how='left', indicator=True)
+    rest = rest[rest['_merge'] == 'left_only'].drop(columns='_merge')
+    m2 = rest.merge(prod_share, on=['Region', 'Year'], how='inner')
+    m2['how'] = "product share of the sector's energy (no product uses this fuel in CEUD)"
+    m = pd.concat([m1, m2], ignore_index=True)
+    rows = [_structure.row(f'{h.head(r.Region)}.product.{r.prod}', r.Region, h.SECTOR,
+                           'calibration_quantity_requested', r.Value * r.share, service=r.prod,
+                           target=r.Target, unit='GJ', year=r.Year,
+                           source=f'sector target (StatCan RESD) x {r.how}')
+            for r in m.itertuples() if r.share > 0]
     products = pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS})
 
     # machine drive: sector electricity x product-weighted MECS motor share
