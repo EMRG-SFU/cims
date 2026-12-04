@@ -3,8 +3,9 @@ Light Industrial built from the hierarchy (Phase 3a, sector 1)
 
 Used by ``light_industrial_model_inputs.py`` and ``light_industrial_calibration.py``
 when config/mapping/sector.csv sets Light Industrial to ``structure-source =
-hierarchy``. Branches follow IA9 (``CIMS.CAN.<R>.light-industrial....``); the Sector
-column keeps "Light Industrial" (D5 in the Phase 3a decision log).
+hierarchy``. Branches follow IA9 (``CIMS.CAN.<R>.light-industrial....``), and so does the
+Sector column (``light-industrial``): the model's validator requires the Sector to
+appear in the branch path, so D5 in the Phase 3a decision log is revised.
 
 Structure (config/model-structure/hierarchy-node.csv)
 -----------------------------------------------------
@@ -63,8 +64,10 @@ from CIMS.data_processing.model import structure as st
 from CIMS.data_processing.utils import techdb_export as tx
 from CIMS.data_processing.utils import techdb_steam
 
-SECTOR = 'Light Industrial'          # display name (Sector column, sector.csv)
+DISPLAY = 'Light Industrial'         # display name (sector.csv, the build's lookups)
 NAME = 'light-industrial'            # hierarchy name (IA9)
+SECTOR = NAME                        # Sector column: the validator needs the Sector in the
+                                     # branch path (branch_path_missing_sector), so D5 is revised
 HEAD_T = st.head_template(NAME)
 SHARE_FILE = paths.CONFIG / 'activity-share' / 'light-industrial-service-share.csv'
 BASE_SHARE_FILE = paths.CONFIG / 'model-parameter' / 'industrial-base-year-share.csv'
@@ -314,11 +317,18 @@ def product_request_rows(region: str) -> list[dict]:
     for r in s.itertuples():
         b = st.branch(r.branch, region)
         prod = r.branch.rsplit('.', 1)[-1]
+        if r.value == 0:
+            continue
         if r.target == 'residual-fuel':
+            by_node: dict[str, list] = {}
             for fuel, share in sorted(mix.items()):
-                out.append(st.row(b, region, SECTOR, 'service_request', r.value * share, service=prod,
-                                  target=fuel_node(fuel, region), unit='GJ',
-                                  source=f'{r.source}; fuel at the CER 2018-22 light-industrial mix ({fuel})'))
+                node = fuel_node(fuel, region)
+                by_node.setdefault(node, [0.0, []])
+                by_node[node][0] += r.value * share
+                by_node[node][1].append(fuel)
+            for node, (q, fuels) in sorted(by_node.items()):
+                out.append(st.row(b, region, SECTOR, 'service_request', q, service=prod, target=node, unit='GJ',
+                                  source=f'{r.source}; fuel at the CER 2018-22 light-industrial mix ({", ".join(fuels)})'))
             continue
         out.append(st.row(b, region, SECTOR, 'service_request', r.value, service=prod,
                           target=st.branch(r.target, region), unit=r.unit.split(' per ')[0],
@@ -331,18 +341,19 @@ def methane_blend_rows(fixed: pl.DataFrame, region: str) -> pl.DataFrame:
     old = f'CIMS.CAN.{region}.Light Industrial.Methane Blend'
     techs = fixed.filter((pl.col('Branch') == old) & (pl.col('Technology').fill_null('') != ''))
     return _rename(techs, {old: f'{head(region)}.service.fuel-blend.methane'}, cols=('Branch',)) \
-        .with_columns(pl.lit('fuel-blend.methane').alias('Service'))
+        .with_columns(pl.lit('fuel-blend.methane').alias('Service'), pl.lit(SECTOR).alias('Sector'))
 
 
 def steam_rows(region: str) -> list[dict]:
     """Steam technologies from techdb_steam, renamed onto the new steam node."""
-    rows = techdb_steam.build_steam_rows(SECTOR, region)
+    rows = techdb_steam.build_steam_rows(DISPLAY, region)
     m = {f'CIMS.CAN.{region}.Light Industrial.Steam': f'{head(region)}.service.steam',
          f'CIMS.CAN.{region}.Light Industrial.Methane Blend': f'{head(region)}.service.fuel-blend.methane'}
     for r in rows:
         r['Branch'] = m.get(r['Branch'], r['Branch'])
         r['Target'] = m.get(r['Target'], r['Target'])
         r['Service'] = 'steam'
+        r['Sector'] = SECTOR
     return rows
 
 

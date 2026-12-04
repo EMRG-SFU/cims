@@ -16,9 +16,10 @@ Branch names
 ------------
 Records name nodes as ``<sector>.<sector-name>....`` (the technology database's
 form). In the model files ``<sector>`` becomes the region root ``CIMS.CAN.<R>``
-(IA9: the region root and the fuel nodes keep their names). The Sector column keeps
-the display name ("Light Industrial") for now, so the mapping files and reporting
-work unchanged (D5 in the Phase 3a decision log).
+(IA9: the region root and the fuel nodes keep their names). The Sector column cannot keep
+the display name ("Light Industrial"): the model's
+validator requires the Sector to appear in the branch path (revising D5 in the Phase 3a
+decision log), so hierarchy-built rows carry the hierarchy name (``light-industrial``).
 """
 from __future__ import annotations
 
@@ -179,7 +180,11 @@ def drop_retired_rows(df, label: str = ''):
         for r in crosswalk():
             if r.get('keeps-technologies') == 'yes' and r['old-branch'].split('.')[0] in on:
                 keep_map[f'CIMS.CAN.{region}.{r["old-branch"]}'] = f'CIMS.CAN.{region}.{r["new-branch"]}'
-    df = df.with_columns(pl.col('Branch').replace(keep_map))
+    renamed = pl.col('Branch').is_in(list(keep_map))
+    df = df.with_columns(
+        pl.when(renamed).then(pl.col('Branch').replace(keep_map).str.split('.').list.get(3))
+        .otherwise(pl.col('Sector')).alias('Sector') if 'Sector' in df.columns else pl.col('Branch'),
+        pl.col('Branch').replace(keep_map))
     mask = retired_row_mask(df)
     dropped = df.filter(mask)
     if dropped.height:

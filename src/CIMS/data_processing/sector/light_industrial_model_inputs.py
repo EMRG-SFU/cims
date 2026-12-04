@@ -281,8 +281,9 @@ def _main_hierarchy() -> pl.DataFrame:
         renamed = h._rename(old_rows.filter(pl.col('Region') == region), rename)
         # keep only the request and price rows from the old builders; the node rows come from the records
         renamed = renamed.filter(~pl.col('Parameter').is_in(['competition', 'service_provide']))
-        rows = _structure.node_rows(h.NAME, SECTOR_NAME, region)
-        rows.append(_structure.row(h.head(region), region, SECTOR_NAME, 'service_request', 1.0,
+        renamed = renamed.with_columns(pl.lit(h.SECTOR).alias('Sector'))
+        rows = _structure.node_rows(h.NAME, h.SECTOR, region)
+        rows.append(_structure.row(h.head(region), region, h.SECTOR, 'service_request', 1.0,
                                    type_='Sector', target=f'{h.head(region)}.product',
                                    unit=GDP_ACTIVITY_UNIT, source='the product mix carries all activity'))
         rows += h.product_request_rows(region)

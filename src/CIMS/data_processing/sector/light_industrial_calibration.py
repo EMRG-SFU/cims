@@ -84,7 +84,7 @@ def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
             pl.when(pl.col('Branch') == f'{h.head(region)}.service.steam').then(pl.lit('steam'))
             .otherwise(pl.col('Service')).alias('Service'))
         parts.append(part)
-    renamed = pl.concat(parts, how='vertical_relaxed')
+    renamed = pl.concat(parts, how='vertical_relaxed').with_columns(pl.lit(h.SECTOR).alias('Sector'))
     left = renamed.filter(_structure.retired_row_mask(renamed))
     if left.height:
         print(f'  Warning: {left.height:,} target rows still name old nodes: '
@@ -108,7 +108,7 @@ def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
                     continue
                 gdp = float(tot[year]) * float(share[year])
                 for fuel, v in zip(e['fuel'], e['value']):
-                    rows.append(_structure.row(b, region, SECTOR_NAME, 'calibration_quantity_requested',
+                    rows.append(_structure.row(b, region, h.SECTOR, 'calibration_quantity_requested',
                                                v * gdp, service=prod, target=fuel_target(region, fuel),
                                                unit='GJ', year=year,
                                                source='CEUD 2018-22 product intensity x StatCan GDP; national CEUD fuel shares'))

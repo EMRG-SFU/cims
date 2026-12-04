@@ -45,7 +45,10 @@ def main() -> int:
         missing = sorted(set(hit['Branch']) - set(mapping))
         unmapped += [f'{f.relative_to(src)}: {b}' for b in missing]
         renamed += hit.height
-        d = d.with_columns(pl.col('Branch').replace(mapping))
+        d = d.with_columns(
+            pl.when(mask).then(pl.col('Branch').replace(mapping).str.split('.').list.get(3))
+            .otherwise(pl.col('Sector')).alias('Sector'),
+            pl.col('Branch').replace(mapping))
         if 'Target' in d.columns:
             d = d.with_columns(pl.col('Target').replace(mapping))
         with open(out, 'w', encoding='utf-8', newline='') as fh:
