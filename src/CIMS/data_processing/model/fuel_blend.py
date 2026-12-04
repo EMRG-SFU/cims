@@ -50,9 +50,14 @@ def regions() -> list[str]:
                   if p.stem != 'fuels_cims')
 
 
-def _read(path) -> list[dict]:
+@lru_cache(maxsize=None)
+def _read_cached(path) -> tuple[dict, ...]:
     with open(path, encoding='utf-8-sig', newline='') as f:
-        return list(csv.DictReader(f))
+        return tuple(csv.DictReader(f))
+
+
+def _read(path) -> tuple[dict, ...]:
+    return _read_cached(str(path))
 
 
 def market(sector: str) -> str:

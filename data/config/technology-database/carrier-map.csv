@@ -16,3 +16,4 @@ hydrogen,,CIMS.CAN.{R}.Hydrogen,
 hot-water,,none,"hot water a unit draws from the site: counted in the unit's own heat use"
 oxygen,,none,"not tracked in light industrial"
 water,,none,not tracked
+gasoline,,CIMS.CAN.{R}.fuel-blend.{M}.gasoline,"the regional gasoline blend node of the sector's fuel market (IA26)"

@@ -19,8 +19,8 @@ Structure (config/model-structure/hierarchy-node.csv)
         steam, machine-drive, hvac.heating, hvac.cooling, refrigeration,
         lighting, off-road-transport               (Tech Compete)
 
-Natural gas and diesel are requested from the regional blend nodes of the industrial
-fuel market, CIMS.CAN.<R>.fuel-blend.industrial.{pipeline-gas, diesel} (IA26,
+Natural gas, diesel, and gasoline are requested from the regional blend nodes of the
+industrial fuel market, CIMS.CAN.<R>.fuel-blend.industrial.{pipeline-gas, diesel, gasoline} (IA26,
 model/fuel_blend.py); the pipeline-gas node carries the old Methane Blend's technologies.
 
 Each product's requests come from config/activity-share/light-industrial-service-share.csv
@@ -127,6 +127,7 @@ def ioic_product(naics: str) -> str | None:
 
 FEEDSTOCK_FUELS = {'Asphalt', 'Lubricants'}
 MOBILE_FUELS = {'Diesel', 'Biodiesel', 'Renewable Diesel'}
+GASOLINE_FUELS = {'Gasoline', 'Ethanol', 'Renewable Gasoline'}
 
 # Product -> MECS 2018 footprint sector (as the ratio note maps them)
 MECS_SECTOR = {
@@ -204,6 +205,8 @@ def fuel_node(fuel: str, region: str) -> str:
         return fb.node(region, fb.market(DISPLAY), 'pipeline-gas')
     if fuel in MOBILE_FUELS:
         return fb.node(region, fb.market(DISPLAY), 'diesel')
+    if fuel in GASOLINE_FUELS:
+        return fb.node(region, fb.market(DISPLAY), 'gasoline')
     from CIMS.data_processing.utils.calibration_helpers import fuel_target
     return fuel_target(region, fuel)
 
