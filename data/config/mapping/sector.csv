@@ -13,7 +13,7 @@ Chemical Products,Industrial,fixed-data
 Pulp and Paper,Industrial,fixed-data
 Metal Smelting,Industrial,fixed-data
 Iron and Steel,Industrial,fixed-data
-Light Industrial,Industrial,fixed-data
+Light Industrial,Industrial,hierarchy
 Residential,Residential,fixed-data
 Commercial,Commercial,fixed-data
 Transportation Passenger,Transportation,fixed-data
