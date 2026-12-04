@@ -1,5 +1,4 @@
 ﻿branch,heterogeneity,discount_rate_financial,rationale
-<sector>.light-industrial.service.fuel-blend.pipeline-gas,15,0.1,old Light Industrial.Methane Blend (fixed_data)
 <sector>.light-industrial.service.heat.baking-frying-roasting,10,0.4,old Light Industrial.Heat.Direct (fixed_data)
 <sector>.light-industrial.service.heat.drying,10,0.4,old Light Industrial.Heat.Direct (fixed_data)
 <sector>.light-industrial.service.heat.forming-pressing,10,0.4,old Light Industrial.Heat.Direct (fixed_data)

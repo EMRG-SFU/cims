@@ -161,6 +161,37 @@ def retired_row_mask(df):
     return mask
 
 
+def sector_of(new_branch: str) -> str | None:
+    """The Sector column for a renamed branch: the fourth name (``light-industrial``), or
+    blank for a regional blend node (``fuel-blend``, IA26), as on the old Fuel Blends rows."""
+    parts = new_branch.split('.')
+    if len(parts) < 4 or parts[3] == 'fuel-blend':
+        return None
+    return parts[3]
+
+
+def copy_shared_blend_rows(df):
+    """Copy rows on an old shared blend node (``Fuel Blends.Diesel_Industrial``) to the
+    regional blend node that takes its place (IA26). The old node stays for the sectors
+    still on fixed data, so its rows stay too."""
+    import polars as pl
+    from CIMS.data_processing.model import fuel_blend as fb
+    if df.is_empty() or 'Region' not in df.columns:
+        return df
+    m = {}
+    for region in df['Region'].drop_nulls().unique().to_list():
+        m |= fb.rename_map(region)
+    shared = {o: n for o, n in m.items() if o.split('.')[3] not in
+              {r['CIMS'] for r in _read(SECTOR_FILE) if (r.get('structure-source') or '') == HIERARCHY}}
+    hit = df.filter(pl.col('Branch').is_in(list(shared)))
+    if hit.is_empty():
+        return df
+    cp = hit.with_columns(pl.col('Branch').replace(shared))
+    if 'Sector' in cp.columns:
+        cp = cp.with_columns(pl.lit(None, pl.Utf8).alias('Sector'))
+    return pl.concat([df, cp], how='vertical_relaxed')
+
+
 def drop_retired_rows(df, label: str = ''):
     """Drop rows (FIC, market-share limits, DCC, DIC) naming a hierarchy sector's old nodes.
 
@@ -182,9 +213,10 @@ def drop_retired_rows(df, label: str = ''):
                 keep_map[f'CIMS.CAN.{region}.{r["old-branch"]}'] = f'CIMS.CAN.{region}.{r["new-branch"]}'
     renamed = pl.col('Branch').is_in(list(keep_map))
     df = df.with_columns(
-        pl.when(renamed).then(pl.col('Branch').replace(keep_map).str.split('.').list.get(3))
+        pl.when(renamed).then(pl.col('Branch').replace(keep_map).map_elements(sector_of, return_dtype=pl.Utf8))
         .otherwise(pl.col('Sector')).alias('Sector') if 'Sector' in df.columns else pl.col('Branch'),
         pl.col('Branch').replace(keep_map))
+    df = copy_shared_blend_rows(df)
     mask = retired_row_mask(df)
     dropped = df.filter(mask)
     if dropped.height:

@@ -46,6 +46,7 @@ def reset_model_files():
     ### Required sector files (in data/model/sector/)
     sector_req = [
         'fuels',
+        'fuel-blend', # regional blend nodes by fuel market for the sectors built from the hierarchy (IA26)
         'transmission',
         'coal-mining',
         'natural-gas',

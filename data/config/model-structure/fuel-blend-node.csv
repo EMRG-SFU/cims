@@ -1,0 +1,5 @@
+branch,competition,service-unit,source-fixed-data,source-branch,note
+fuel-blend,Fixed Ratio,GJ,,,"Container for the regional blend nodes (IA26). Requests nothing, so the region collects no quantities from it."
+fuel-blend.industrial,Fixed Ratio,GJ,,,"Container for the industrial fuel market. Requests nothing."
+fuel-blend.industrial.pipeline-gas,Tech Compete,GJ,light_industrial,Light Industrial.Methane Blend,"Technologies and parameters of the old Light Industrial.Methane Blend (natural gas, renewable natural gas, hydrogen, biomass gasification). The old blend nodes of the other industrial sectors stay until each switches (phase 13)."
+fuel-blend.industrial.diesel,Tech Compete,GJ,fuels,Fuel Blends.Diesel_Industrial,"Technologies and parameters of the old Fuel Blends.Diesel_Industrial (diesel, biodiesel, renewable diesel). The old node stays for the sectors still on fixed data; model/policies.py copies its Clean Fuel Regulations rows here."

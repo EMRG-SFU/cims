@@ -17,6 +17,10 @@ On the sector's model files (data/model/sector/<sector>/) and its records:
   4. the product mix sums to 1 by region and year
   5. every node in hierarchy-node.csv for the sector appears in each region's file
   6. every judgement row in industrial-base-year-share.csv names a document to find
+  7. the regional blend nodes (data/model/sector/fuel-blend/) exist for every blend
+     node the sector requests, and nothing would make their quantities collect at the
+     region: no supply or aggregation parameters on or toward them, and the containers
+     request nothing (IA26, model/fuel_blend.py)
 Prints each failure and exits 1 if any.
 """
 from __future__ import annotations
@@ -103,6 +107,19 @@ def check(sector_name: str) -> list[str]:
             n = next(x for x in st.nodes(sector_name) if x['branch'] == t)
             if n['regions'] == 'all' and st.branch(t, region) not in branches:
                 fails.append(f'{f.name}: node {st.branch(t, region)} missing')
+        from CIMS.data_processing.model import fuel_blend as fb
+        blend_targets = {t for t in req['Target'] if fb.is_blend(t)}
+        bf = paths.MODEL_SECTOR / 'fuel-blend' / f'fuel-blend_{region.lower()}.csv'
+        if blend_targets:
+            if not bf.exists():
+                fails.append(f'{f.name}: requests blend nodes but {bf.name} is missing')
+            else:
+                bd = pl.read_csv(bf, infer_schema_length=0)
+                for t in sorted(blend_targets - set(bd['Branch'])):
+                    fails.append(f'{f.name}: blend node {t} not in {bf.name}')
+                fails += [f'{bf.name}: {m}' for m in fb.aggregation_problems(bd)]
+        fails += [f'{f.name}: {m}' for m in fb.aggregation_problems(d.with_columns(
+            pl.col('Target').replace('', None)))]
     base = paths.CONFIG / 'model-parameter' / 'industrial-base-year-share.csv'
     with open(base, encoding='utf-8-sig', newline='') as fh:
         for r in csv.DictReader(fh):

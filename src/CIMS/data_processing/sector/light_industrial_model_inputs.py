@@ -261,7 +261,6 @@ def _main_hierarchy() -> pl.DataFrame:
     import csv as _csv
     from CIMS.data_processing.sector import light_industrial_hierarchy as h
 
-    fixed = read_fixed_data_folder(FIXED_INPUT_DIR)
     light_ind = _light_industrial_mod.main()
     multipliers = pl.from_pandas(_energy_price_mod.load_multipliers())
     total_rows = _build_total_rows(light_ind)
@@ -290,9 +289,9 @@ def _main_hierarchy() -> pl.DataFrame:
         rows += h.feedstock_rows(region, log)
         rows += h.steam_rows(region)
         rows += h.tech_rows(region, log)
-        parts += [pl.DataFrame(rows, schema=schema), renamed.cast(pl.Utf8),
-                  h.methane_blend_rows(fixed, region).select(OUTPUT_COLS).cast(pl.Utf8)]
-        print(f'  {region}: {sum(len(p) for p in parts[-3:]):,} rows')
+        # the old Methane Blend's technologies are on the regional fuel-blend node (IA26, model/fuel_blend.py)
+        parts += [pl.DataFrame(rows, schema=schema), renamed.cast(pl.Utf8)]
+        print(f'  {region}: {sum(len(p) for p in parts[-2:]):,} rows')
     output = pl.concat(parts, how='vertical_relaxed').select(OUTPUT_COLS)
 
     paths.LOGS.mkdir(parents=True, exist_ok=True)

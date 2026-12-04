@@ -92,7 +92,11 @@ def carrier_target(carrier: str, archetype: str, region: str, head: str) -> str 
         raise KeyError(f'carrier-map.csv: no general row for carrier {carrier!r}')
     if hit['target'] == 'none':
         return None
-    return hit['target'].replace('{R}', region).replace('{H}', head)
+    tgt = hit['target'].replace('{R}', region).replace('{H}', head)
+    if '{M}' in tgt:                       # the sector's fuel market (IA26)
+        from CIMS.data_processing.model import fuel_blend as fb
+        tgt = tgt.replace('{M}', fb.market_of_head(head))
+    return tgt
 
 
 def archetypes_at(node_template: str) -> list[str]:

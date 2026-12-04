@@ -29,14 +29,21 @@ def main() -> int:
         return 1
     if dst.exists():
         shutil.rmtree(dst)
-    unmapped, renamed = [], 0
+    unmapped, renamed, copied = [], 0, 0
     for f in sorted(src.rglob('*.csv')):
         out = dst / f.relative_to(src)
         out.parent.mkdir(parents=True, exist_ok=True)
         d = pl.read_csv(f, infer_schema_length=0)
+        n0 = d.height
+        d = st.copy_shared_blend_rows(d)       # IA26: rows on Fuel Blends.Diesel_Industrial also go to fuel-blend.industrial.diesel
+        copied += d.height - n0
         mask = st.retired_row_mask(d)
-        if d.filter(mask).is_empty():
+        if d.filter(mask).is_empty() and d.height == n0:
             shutil.copy2(f, out)
+            continue
+        if d.filter(mask).is_empty():
+            with open(out, 'w', encoding='utf-8', newline='') as fh:
+                fh.write(d.write_csv())
             continue
         mapping = {}
         for region in d['Region'].drop_nulls().unique().to_list():
@@ -46,7 +53,7 @@ def main() -> int:
         unmapped += [f'{f.relative_to(src)}: {b}' for b in missing]
         renamed += hit.height
         d = d.with_columns(
-            pl.when(mask).then(pl.col('Branch').replace(mapping).str.split('.').list.get(3))
+            pl.when(mask).then(pl.col('Branch').replace(mapping).map_elements(st.sector_of, return_dtype=pl.Utf8))
             .otherwise(pl.col('Sector')).alias('Sector'),
             pl.col('Branch').replace(mapping))
         if 'Target' in d.columns:
@@ -58,7 +65,7 @@ def main() -> int:
         for u in unmapped:
             print('  ' + u)
         return 1
-    print(f'Policies written to {dst} ({renamed:,} rows renamed for hierarchy sectors)')
+    print(f'Policies written to {dst} ({renamed:,} rows renamed for hierarchy sectors; {copied:,} copied to regional blend nodes)')
     return 0
 
 

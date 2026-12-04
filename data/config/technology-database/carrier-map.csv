@@ -1,8 +1,8 @@
 ﻿carrier,archetype,target,note
 electricity,,CIMS.CAN.{R}.Electricity,regional electricity node
-natural-gas,,{H}.service.fuel-blend.pipeline-gas,"the sector's methane blend node, as the old sector's Methane Blend (D1 in the decision log)"
+natural-gas,,CIMS.CAN.{R}.fuel-blend.{M}.pipeline-gas,"the regional pipeline-gas blend node of the sector's fuel market ({M}: fuel-market in config/mapping/sector.csv; IA26)"
 steam,,{H}.service.steam,the sector's steam node
-diesel,,CIMS.CAN.{R}.Fuel Blends.Diesel_Industrial,"regional industrial diesel blend node (D2 in the decision log)"
+diesel,,CIMS.CAN.{R}.fuel-blend.{M}.diesel,"the regional diesel blend node of the sector's fuel market (IA26; replaces Fuel Blends.Diesel_Industrial, D2)"
 gas-oil,,CIMS.Generic Fuels.Light Fuel Oil,
 heavy-fuel-oil,,CIMS.Generic Fuels.Heavy Fuel Oil,
 lpg,,CIMS.Generic Fuels.LPG,

@@ -50,6 +50,7 @@ MODULES = [
     f"{PACKAGE}.industrial_minerals_model_inputs",
     f"{PACKAGE}.iron_and_steel_model_inputs",
     f"{PACKAGE}.light_industrial_model_inputs",
+    f"{PACKAGE}.fuel_blend_model_inputs",   # fuel-blend/: regional blend nodes by fuel market (IA26)
     f"{PACKAGE}.market_share_limits_model_inputs",
     f"{PACKAGE}.metal_smelting_model_inputs",
     f"{PACKAGE}.mining_model_inputs",

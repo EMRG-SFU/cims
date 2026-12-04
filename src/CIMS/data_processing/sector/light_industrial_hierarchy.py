@@ -18,8 +18,10 @@ Structure (config/model-structure/hierarchy-node.csv)
           metal-melting, heat-treatment            (Tech Compete, GJ process heat)
         steam, machine-drive, hvac.heating, hvac.cooling, refrigeration,
         lighting, off-road-transport               (Tech Compete)
-        fuel-blend.pipeline-gas (Tech Compete)          the old Methane Blend's four
-                                                   technologies (D1)
+
+Natural gas and diesel are requested from the regional blend nodes of the industrial
+fuel market, CIMS.CAN.<R>.fuel-blend.industrial.{pipeline-gas, diesel} (IA26,
+model/fuel_blend.py); the pipeline-gas node carries the old Methane Blend's technologies.
 
 Each product's requests come from config/activity-share/light-industrial-service-share.csv
 (the provincial ratio file, per million 2017 CAD GDP, held constant: L3). The share
@@ -197,10 +199,11 @@ def fuel_mix(region: str, years, exclude=()) -> dict[str, float]:
 
 def fuel_node(fuel: str, region: str) -> str:
     """The model node a fuel is requested from in this sector."""
+    from CIMS.data_processing.model import fuel_blend as fb
     if fuel == 'Natural Gas':
-        return f'{head(region)}.service.fuel-blend.pipeline-gas'
+        return fb.node(region, fb.market(DISPLAY), 'pipeline-gas')
     if fuel in MOBILE_FUELS:
-        return f'CIMS.CAN.{region}.Fuel Blends.Diesel_Industrial'
+        return fb.node(region, fb.market(DISPLAY), 'diesel')
     from CIMS.data_processing.utils.calibration_helpers import fuel_target
     return fuel_target(region, fuel)
 
@@ -531,19 +534,12 @@ def product_request_rows(region: str) -> list[dict]:
     return out
 
 
-def methane_blend_rows(fixed: pl.DataFrame, region: str) -> pl.DataFrame:
-    """The old Methane Blend technologies on the new fuel-blend node (D1)."""
-    old = f'CIMS.CAN.{region}.Light Industrial.Methane Blend'
-    techs = fixed.filter((pl.col('Branch') == old) & (pl.col('Technology').fill_null('') != ''))
-    return _rename(techs, {old: f'{head(region)}.service.fuel-blend.pipeline-gas'}, cols=('Branch',)) \
-        .with_columns(pl.lit('fuel-blend.pipeline-gas').alias('Service'), pl.lit(SECTOR).alias('Sector'))
-
-
 def steam_rows(region: str) -> list[dict]:
     """Steam technologies from techdb_steam, renamed onto the new steam node."""
+    from CIMS.data_processing.model import fuel_blend as fb
     rows = techdb_steam.build_steam_rows(DISPLAY, region)
     m = {f'CIMS.CAN.{region}.Light Industrial.Steam': f'{head(region)}.service.steam',
-         f'CIMS.CAN.{region}.Light Industrial.Methane Blend': f'{head(region)}.service.fuel-blend.pipeline-gas'}
+         **fb.rename_map(region)}
     for r in rows:
         r['Branch'] = m.get(r['Branch'], r['Branch'])
         r['Target'] = m.get(r['Target'], r['Target'])
@@ -558,7 +554,7 @@ def tech_rows(region: str, log: list) -> list[dict]:
         if n['competition'] != 'Tech Compete':
             continue
         r = rel(n['branch'])
-        if r in ('service.steam', 'service.fuel-blend.pipeline-gas'):
+        if r == 'service.steam':
             continue
         out += tx.tech_rows(n['branch'], region, SECTOR, head(region),
                             market_share_2000=base_year_shares(n['branch'], region), log=log)

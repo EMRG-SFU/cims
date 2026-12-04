@@ -9,8 +9,6 @@
 <sector>.light-industrial.product.transportation-equipment,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,technology database hierarchy
 <sector>.light-industrial.product.wood-products,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,technology database hierarchy
 <sector>.light-industrial.service,light-industrial,Service,Fixed Ratio,,all,technology database hierarchy
-<sector>.light-industrial.service.fuel-blend,light-industrial,Service,Fixed Ratio,,all,technology database hierarchy
-<sector>.light-industrial.service.fuel-blend.pipeline-gas,light-industrial,Service,Tech Compete,GJ,all,technology database hierarchy
 <sector>.light-industrial.service.heat,light-industrial,Service,Fixed Ratio,,all,technology database hierarchy
 <sector>.light-industrial.service.heat.baking-frying-roasting,light-industrial,Service,Tech Compete,GJ process heat,all,technology database hierarchy
 <sector>.light-industrial.service.heat.drying,light-industrial,Service,Tech Compete,GJ process heat,all,technology database hierarchy

@@ -1,24 +1,24 @@
-CIMS,CER (Grouped),structure-source,energy-source
-Coal Mining,Industrial,fixed-data,cer
-Natural Gas,Industrial,fixed-data,cer
-Petroleum Crude,Industrial,fixed-data,cer
-Petroleum Refining,Industrial,fixed-data,cer
-Electricity,Industrial,fixed-data,cer
-Ethanol,Industrial,fixed-data,cer
-Biodiesel,Industrial,fixed-data,cer
-Hydrogen,Industrial,fixed-data,cer
-Mining,Industrial,fixed-data,cer
-Industrial Minerals,Industrial,fixed-data,cer
-Chemical Products,Industrial,fixed-data,cer
-Pulp and Paper,Industrial,fixed-data,cer
-Metal Smelting,Industrial,fixed-data,cer
-Iron and Steel,Industrial,fixed-data,cer
-Light Industrial,Industrial,hierarchy,resd
-Residential,Residential,fixed-data,cer
-Commercial,Commercial,fixed-data,cer
-Transportation Passenger,Transportation,fixed-data,cer
-Transportation Freight,Transportation,fixed-data,cer
-Waste,Industrial,fixed-data,cer
-Agriculture,Industrial,fixed-data,cer
-Construction,Industrial,fixed-data,cer
-Forestry,Industrial,fixed-data,cer
+CIMS,CER (Grouped),structure-source,energy-source,fuel-market
+Coal Mining,Industrial,fixed-data,cer,industrial
+Natural Gas,Industrial,fixed-data,cer,industrial
+Petroleum Crude,Industrial,fixed-data,cer,industrial
+Petroleum Refining,Industrial,fixed-data,cer,industrial
+Electricity,Industrial,fixed-data,cer,industrial
+Ethanol,Industrial,fixed-data,cer,industrial
+Biodiesel,Industrial,fixed-data,cer,industrial
+Hydrogen,Industrial,fixed-data,cer,industrial
+Mining,Industrial,fixed-data,cer,industrial
+Industrial Minerals,Industrial,fixed-data,cer,industrial
+Chemical Products,Industrial,fixed-data,cer,industrial
+Pulp and Paper,Industrial,fixed-data,cer,industrial
+Metal Smelting,Industrial,fixed-data,cer,industrial
+Iron and Steel,Industrial,fixed-data,cer,industrial
+Light Industrial,Industrial,hierarchy,resd,industrial
+Residential,Residential,fixed-data,cer,buildings
+Commercial,Commercial,fixed-data,cer,buildings
+Transportation Passenger,Transportation,fixed-data,cer,transportation
+Transportation Freight,Transportation,fixed-data,cer,transportation
+Waste,Industrial,fixed-data,cer,industrial
+Agriculture,Industrial,fixed-data,cer,agriculture
+Construction,Industrial,fixed-data,cer,industrial
+Forestry,Industrial,fixed-data,cer,agriculture
