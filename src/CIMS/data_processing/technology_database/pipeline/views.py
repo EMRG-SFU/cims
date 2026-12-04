@@ -80,7 +80,7 @@ WIDE_NOTES = {
         "the _low and _high columns and the examples behind it."),
     "fuel-basis": (
         "The fuel or fuels the energy use and the combustion emissions are on: the most likely "
-        "Canadian fuel (or the fuels a co-fired process needs), from the carriers on the energy sheet "
+        "Canadian fuel (or the fuels a co-fired process needs), from the carriers on the energy-requests sheet "
         "(ruling 2026-11-07). Other fuels are in archetype-alternative-carrier.csv. Blank where the "
         "archetype burns no fuel (S180, Brad 2026-11-20)."),
     "source-corrections": (
@@ -162,6 +162,8 @@ IDENT_NOTES = {
     "sources": "Short names of the sources behind the examples.",
 }
 WIDE_POOL_PARAMS = ("capex", "opex-fixed", "opex-variable", "specific-energy-consumption", "capacity")
+# kept in archetype-parameter.csv but not shown in the workbook (Brad 2026-11-30): one archetype has it
+WIDE_SKIP = {"year-unavailable"}
 SPREAD_NOTES = {
     "_low": ("25th percentile of the examples' values for {b} where four or more examples give one; "
              "otherwise the lowest value any example gives (for a filled value, the low end of the fill). "
@@ -177,28 +179,33 @@ HEAT_TIERS = ("heat-process-tier", "heat-output-tier", "heat-waste-tier")
 HEAT_TEMPS = ("heat-process-temp", "heat-output-temp", "heat-waste-temp")
 
 
-def heat_sheet(view, heat_cells, records):
+def heat_sheet(view, heat_cells, records, pairs=None, reorder=True):
     """Order the heat sheet process, output, waste, each tier before its temperature,
     and grade every tier cell: as the temperature it follows from when the recorded
     tier equals the tiers that temperature spans, a guess (a judgement) when no
     temperature decides it, not-applicable when the archetype has no such heat."""
     from .roll_in import tier_from
     cols, rows, groups, units, notes, flagged, graded = view
-    ident = [c for c in cols if groups.get(c) == "identity" and c not in HEAT_TIERS]
-    new = list(ident)
-    for tier, temp in zip(HEAT_TIERS, HEAT_TEMPS):
-        new += [tier] + [c for c in (temp, f"{temp}_low", f"{temp}_high", f"{temp}_n") if c in cols]
-        groups[tier] = groups.get(temp, "technical") or "technical"
-        units[tier] = ""
+    pairs = pairs or list(zip(HEAT_TIERS, HEAT_TEMPS))
+    if reorder:
+        ident = [c for c in cols if groups.get(c) == "identity" and c not in HEAT_TIERS]
+        new = list(ident)
+        for tier, temp in pairs:
+            new += [tier] + [c for c in (temp, f"{temp}_low", f"{temp}_high", f"{temp}_n") if c in cols]
+            groups[tier] = groups.get(temp, "technical") or "technical"
+            units[tier] = ""
+        new += [c for c in cols if c not in new]
+    else:
+        new = cols
     for row in rows:
         k = row["archetype"]
-        for tier, temp in zip(HEAT_TIERS, HEAT_TEMPS):
+        for tier, temp in pairs:
             v = row.get(tier, "")
             s = heat_cells.get(k, {}).get(temp)
             order = [t for t in ("low-temp", "medium-temp", "high-temp") if t in v]
             if v == "not-applicable":
                 g = "not-applicable"
-            elif s and tier_from(s) == "; ".join(order):
+            elif s and tier_from(s, output=(tier == "heat-output-tier")) == "; ".join(order):
                 g = ("converted" if (k, temp) in flagged else s.get("grade", "sourced"))
             else:
                 g = "guess"
@@ -343,7 +350,7 @@ def build(records, hier, examples, summaries, flow_summaries, include_empty=True
     for k, cells in by_arch.items():
         for b, s in cells.items():
             where = SHEET.get(placement(*pt[b]))
-            if where:
+            if where and pt[b][0] not in WIDE_SKIP:
                 sheets[where][k][b] = s
     colmeta = {}
 
@@ -479,26 +486,31 @@ def build(records, hier, examples, summaries, flow_summaries, include_empty=True
 
     fill_note.update(WIDE_NOTES)
     fill_note.update(IDENT_NOTES)
-    ident_main = [c for c in IDENT if c not in ("family", "equipment") + HEAT_TIERS]
+    ident_main = [c for c in IDENT if c not in ("family", "equipment") + HEAT_TIERS[1:]]
     ident_side = ["archetype", "label", "product-unit", "product"]
     # the heat columns have their own sheet (Brad 2026-11-09): process, output, waste,
     # each a tier (a value on every archetype) and the temperature that decides it
     heat_cells = defaultdict(dict)
     for k, c in sheets["wide-archetype"].items():
-        for b in [b for b in c if b in HEAT_TEMPS]:
+        # the process heat stays on the archetypes sheet (Brad 2026-11-25); the energy-produced
+        # sheet holds the heat an archetype delivers and the heat it rejects
+        for b in [b for b in c if b in HEAT_TEMPS[1:]]:
             heat_cells[k][b] = c.pop(b)
     out = {}
     for name, cells, ident, order in (("wide-archetype", sheets["wide-archetype"], ident_main, by_param),
                                       ("wide-carriers-species", sheets["wide-carriers-species"], ident_side, lambda b: b),
                                       ("wide-secondary-parameter", sheets["wide-secondary-parameter"], ident_side, by_param),
-                                      ("wide-heat", heat_cells, ident_side + list(HEAT_TIERS), by_param)):
+                                      ("wide-heat", heat_cells, ident_side + list(HEAT_TIERS[1:]), by_param)):
         out[name] = emit(name, cells, ident, order)
-    out["wide-heat"] = heat_sheet(out["wide-heat"], heat_cells, records)
+    out["wide-heat"] = heat_sheet(out["wide-heat"], heat_cells, records, pairs=list(zip(HEAT_TIERS, HEAT_TEMPS))[1:])
+    # the process tier on the archetypes sheet, graded as on the heat sheet
+    out["wide-archetype"] = heat_sheet(out["wide-archetype"], sheets["wide-archetype"], records,
+                                       pairs=[(HEAT_TIERS[0], HEAT_TEMPS[0])], reorder=False)
     # the wide views are built for the workbook only; no wide CSVs (Brad 2026-11-06).
     # The column legend serves the workbook and the review packages.
     if not wide_only:
         legend_sheet = {"wide-archetype": "archetypes", "wide-carriers-species": "carriers-species",
-                        "wide-heat": "heat"}
+                        "wide-heat": "energy-produced"}
         write(outdir / "column-legend.csv", ["sheet", "column", "group", "unit", "note"],
               [{"sheet": legend_sheet[name], "column": c, "group": o[2].get(c, ""), "unit": o[3].get(c, ""),
                 "note": o[4].get(c, "")} for name, o in out.items() if name in legend_sheet for c in o[0]],

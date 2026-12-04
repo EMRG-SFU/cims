@@ -21,3 +21,4 @@ press_hot-platen,60,,thermal-oil platens; losses at the platen edges and the oil
 melting-furnace_isothermal,80,,immersion heating puts most input into the melt,guess,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv); modeller ruling E2: light-industrial sub-nodes per GJ of process heat
 furnace_heat-treatment,40,,batch fuel-fired heat-treatment furnaces heat fixtures and atmosphere as well as the load,guess,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv); modeller ruling E2: light-industrial sub-nodes per GJ of process heat
 kiln_lumber-heat-pump,250,,"heat-pump kiln: about 2.5 GJ of drying heat per GJ of electricity (COP 2-3), judgement",judgement,Brad 2026-11-05 (node alignment review LI01)
+press_electric-heated,73,,press_hot-platen platen losses (0.60/0.80) with a 98% electric oil heater,guess,Brad 2026-12-03: second archetype for forming-pressing

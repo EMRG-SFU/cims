@@ -1,0 +1,5 @@
+item,value,low,high,unit,source-id,basis,decided
+coefficient,48.55,,,,modeller_2026_003,COP = coefficient x lift^exponent; least-squares fit in log space on 63 closed-cycle COPs with a stated lift or source temperature (lifts 24-195 K),"Brad 2026-11-25 (S187-S189, Navius review)"
+exponent,-0.6821,,,,modeller_2026_003,as above; Arpagaus et al. (2023) give 52.94 x lift^-0.716,"Brad 2026-11-25 (S187-S189, Navius review)"
+residual-factor,1,0.869,1.080,,modeller_2026_003,the middle half of the examples lies between 0.869 and 1.080 times the fit; used for low and high,"Brad 2026-11-25 (S187-S189, Navius review)"
+ambient-source-temp,5,-5,15,degC,modeller_2026_003,"annual mean outdoor air (or surface water) at Canadian industrial sites, about 5 degC (judgement); the database's heat-pump COPs are for this source","Brad 2026-11-25 (S187-S189, Navius review)"

@@ -112,3 +112,6 @@ ventilation-unit,rotating-equipment,minor,
 well,wells-and-pipelines,minor,workovers
 wind-turbine,power-equipment,minor,
 pulp-mill,process-plant,material,cooking and bleaching chemicals across the whole mill
+yield,process-plant,none,no equipment of its own; lifetime by judgement (group 1 plan 2026-12-02)
+platform,process-plant,minor,offshore production installation (group 1 plan 2026-12-03)
+compactor,process-plant,minor,group 1 plan 2026-12-03

@@ -597,6 +597,23 @@ BRIEF_SHAPE = [
     ("peer-reviewed/scott_2025_biofuel-cost-carbon-intensity-innovation_enpol", "scott_2025_001", "US"),
     ("other-reports/wu_2025_policy-options-us-saf-targets_nber", "wu_2025_001", "US"),
     ("other-reports/mi_2022_carbon-footprint-of-methanol_sgu", "mi_2022_001", "global"),
+    ("other-reports/de-almeida_2011_best-practices-energy-efficient-motor-systems_iip", "de-almeida_2011_001", "global"),
+    ("gov-can/nrcan/cfi_2004_energy-benchmarking-canadian-potash_cipec", "cfi_2004_001", "Canada"),
+    ("gov-usa/doe/doe_2002_energy-environmental-profile-us-mining_potash-soda-ash-borates", "doe_2002_002", "United States"),
+    ("gov-usa/doe/doe_2002_energy-environmental-profile-us-mining_crushed-rock", "doe_2002_003", "United States"),
+    ("other-reports/moray_2005_energy-efficiency-stone-asphalt_aceee", "moray_2005_001", "United States"),
+    ("other-reports/mac_2018_energy-use-ghg-emissions-data-2001-2016_mac", "mac_2018_001", "Canada"),
+    ("other-reports/yip-pollock_2017_diavik-ni-43-101-technical-report_dominion", "yip-pollock_2017_001", "Canada"),
+    ("other-reports/csa_2023_ekati-independent-technical-assessment_burgundy", "csa_2023_001", "Canada"),
+    ("other-reports/jds_2024_gahcho-kue-ni-43-101-technical-report_mountain-province", "jds_2024_001", "Canada"),
+    ("other-reports/cameco_2019_mcarthur-river-ni-43-101-technical-report", "cameco_2019_001", "Canada"),
+    ("gov-usa/epa/epa_1995_ap-42-section-12-7-zinc-smelting", "epa_1995_001", "United States"),
+    ("gov-can/nrcan/rpc_1978_new-brunswick-zinc-sulphation-roast-study", "rpc_1978_001", "Canada"),
+    ("peer-reviewed/gueguin-cardarelli_2007_titania-rich-slags-part-1_mpemr", "gueguin-cardarelli_2007_001", "Canada"),
+    ("gov-can/cstm_2020_history-hydrometallurgy-canada", "cstm_2020_001", "Canada"),
+    ("gov-can/cer/cer_2026_natural-gas-production-by-type", "cer_2026_003", "Canada"),
+    ("gov-can/alberta/alberta-innovates_2022_life-cycle-analysis-canadian-natural-gas", "alberta-innovates_2022_001", "Canada"),
+    ("gov-can/cnlopb/cnlopb_2014_north-amethyst-production", "cnlopb_2026_001", "Canada"),
 ]
 # parameters that describe the example rather than quantify it
 EXAMPLE_ATTRS = ("description", "trl", "state-of-development", "year-available")

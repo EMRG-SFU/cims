@@ -41,7 +41,18 @@ def check(records, fail) -> None:
             fail["chain-validation quantity is not a number"].append(f"{r.get('chain-id')}: {r.get('component')}")
 
 
-def build(psum, records) -> list:
+def build(psum, records, md_rows=()) -> list:
+    """md_rows: the machine-drive requests (pipeline/machine_drive.py). Their
+    electricity is added back to each archetype's own before comparing, so unit
+    archetypes and reference whole plants are on one footing (full check F007,
+    2026-12-01): the requests are a split of the archetype's electricity."""
+    md = defaultdict(float)
+    first = {}
+    for r in md_rows:
+        a, at = r["archetype"], r.get("at-node") or ""
+        first.setdefault(a, at)
+        if at == first[a]:
+            md[a] += fnum(r.get("electricity-equivalent")) or 0.0
     T = table()
     if not T:
         write(OUTPUT / "chain-validation.csv", COLS, [])
@@ -72,6 +83,8 @@ def build(psum, records) -> list:
             for k in ("electricity", "steam", "heat"):
                 if (SEC, k) in d:
                     e[k] = d[(SEC, k)]
+            if md.get(a):
+                e["electricity"] = e.get("electricity", 0.0) + md[a]
             e["fuel"] = max(tot - sum(e.get(k, 0.0) for k in ("electricity", "steam", "heat")), 0.0)
             for m in made:
                 if (SEC, m) in d:

@@ -264,13 +264,20 @@ def conversion_references(fail, records, loader) -> None:
             fail["emission-basis names a source with no extraction rows"].append(r["source-id"])
 
 
-def summaries(psum) -> dict[str, list[str]]:
+def summaries(psum, rec=None) -> dict[str, list[str]]:
     """Rules the pooled and filled summaries must keep (added 2026-10-13 after the
     2026-10-11 sanity-check pass): one row per archetype, parameter and target;
     no capacity factor or availability below 5% (a fraction left in a per-cent
     field, S104); no row graded sourced that has a count but neither a central nor
-    a band."""
+    a band. With the records: every archetype has a capex central (Brad 2026-11-30);
+    one that needs no purchase (a no-abatement option) carries a judged 0."""
     fail = defaultdict(list)
+    if rec is not None:
+        has = {r["archetype"] for r in psum if r["parameter"] == "capex" and not r.get("target")
+               and (r.get("central") or "") != ""}
+        for a in rec.by_key:
+            if a not in has:
+                fail["archetype with no capex (give one, or a judged 0 if nothing is bought)"].append(a)
     seen = Counter((r["archetype"], r["parameter"], r.get("target", "")) for r in psum)
     for k, n in seen.items():
         if n > 1:

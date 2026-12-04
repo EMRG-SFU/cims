@@ -110,7 +110,6 @@ reactor_urea-synthesis,,,no fuel carrier (steam / electricity); product t produc
 refinery_nickel-matte,cf-hhv-lhv-methane,,single fuel natural-gas; product t nickel (approved 2026-10-05)
 resistance-heater_hvac,,,no fuel carrier (electricity); product GJ (approved 2026-10-05)
 rolling-mill_cold,cf-hhv-lhv-solid-liquid,,single fuel oil; product t rolled product (approved 2026-10-05)
-separator_mine-water-treatment,,,no fuel carrier (none listed); product m3 water treated (approved 2026-10-05)
 sinter-plant,cf-hhv-lhv-methane,,single fuel natural-gas; product t sinter or pellets (approved 2026-10-05)
 smelting-vessel_smelting-reduction_ccs-concentrated,cf-hhv-lhv-solid-liquid,,single fuel coal; product t iron (approved 2026-10-05)
 solar-collector,,,no fuel carrier (solar); product GJ (approved 2026-10-05)
@@ -246,3 +245,4 @@ direct-heater_refinery_efficiency-moderate,cf-hhv-lhv-methane,,several fuels; do
 refinery_alumina,cf-hhv-lhv-methane,,several fuels; dominant fuel natural-gas (recommended); product t alumina (decided 2026-10-05) (alumina split 2026-10-28)
 digester_bayer_electric-heating,cf-hhv-lhv-methane,,several fuels; dominant fuel natural-gas (recommended); product t alumina (decided 2026-10-05) (alumina split 2026-10-28)
 reactor_methanol-loop,cf-hhv-lhv-hydrogen,cf-hhv-lhv-methanol,"hydrogen and CO2 in; methanol out (added 2026-11-05, so per-kW loop costs on an LHV basis convert)"
+separator_lube-oil,cf-hhv-lhv-methane,,"dominant fuel refinery gas or natural gas, as reactor_hydroprocessing (2026-12-02)"
