@@ -26,4 +26,3 @@
 <sector>.light-industrial.service.off-road-transport,light-industrial,Service,Tech Compete,GJ mobile work,all,technology database hierarchy
 <sector>.light-industrial.service.refrigeration,light-industrial,Service,Tech Compete,GJ cooling,all,technology database hierarchy
 <sector>.light-industrial.service.steam,light-industrial,Service,Tech Compete,GJ steam,all,technology database hierarchy
-<sector>.light-industrial.feedstock,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,"build-added node, not in the hierarchy (D4 in the decision log)"

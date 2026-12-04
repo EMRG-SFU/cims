@@ -11,7 +11,7 @@ Light Industrial.Manufacturing.Electronics and Other,light-industrial.product.el
 Light Industrial.Steam,light-industrial.service.steam,same,,
 Light Industrial.Motive Power,light-industrial.service.machine-drive,same,,motors; process archetypes also request machine drive
 Light Industrial.Methane Blend,light-industrial.service.fuel-blend.pipeline-gas,same,yes,D1 (decision log): the old blend technologies carry over
-Light Industrial.Feedstock,light-industrial.feedstock,same,,D4 (decision log): a node outside the hierarchy
+Light Industrial.Feedstock,light-industrial.product,split,,"feedstock moves to the products (IA27): each requests its share of RESD lubricants and asphalt, split by the StatCan supply and use tables"
 Light Industrial.Heat,light-industrial.service.heat,split,,old direct and indirect heat go to the six heat sub-nodes by each product's heat split
 Light Industrial.Heat.Direct,light-industrial.service.heat,split,,as Heat
 Light Industrial.Heat.Indirect,light-industrial.service.heat,split,,as Heat

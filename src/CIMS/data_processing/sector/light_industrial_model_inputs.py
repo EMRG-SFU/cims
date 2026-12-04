@@ -267,11 +267,11 @@ def _main_hierarchy() -> pl.DataFrame:
     total_rows = _build_total_rows(light_ind)
     regions = total_rows['Region'].unique().sort().to_list()
 
+    # feedstock: requested by the products (IA27), not by a feedstock node
     old_rows = pl.concat([
         total_rows,
         _build_price_rows(multipliers),
         _build_mfg_split_rows(light_ind),
-        _build_feedstock_rows(light_ind),
     ], how='diagonal_relaxed').select(OUTPUT_COLS)
 
     parts, log = [], []
@@ -287,6 +287,7 @@ def _main_hierarchy() -> pl.DataFrame:
                                    type_='Sector', target=f'{h.head(region)}.product',
                                    unit=GDP_ACTIVITY_UNIT, source='the product mix carries all activity'))
         rows += h.product_request_rows(region)
+        rows += h.feedstock_rows(region, log)
         rows += h.steam_rows(region)
         rows += h.tech_rows(region, log)
         parts += [pl.DataFrame(rows, schema=schema), renamed.cast(pl.Utf8),

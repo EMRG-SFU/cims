@@ -84,7 +84,7 @@ CROSSWALK = [
     ('Light Industrial.Steam', 'light-industrial.service.steam', 'same', ''),
     ('Light Industrial.Motive Power', 'light-industrial.service.machine-drive', 'same', 'motors; process archetypes also request machine drive'),
     ('Light Industrial.Methane Blend', 'light-industrial.service.fuel-blend.pipeline-gas', 'same', 'D1 (decision log): the old blend technologies carry over'),
-    ('Light Industrial.Feedstock', 'light-industrial.feedstock', 'same', 'D4 (decision log): a node outside the hierarchy'),
+    ('Light Industrial.Feedstock', 'light-industrial.product', 'split', 'feedstock moves to the products (IA27): each requests its share of RESD lubricants and asphalt, split by the StatCan supply and use tables'),
     ('Light Industrial.Heat', 'light-industrial.service.heat', 'split', 'old direct and indirect heat go to the six heat sub-nodes by each product\'s heat split'),
     ('Light Industrial.Heat.Direct', 'light-industrial.service.heat', 'split', 'as Heat'),
     ('Light Industrial.Heat.Indirect', 'light-industrial.service.heat', 'split', 'as Heat'),
@@ -151,10 +151,7 @@ def main() -> int:
         unit = (lookup(rel, [(k, v) for k, v in SERVICE_UNIT.items()]) or [''])[0]
         nodes.append({'branch': b, 'sector': SECTOR, 'node-type': node_type,
                       'competition': competition, 'service-unit': unit, 'regions': 'all',
-                      'source': 'technology database hierarchy' if rel != 'feedstock' else ''})
-    nodes.append({'branch': f'<sector>.{SECTOR}.feedstock', 'sector': SECTOR, 'node-type': 'Service',
-                  'competition': 'Fixed Ratio', 'service-unit': 'million 2017 CAD GDP', 'regions': 'all',
-                  'source': 'build-added node, not in the hierarchy (D4 in the decision log)'})
+                      'source': 'technology database hierarchy'})
     write(CONFIG / 'model-structure' / 'hierarchy-node.csv',
           ['branch', 'sector', 'node-type', 'competition', 'service-unit', 'regions', 'source'], nodes, force)
 

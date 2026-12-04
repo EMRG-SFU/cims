@@ -20,12 +20,20 @@ Structure (config/model-structure/hierarchy-node.csv)
         lighting, off-road-transport               (Tech Compete)
         fuel-blend.pipeline-gas (Tech Compete)          the old Methane Blend's four
                                                    technologies (D1)
-      feedstock (Fixed Ratio)          lubricants and asphalt, as before (D4)
 
 Each product's requests come from config/activity-share/light-industrial-service-share.csv
 (the provincial ratio file, per million 2017 CAD GDP, held constant: L3). The share
 of each product's energy that no service represents is requested as fuel directly,
 at the province's CER light-industrial fuel mix, 2018-22 (L2 option a; D7).
+
+Feedstock (IA27): each product requests the sector's RESD feedstock (CER vFsDmd:
+lubricants and asphalt) in a ratio per million 2017 CAD GDP, so the products add up to
+the province's RESD total (2018-22 mean). The split among products is each product's
+share of the province's light-industrial purchases of that product in the StatCan
+supply and use tables (36-10-0478, use at purchaser prices, 2018-22): Lubricants and
+other petroleum refinery products for lubricants, Asphalt for asphalt. Where the
+province's light-industrial industries buy none, Canada's split is used; where
+Canada's buy none either, the split follows GDP (judgement, logged).
 
 Technologies: steam from utils/techdb_steam.py (renamed onto the new branch); every
 other competition from utils/techdb_export.py.
@@ -72,6 +80,38 @@ HEAD_T = st.head_template(NAME)
 SHARE_FILE = paths.CONFIG / 'activity-share' / 'light-industrial-service-share.csv'
 BASE_SHARE_FILE = paths.CONFIG / 'model-parameter' / 'industrial-base-year-share.csv'
 MECS_FILE = paths.EXTRACTED / 'gov-usa/eia/mecs/2018/doe_2021_mecs-2018-energy-footprint.csv'
+SUT_FILE = paths.EXTRACTED / 'gov-can/statcan/supply-use/36100478_use_asphalt-lubricants.csv'
+FEEDSTOCK_PRODUCT = {'Lubricants': ('MPG3241A8', 'MPG324116'), 'Asphalt': ('MPG3241A1',)}
+PROVINCE = {'NL': 'Newfoundland and Labrador', 'PE': 'Prince Edward Island', 'NS': 'Nova Scotia',
+            'NB': 'New Brunswick', 'QC': 'Quebec', 'ON': 'Ontario', 'MB': 'Manitoba',
+            'SK': 'Saskatchewan', 'AB': 'Alberta', 'BC': 'British Columbia', 'YT': 'Yukon',
+            'NT': 'Northwest Territories', 'NU': 'Nunavut'}
+
+
+def ioic_product(naics: str) -> str | None:
+    """The light-industrial product an IOIC industry (its NAICS digits) belongs to, or None.
+
+    Follows the ratio note's CEUD mapping (Brad 2026-12-03): converted paper and
+    fabricated metal to furniture-printing-and-machinery, resin and synthetic rubber to
+    rubber-and-plastics, the rest of manufacturing n.e.c. to electronics-and-other.
+    Primary metals, pulp and paper, petroleum, chemicals (other than resin and
+    pharmaceuticals), and non-metallic minerals are other sectors.
+    """
+    rules = [('311', 'food-tobacco-and-beverage'), ('312', 'food-tobacco-and-beverage'),
+             ('313', 'leather-and-textiles'), ('314', 'leather-and-textiles'),
+             ('315', 'leather-and-textiles'), ('316', 'leather-and-textiles'),
+             ('31A', 'leather-and-textiles'), ('31B', 'leather-and-textiles'),
+             ('321', 'wood-products'), ('3222', 'furniture-printing-and-machinery'),
+             ('323', 'furniture-printing-and-machinery'), ('332', 'furniture-printing-and-machinery'),
+             ('333', 'furniture-printing-and-machinery'), ('337', 'furniture-printing-and-machinery'),
+             ('326', 'rubber-and-plastics'), ('3252', 'rubber-and-plastics'),
+             ('336', 'transportation-equipment'), ('334', 'electronics-and-other'),
+             ('335', 'electronics-and-other'), ('339', 'electronics-and-other'),
+             ('3254', 'electronics-and-other')]
+    for prefix, prod in rules:
+        if naics.startswith(prefix):
+            return prod
+    return None
 
 FEEDSTOCK_FUELS = {'Asphalt', 'Lubricants'}
 MOBILE_FUELS = {'Diesel', 'Biodiesel', 'Renewable Diesel'}
@@ -215,6 +255,75 @@ def activity() -> pd.DataFrame:
     a['Year'] = pd.to_numeric(a['Year'])
     a['Value'] = pd.to_numeric(a['Value'], errors='coerce')
     return a
+
+
+# ── feedstock ───────────────────────────────────────────────────────────────
+
+@lru_cache(maxsize=1)
+def sut_use() -> pd.DataFrame:
+    """2018-22 mean purchases ($ thousand) by geography, feedstock, and light-industrial product."""
+    d = pd.read_csv(SUT_FILE, dtype=str)
+    d = d[d['REF_DATE'].isin([str(y) for y in range(2018, 2023)])]
+    d['VALUE'] = pd.to_numeric(d['VALUE'], errors='coerce').fillna(0.0)
+    d['code'] = d['Product'].str.extract(r'\[(\w+)\]')[0]
+    d['naics'] = d['Industry'].str.extract(r'\[BS(\w+)\]')[0].fillna('')
+    d['product'] = d['naics'].map(lambda n: ioic_product(n) if n else None)
+    d = d[d['product'].notna()]
+    rows = []
+    for feed, codes in FEEDSTOCK_PRODUCT.items():
+        x = d[d['code'].isin(codes)].groupby(['GEO', 'product'], as_index=False)['VALUE'].sum()
+        x['VALUE'] /= 5
+        x['feedstock'] = feed
+        rows.append(x)
+    return pd.concat(rows, ignore_index=True)
+
+
+@lru_cache(maxsize=1)
+def resd_feedstock() -> pd.DataFrame:
+    """Light Industrial RESD feedstock (CER vFsDmd) by region and fuel, 2018-22 mean, GJ."""
+    import CIMS.data_processing.source.cer.cer_resd_demand as cer
+    f = cer.load_feedstock_demand()
+    f = f[(f['Node'] == '.Light Industrial') & f['Year'].between(2018, 2022)]
+    return f.groupby(['Region', 'Variable'], as_index=False)['Value'].sum().assign(Value=lambda x: x['Value'] / 5)
+
+
+def feedstock_ratios(region: str, log: list | None = None) -> list[tuple[str, str, float, str]]:
+    """(product, feedstock, GJ per million 2017 CAD GDP, how the split was found)."""
+    log = log if log is not None else []
+    gdp = product_gdp(region)
+    use = sut_use()
+    out = []
+    for r in resd_feedstock()[resd_feedstock()['Region'] == region].itertuples():
+        if r.Value <= 0:
+            continue
+        how = f'StatCan 36-10-0478 {PROVINCE[region]}'
+        u = use[(use['GEO'] == PROVINCE[region]) & (use['feedstock'] == r.Variable)]
+        u = u[u['product'].map(lambda p: gdp.get(p, 0.0) > 0)]
+        if u['VALUE'].sum() <= 0:
+            how = 'StatCan 36-10-0478 Canada (the province\'s light-industrial industries buy none)'
+            u = use[(use['GEO'] == 'Canada') & (use['feedstock'] == r.Variable)]
+            u = u[u['product'].map(lambda p: gdp.get(p, 0.0) > 0)]
+        if u['VALUE'].sum() > 0:
+            split = dict(zip(u['product'], u['VALUE'] / u['VALUE'].sum()))
+        else:
+            how = 'GDP shares (judgement: no supply and use purchases)'
+            tot = sum(gdp.values())
+            split = {p: g / tot for p, g in gdp.items() if g > 0}
+            log.append(('feedstock', f'{region} {r.Variable}: no purchases in the supply and use tables; split by GDP'))
+        for prod, share in split.items():
+            if share > 0 and gdp.get(prod, 0) > 0:
+                out.append((prod, r.Variable, r.Value * share / gdp[prod], how))
+    return out
+
+
+def feedstock_rows(region: str, log: list) -> list[dict]:
+    from CIMS.data_processing.utils.calibration_helpers import fuel_target
+    rows = []
+    for prod, feed, q, how in feedstock_ratios(region, log):
+        rows.append(st.row(f'{head(region)}.product.{prod}', region, SECTOR, 'service_request', q,
+                           service=prod, target=fuel_target(region, feed), unit='GJ',
+                           source=f'CER/RESD feedstock 2018-22 split by {how} (IA27)'))
+    return rows
 
 
 # ── shares ──────────────────────────────────────────────────────────────────
