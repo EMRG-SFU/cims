@@ -1,7 +1,6 @@
 ﻿carrier,archetype,target,note
 electricity,,CIMS.CAN.{R}.Electricity,regional electricity node
 natural-gas,,{H}.service.fuel-blend.methane,"the sector's methane blend node, as the old sector's Methane Blend (D1 in the decision log)"
-natural-gas,mobile-equipment_spark-ignition,CIMS.Generic Fuels.LPG,"spark-ignition forklifts burn propane: the ratio file sizes their work from CEUD LPG (light-industrial-service-ratios note, off-road transport); the database records natural gas"
 steam,,{H}.service.steam,the sector's steam node
 diesel,,CIMS.CAN.{R}.Fuel Blends.Diesel_Industrial,"regional industrial diesel blend node (D2 in the decision log)"
 gas-oil,,CIMS.Generic Fuels.Light Fuel Oil,
