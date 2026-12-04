@@ -1,0 +1,21 @@
+﻿old-branch,new-branch,rule,keeps-technologies,note
+Light Industrial,light-industrial,same,,sector head
+Light Industrial.Manufacturing,light-industrial.product,same,,product mix
+Light Industrial.Manufacturing.Food Tobacco and Beverage,light-industrial.product.food-tobacco-and-beverage,same,,
+Light Industrial.Manufacturing.Rubber and Plastics,light-industrial.product.rubber-and-plastics,same,,
+Light Industrial.Manufacturing.Leather and Textiles,light-industrial.product.leather-and-textiles,same,,
+Light Industrial.Manufacturing.Wood Products,light-industrial.product.wood-products,same,,
+Light Industrial.Manufacturing.Furniture Printing and Machinery,light-industrial.product.furniture-printing-and-machinery,same,,
+Light Industrial.Manufacturing.Transportation Equipment,light-industrial.product.transportation-equipment,same,,
+Light Industrial.Manufacturing.Electronics and Other,light-industrial.product.electronics-and-other,same,,
+Light Industrial.Steam,light-industrial.service.steam,same,,
+Light Industrial.Motive Power,light-industrial.service.machine-drive,same,,motors; process archetypes also request machine drive
+Light Industrial.Methane Blend,light-industrial.service.fuel-blend.methane,same,yes,D1 (decision log): the old blend technologies carry over
+Light Industrial.Feedstock,light-industrial.feedstock,same,,D4 (decision log): a node outside the hierarchy
+Light Industrial.Heat,light-industrial.service.heat,split,,old direct and indirect heat go to the six heat sub-nodes by each product's heat split
+Light Industrial.Heat.Direct,light-industrial.service.heat,split,,as Heat
+Light Industrial.Heat.Indirect,light-industrial.service.heat,split,,as Heat
+Light Industrial.Water Heating,light-industrial.service.heat.process-heating,judgement,,hot water for washing and cleaning; cleaning merged into process heating (Brad 2026-12-03)
+Light Industrial.HVAC,light-industrial.service.hvac,same,,
+Light Industrial.HVAC.Ventilation AC,light-industrial.service.hvac,split,,old HVAC systems carry both heating and cooling
+Light Industrial.Lighting,light-industrial.service.lighting,same,,

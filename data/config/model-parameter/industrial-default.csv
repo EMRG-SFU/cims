@@ -1,0 +1,15 @@
+﻿branch,heterogeneity,discount_rate_financial,rationale
+<sector>.light-industrial.service.fuel-blend.methane,15,0.1,old Light Industrial.Methane Blend (fixed_data)
+<sector>.light-industrial.service.heat.baking-frying-roasting,10,0.4,old Light Industrial.Heat.Direct (fixed_data)
+<sector>.light-industrial.service.heat.drying,10,0.4,old Light Industrial.Heat.Direct (fixed_data)
+<sector>.light-industrial.service.heat.forming-pressing,10,0.4,old Light Industrial.Heat.Direct (fixed_data)
+<sector>.light-industrial.service.heat.heat-treatment,10,0.4,old Light Industrial.Heat.Direct (fixed_data)
+<sector>.light-industrial.service.heat.metal-melting,10,0.4,old Light Industrial.Heat.Direct (fixed_data)
+<sector>.light-industrial.service.heat.process-heating,10,0.4,old Light Industrial.Heat.Direct (fixed_data)
+<sector>.light-industrial.service.hvac.cooling,10,0.5,old Light Industrial.HVAC.Ventilation AC (fixed_data)
+<sector>.light-industrial.service.hvac.heating,10,0.5,old Light Industrial.HVAC.Ventilation AC (fixed_data)
+<sector>.light-industrial.service.lighting,10,0.5,old Light Industrial.Lighting (fixed_data)
+<sector>.light-industrial.service.machine-drive,10,0.5,old Light Industrial.Motive Power (fixed_data)
+<sector>.light-industrial.service.off-road-transport,10,0.5,judgement: no old node; as Motive Power
+<sector>.light-industrial.service.refrigeration,10,0.5,judgement: no old node; as HVAC
+<sector>.light-industrial.service.steam,10,0.4,old Light Industrial.Steam (fixed_data)

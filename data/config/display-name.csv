@@ -1,0 +1,29 @@
+﻿branch,display-name
+<sector>.light-industrial,Light Industrial
+<sector>.light-industrial.product,Light Industrial.Product
+<sector>.light-industrial.product.electronics-and-other,Light Industrial.Product.Electronics and Other
+<sector>.light-industrial.product.food-tobacco-and-beverage,Light Industrial.Product.Food Tobacco and Beverage
+<sector>.light-industrial.product.furniture-printing-and-machinery,Light Industrial.Product.Furniture Printing and Machinery
+<sector>.light-industrial.product.leather-and-textiles,Light Industrial.Product.Leather and Textiles
+<sector>.light-industrial.product.rubber-and-plastics,Light Industrial.Product.Rubber and Plastics
+<sector>.light-industrial.product.transportation-equipment,Light Industrial.Product.Transportation Equipment
+<sector>.light-industrial.product.wood-products,Light Industrial.Product.Wood Products
+<sector>.light-industrial.service,Light Industrial.Service
+<sector>.light-industrial.service.fuel-blend,Light Industrial.Service.Fuel Blend
+<sector>.light-industrial.service.fuel-blend.methane,Light Industrial.Service.Fuel Blend.Methane
+<sector>.light-industrial.service.heat,Light Industrial.Service.Heat
+<sector>.light-industrial.service.heat.baking-frying-roasting,Light Industrial.Service.Heat.Baking Frying Roasting
+<sector>.light-industrial.service.heat.drying,Light Industrial.Service.Heat.Drying
+<sector>.light-industrial.service.heat.forming-pressing,Light Industrial.Service.Heat.Forming Pressing
+<sector>.light-industrial.service.heat.heat-treatment,Light Industrial.Service.Heat.Heat Treatment
+<sector>.light-industrial.service.heat.metal-melting,Light Industrial.Service.Heat.Metal Melting
+<sector>.light-industrial.service.heat.process-heating,Light Industrial.Service.Heat.Process Heating
+<sector>.light-industrial.service.hvac,Light Industrial.Service.Hvac
+<sector>.light-industrial.service.hvac.cooling,Light Industrial.Service.Hvac.Cooling
+<sector>.light-industrial.service.hvac.heating,Light Industrial.Service.Hvac.Heating
+<sector>.light-industrial.service.lighting,Light Industrial.Service.Lighting
+<sector>.light-industrial.service.machine-drive,Light Industrial.Service.Machine Drive
+<sector>.light-industrial.service.off-road-transport,Light Industrial.Service.Off Road Transport
+<sector>.light-industrial.service.refrigeration,Light Industrial.Service.Refrigeration
+<sector>.light-industrial.service.steam,Light Industrial.Service.Steam
+<sector>.light-industrial.feedstock,Light Industrial.Feedstock

@@ -1,0 +1,29 @@
+﻿branch,sector,node-type,competition,service-unit,regions,source
+<sector>.light-industrial,light-industrial,Sector,Sector,million 2017 CAD GDP,all,technology database hierarchy
+<sector>.light-industrial.product,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,technology database hierarchy
+<sector>.light-industrial.product.electronics-and-other,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,technology database hierarchy
+<sector>.light-industrial.product.food-tobacco-and-beverage,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,technology database hierarchy
+<sector>.light-industrial.product.furniture-printing-and-machinery,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,technology database hierarchy
+<sector>.light-industrial.product.leather-and-textiles,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,technology database hierarchy
+<sector>.light-industrial.product.rubber-and-plastics,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,technology database hierarchy
+<sector>.light-industrial.product.transportation-equipment,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,technology database hierarchy
+<sector>.light-industrial.product.wood-products,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,technology database hierarchy
+<sector>.light-industrial.service,light-industrial,Service,Fixed Ratio,,all,technology database hierarchy
+<sector>.light-industrial.service.fuel-blend,light-industrial,Service,Fixed Ratio,,all,technology database hierarchy
+<sector>.light-industrial.service.fuel-blend.methane,light-industrial,Service,Tech Compete,GJ,all,technology database hierarchy
+<sector>.light-industrial.service.heat,light-industrial,Service,Fixed Ratio,,all,technology database hierarchy
+<sector>.light-industrial.service.heat.baking-frying-roasting,light-industrial,Service,Tech Compete,GJ process heat,all,technology database hierarchy
+<sector>.light-industrial.service.heat.drying,light-industrial,Service,Tech Compete,GJ process heat,all,technology database hierarchy
+<sector>.light-industrial.service.heat.forming-pressing,light-industrial,Service,Tech Compete,GJ process heat,all,technology database hierarchy
+<sector>.light-industrial.service.heat.heat-treatment,light-industrial,Service,Tech Compete,GJ process heat,all,technology database hierarchy
+<sector>.light-industrial.service.heat.metal-melting,light-industrial,Service,Tech Compete,GJ process heat,all,technology database hierarchy
+<sector>.light-industrial.service.heat.process-heating,light-industrial,Service,Tech Compete,GJ process heat,all,technology database hierarchy
+<sector>.light-industrial.service.hvac,light-industrial,Service,Fixed Ratio,,all,technology database hierarchy
+<sector>.light-industrial.service.hvac.cooling,light-industrial,Service,Tech Compete,GJ cooling,all,technology database hierarchy
+<sector>.light-industrial.service.hvac.heating,light-industrial,Service,Tech Compete,GJ heat,all,technology database hierarchy
+<sector>.light-industrial.service.lighting,light-industrial,Service,Tech Compete,Mlm-h,all,technology database hierarchy
+<sector>.light-industrial.service.machine-drive,light-industrial,Service,Tech Compete,GJ useful output,all,technology database hierarchy
+<sector>.light-industrial.service.off-road-transport,light-industrial,Service,Tech Compete,GJ mobile work,all,technology database hierarchy
+<sector>.light-industrial.service.refrigeration,light-industrial,Service,Tech Compete,GJ cooling,all,technology database hierarchy
+<sector>.light-industrial.service.steam,light-industrial,Service,Tech Compete,GJ steam,all,technology database hierarchy
+<sector>.light-industrial.feedstock,light-industrial,Service,Fixed Ratio,million 2017 CAD GDP,all,"build-added node, not in the hierarchy (D4 in the decision log)"

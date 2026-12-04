@@ -1,0 +1,9 @@
+﻿sector,branch,region,archetype,value,grade,source-to-find,note
+light-industrial,<sector>.light-industrial.service.machine-drive,all,motor_induction-standard,0.8,judgement,Canadian industrial motor stock by efficiency class around 2000 (NRCan motor regulations impact studies),"assumed competition (L4): Brad sets the targets in the estimated-share notebook"
+light-industrial,<sector>.light-industrial.service.machine-drive,all,motor_premium-efficiency,0.2,judgement,as above,
+light-industrial,<sector>.light-industrial.service.lighting,all,lighting_fluorescent-t12,0.4,judgement,Industrial lighting stock by lamp type around 2000 (NRCan or US DOE lighting market characterization 2001),"assumed competition (L4)"
+light-industrial,<sector>.light-industrial.service.lighting,all,lighting_fluorescent-t8,0.3,judgement,as above,
+light-industrial,<sector>.light-industrial.service.lighting,all,lighting_hid,0.3,judgement,as above,
+light-industrial,<sector>.light-industrial.service.refrigeration,all,chiller_vapour-compression,1,judgement,Industrial refrigeration stock by type (food processing),"assumed competition (L4)"
+light-industrial,<sector>.light-industrial.service.hvac.cooling,all,chiller_hvac,1,judgement,Industrial HVAC cooling stock by type,"assumed competition (L4)"
+light-industrial,<sector>.light-industrial.service.heat.forming-pressing,all,press_hot-platen,1,judgement,Panel press heating by fuel (wood panel mills),"assumed competition (L4); both archetypes are judgements"
