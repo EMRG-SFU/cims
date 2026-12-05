@@ -14,7 +14,8 @@ On the sector's model files (data/model/sector/<sector>/) and its records:
      model file defines (fuels, regions, other sectors)
   3. every Tech Compete node has technologies, and its 2000 market_share_total
      sums to 1 (0.999-1.001)
-  4. the product mix sums to 1 by region and year
+  4. the product mix sums to 1 by region and year (sectors in PRODUCT_MIX, whose product
+     node splits activity among products; coal mining's product node requests a chain)
   5. every node in hierarchy-node.csv for the sector appears in each region's file
   6. every judgement row in industrial-base-year-share.csv names a document to find
   7. the regional blend nodes (data/model/sector/fuel-blend/) exist for every blend
@@ -36,6 +37,7 @@ from CIMS.data_processing.model import structure as st
 
 
 KNOWN_DIRS: list = []
+PRODUCT_MIX = {'light-industrial'}
 
 
 def _defined_elsewhere() -> set[str]:
@@ -86,7 +88,8 @@ def check(sector_name: str) -> list[str]:
                 total = sum(float(v) for v in ms['Value'] if v != '')
                 if not 0.999 <= total <= 1.001:
                     fails.append(f'{f.name}: {b}: 2000 market_share_total sums to {total:.4f}')
-        mix = req.filter(pl.col('Branch') == f'{region_node}.{sector_name}.product')
+        mix = req.filter((pl.col('Branch') == f'{region_node}.{sector_name}.product')
+                         & pl.lit(sector_name in PRODUCT_MIX))
         # a target with one blank-year row holds that value in every year (collapse_constant_years);
         # otherwise a year's value holds until the next given year
         series = defaultdict(dict)
@@ -101,7 +104,7 @@ def check(sector_name: str) -> list[str]:
                 tot += s_[str(given[-1])] if given else s_.get('', 0.0)
             by_year[y] = tot
         for y, v in sorted(by_year.items()):
-            if not 0.999 <= v <= 1.001:
+            if sector_name in PRODUCT_MIX and not 0.999 <= v <= 1.001:
                 fails.append(f'{f.name}: product mix sums to {v:.4f} in {y or "(all years)"}')
         for t in sorted(node_templates):
             n = next(x for x in st.nodes(sector_name) if x['branch'] == t)

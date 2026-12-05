@@ -26,3 +26,28 @@
 <sector>.light-industrial.service.off-road-transport,Light Industrial.Service.Off Road Transport
 <sector>.light-industrial.service.refrigeration,Light Industrial.Service.Refrigeration
 <sector>.light-industrial.service.steam,Light Industrial.Service.Steam
+<sector>.coal-mining,Coal Mining
+<sector>.coal-mining.product,Coal Mining.Product
+<sector>.coal-mining.product.raw-product,Coal Mining.Product.Raw Product
+<sector>.coal-mining.product.raw-product.extraction,Coal Mining.Product.Raw Product.Extraction
+<sector>.coal-mining.product.raw-product.mine-methane,Coal Mining.Product.Raw Product.Mine Methane
+<sector>.coal-mining.product.size-reduced-product,Coal Mining.Product.Size Reduced Product
+<sector>.coal-mining.product.size-reduced-product.crushing,Coal Mining.Product.Size Reduced Product.Crushing
+<sector>.coal-mining.product.coal-preparation,Coal Mining.Product.Coal Preparation
+<sector>.coal-mining.product.coal-preparation.washing,Coal Mining.Product.Coal Preparation.Washing
+<sector>.coal-mining.product.coal-preparation.drying,Coal Mining.Product.Coal Preparation.Drying
+<sector>.coal-mining.product.coal-preparation.tailings-disposal,Coal Mining.Product.Coal Preparation.Tailings Disposal
+<sector>.coal-mining.product.simplified-extraction,Coal Mining.Product.Simplified Extraction
+<sector>.coal-mining.service,Coal Mining.Service
+<sector>.coal-mining.service.mine-haulage,Coal Mining.Service.Mine Haulage
+<sector>.coal-mining.service.off-road-transport,Coal Mining.Service.Off Road Transport
+<sector>.coal-mining.service.machine-drive,Coal Mining.Service.Machine Drive
+<sector>.coal-mining.service.machine-drive.compressed-air,Coal Mining.Service.Machine Drive.Compressed Air
+<sector>.coal-mining.service.machine-drive.fans-and-blowers,Coal Mining.Service.Machine Drive.Fans And Blowers
+<sector>.coal-mining.service.machine-drive.materials-handling,Coal Mining.Service.Machine Drive.Materials Handling
+<sector>.coal-mining.service.machine-drive.materials-processing,Coal Mining.Service.Machine Drive.Materials Processing
+<sector>.coal-mining.service.machine-drive.pumps,Coal Mining.Service.Machine Drive.Pumps
+<sector>.coal-mining.service.hvac,Coal Mining.Service.Hvac
+<sector>.coal-mining.service.hvac.cooling,Coal Mining.Service.Hvac.Cooling
+<sector>.coal-mining.service.hvac.heating,Coal Mining.Service.Hvac.Heating
+<sector>.coal-mining.service.lighting,Coal Mining.Service.Lighting

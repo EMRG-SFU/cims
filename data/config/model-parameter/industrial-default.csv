@@ -12,3 +12,20 @@
 <sector>.light-industrial.service.off-road-transport,10,0.5,judgement: no old node; as Motive Power
 <sector>.light-industrial.service.refrigeration,10,0.5,judgement: no old node; as HVAC
 <sector>.light-industrial.service.steam,10,0.4,old Light Industrial.Steam (fixed_data)
+<sector>.coal-mining.product.raw-product.extraction,10,0.25,old Coal Mining.Coal.Raw Product.Extraction (fixed_data)
+<sector>.coal-mining.product.raw-product.mine-methane,10,0.25,judgement: no old node; as Extraction
+<sector>.coal-mining.product.size-reduced-product.crushing,10,0.25,old Coal Mining.Coal.Size Reduced Product.Primary Crushing (fixed_data)
+<sector>.coal-mining.product.coal-preparation.washing,10,0.25,old Coal Mining.Coal.Metallurgical Finishing.Washing (fixed_data)
+<sector>.coal-mining.product.coal-preparation.drying,10,0.25,old Coal Mining.Coal.Metallurgical Finishing.Cleaning (fixed_data)
+<sector>.coal-mining.product.coal-preparation.tailings-disposal,10,0.25,old Coal Mining.Coal.Metallurgical Finishing.Tailings Disposal (fixed_data)
+<sector>.coal-mining.product.simplified-extraction,10,0.25,"old Coal Mining.Coal.Extraction (fixed_data, NB and NS)"
+<sector>.coal-mining.service.mine-haulage,10,0.25,old Coal Mining.Coal.Raw Product.Transportation (fixed_data)
+<sector>.coal-mining.service.off-road-transport,10,0.25,judgement: no old node; as Transportation
+<sector>.coal-mining.service.machine-drive.compressed-air,10,0.5,old Coal Mining.Compression (fixed_data)
+<sector>.coal-mining.service.machine-drive.fans-and-blowers,10,0.5,old Coal Mining.Ventilation (fixed_data)
+<sector>.coal-mining.service.machine-drive.materials-handling,10,0.5,old Coal Mining.Conveyance (fixed_data)
+<sector>.coal-mining.service.machine-drive.materials-processing,10,0.5,old Coal Mining.Machine Drive (fixed_data)
+<sector>.coal-mining.service.machine-drive.pumps,10,0.5,old Coal Mining.Pumping (fixed_data)
+<sector>.coal-mining.service.hvac.cooling,10,0.5,old Coal Mining.HVAC.Space Cooling (fixed_data)
+<sector>.coal-mining.service.hvac.heating,10,0.5,old Coal Mining.HVAC.Space Heating (fixed_data)
+<sector>.coal-mining.service.lighting,10,0.5,old Coal Mining.Lighting (fixed_data)

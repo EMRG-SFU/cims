@@ -1,5 +1,5 @@
-CIMS,CER (Grouped),structure-source,energy-source,fuel-market
-Coal Mining,Industrial,fixed-data,cer,industrial
+﻿CIMS,CER (Grouped),structure-source,energy-source,fuel-market
+Coal Mining,Industrial,hierarchy,cer,industrial
 Natural Gas,Industrial,fixed-data,cer,industrial
 Petroleum Crude,Industrial,fixed-data,cer,industrial
 Petroleum Refining,Industrial,fixed-data,cer,industrial

@@ -19,3 +19,48 @@ Light Industrial.Water Heating,light-industrial.service.heat.process-heating,jud
 Light Industrial.HVAC,light-industrial.service.hvac,same,,
 Light Industrial.HVAC.Ventilation AC,light-industrial.service.hvac,split,,old HVAC systems carry both heating and cooling
 Light Industrial.Lighting,light-industrial.service.lighting,same,,
+Coal Mining,coal-mining,same,,sector head
+Coal Mining.Coal,coal-mining.product,same,,product node
+Coal Mining.Coal.Raw Product,coal-mining.product.raw-product,same,,
+Coal Mining.Coal.Raw Product.Extraction,coal-mining.product.raw-product.extraction,same,,
+Coal Mining.Coal.Raw Product.Transportation,coal-mining.service.mine-haulage,same,,haulage is requested by the extraction archetypes
+Coal Mining.Coal.Raw Product.Mine Ventilation,coal-mining.service.machine-drive.fans-and-blowers,same,,ventilation goes to fans and blowers (Brad 2026-11-29)
+Coal Mining.Coal.Size Reduced Product,coal-mining.product.size-reduced-product,same,,
+Coal Mining.Coal.Size Reduced Product.Primary Crushing,coal-mining.product.size-reduced-product.crushing,same,,
+Coal Mining.Coal.Size Reduced Product.Primary Milling,coal-mining.product.size-reduced-product.crushing,judgement,,milling removed from the hierarchy (Brad 2026-12-03)
+Coal Mining.Coal.Size Reduced Product.Secondary Milling,coal-mining.product.size-reduced-product.crushing,judgement,,as Primary Milling
+Coal Mining.Coal.Metallurgical Finishing,coal-mining.product.coal-preparation,same,,
+Coal Mining.Coal.Metallurgical Finishing.Washing,coal-mining.product.coal-preparation.washing,same,,
+Coal Mining.Coal.Metallurgical Finishing.Cleaning,coal-mining.product.coal-preparation.drying,same,,the old Cleaning technologies are thermal dryers
+Coal Mining.Coal.Metallurgical Finishing.Tailings Disposal,coal-mining.product.coal-preparation.tailings-disposal,same,,
+Coal Mining.Coal.Extraction,coal-mining.product.simplified-extraction,same,,NB and NS
+Coal Mining.Coal.Production,coal-mining.product.simplified-extraction,judgement,,NB and NS: the whole mines carry production
+Coal Mining.HVAC,coal-mining.service.hvac,same,,
+Coal Mining.HVAC.Space Heating,coal-mining.service.hvac.heating,same,,
+Coal Mining.HVAC.Space Cooling,coal-mining.service.hvac.cooling,same,,
+Coal Mining.Lighting,coal-mining.service.lighting,same,,
+Coal Mining.Compression,coal-mining.service.machine-drive.compressed-air,same,,
+Coal Mining.Compression.Small,coal-mining.service.machine-drive.compressed-air,same,,
+Coal Mining.Compression.Large,coal-mining.service.machine-drive.compressed-air,same,,
+Coal Mining.Ventilation,coal-mining.service.machine-drive.fans-and-blowers,same,,
+Coal Mining.Conveyance,coal-mining.service.machine-drive.materials-handling,same,,
+Coal Mining.Pumping,coal-mining.service.machine-drive.pumps,same,,
+Coal Mining.Pumping.General,coal-mining.service.machine-drive.pumps,same,,
+Coal Mining.Pumping.General.Small,coal-mining.service.machine-drive.pumps,same,,
+Coal Mining.Pumping.General.Large,coal-mining.service.machine-drive.pumps,same,,
+Coal Mining.Pumping.Slurry Stock,coal-mining.service.machine-drive.pumps,same,,
+Coal Mining.Pumping.Slurry Stock.Small,coal-mining.service.machine-drive.pumps,same,,
+Coal Mining.Pumping.Slurry Stock.Large,coal-mining.service.machine-drive.pumps,same,,
+Coal Mining.Pumping.Precision,coal-mining.service.machine-drive.pumps,same,,
+Coal Mining.Pumping.Precision.Small,coal-mining.service.machine-drive.pumps,same,,
+Coal Mining.Pumping.Precision.Large,coal-mining.service.machine-drive.pumps,same,,
+Coal Mining.Direct Drive,coal-mining.service.machine-drive.materials-processing,same,,
+Coal Mining.Machine Drive,coal-mining.service.machine-drive.materials-processing,same,,
+Coal Mining.Machine Drive.Size 1,coal-mining.service.machine-drive.materials-processing,same,,
+Coal Mining.Machine Drive.Size 2,coal-mining.service.machine-drive.materials-processing,same,,
+Coal Mining.Machine Drive.Size 3,coal-mining.service.machine-drive.materials-processing,same,,
+Coal Mining.Machine Drive.Size 4,coal-mining.service.machine-drive.materials-processing,same,,
+Coal Mining.Machine Drive.Size 5,coal-mining.service.machine-drive.materials-processing,same,,
+Coal Mining.Machine Drive.Size 6,coal-mining.service.machine-drive.materials-processing,same,,
+Coal Mining.Methane Blend,fuel-blend.industrial.pipeline-gas,same,,IA26: the regional industrial pipeline-gas node (its technologies come from the old Light Industrial Methane Blend)
+Coal Mining.Feedstock,coal-mining.product,split,,feedstock (lubricants) is requested by the product node per tonne

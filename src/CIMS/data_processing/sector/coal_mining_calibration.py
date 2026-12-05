@@ -41,11 +41,36 @@ from CIMS.data_processing.utils.calibration_helpers import (
     build_nir_emissions,
 )
 from CIMS.data_processing.utils.output_builder import write_per_region_csvs
+from CIMS.data_processing.model import structure as _structure
 
 # ── configuration ─────────────────────────────────────────────────────────────
 OUTPUT_DIR = paths.CALIBRATION_TARGETS / 'coal-mining'
 
 SECTOR_NAME = 'Coal Mining'
+
+
+# ── hierarchy ─────────────────────────────────────────────────────────────────
+
+def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
+    """Rename the sector-head targets onto coal-mining and add the mine-methane share target.
+
+    The old Raw Product.Transportation diesel target (all of the sector's diesel) is left
+    out: haulage is only part of the diesel now, and the head target holds all of it.
+    """
+    from CIMS.data_processing.sector import coal_mining_hierarchy as h
+    parts = []
+    for region in output['Region'].unique().sort().to_list():
+        m = _structure.rename_map(region)
+        part = output.filter((pl.col('Region') == region)
+                             & (pl.col('Branch') == f'CIMS.CAN.{region}.Coal Mining'))
+        parts.append(part.with_columns(pl.col('Branch').replace(m)))
+    renamed = pl.concat(parts, how='vertical_relaxed').with_columns(pl.lit(h.SECTOR).alias('Sector'))
+    dropped = output.height - renamed.height
+    if dropped:
+        print(f'  Left out {dropped:,} target rows on old sub-nodes (Raw Product.Transportation)')
+    shares = h.market_share_target_rows(renamed['Region'].unique().sort().to_list())
+    print(f'  Mine-methane share targets: {shares.height:,} rows')
+    return pl.concat([renamed.cast(pl.Utf8), shares], how='vertical_relaxed').select(OUTPUT_COLS)
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -93,6 +118,10 @@ def main() -> pl.DataFrame:
             print(f'  Dropped {dropped_count:,} rows for regions without Coal Mining')
 
     output = filter_excluded_branches(output)
+
+    if _structure.on_hierarchy(SECTOR_NAME):
+        print('structure-source = hierarchy: renaming targets onto the new nodes...')
+        output = _to_hierarchy(output)
 
     regions = write_per_region_csvs(output, OUTPUT_DIR, 'coal-mining', skip_if_all_zero=True)
 

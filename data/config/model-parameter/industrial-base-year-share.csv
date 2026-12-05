@@ -7,3 +7,30 @@ light-industrial,<sector>.light-industrial.service.lighting,all,lighting_hid,0.3
 light-industrial,<sector>.light-industrial.service.refrigeration,all,chiller_vapour-compression,1,judgement,Industrial refrigeration stock by type (food processing),"assumed competition (L4)"
 light-industrial,<sector>.light-industrial.service.hvac.cooling,all,chiller_hvac,1,judgement,Industrial HVAC cooling stock by type,"assumed competition (L4)"
 light-industrial,<sector>.light-industrial.service.heat.forming-pressing,all,press_hot-platen,1,judgement,Panel press heating by fuel (wood panel mills),"assumed competition (L4); both archetypes are judgements"
+coal-mining,<sector>.coal-mining.product.raw-product.extraction,BC,mine_open-pit-coal-excavation,0.98,judgement,"Canadian coal mines by type around 2000 (NRCan Canadian Minerals Yearbook, coal chapter; BC and AB mine lists)",Quinsam the only underground mine (about 0.5 Mt of 26 Mt)
+coal-mining,<sector>.coal-mining.product.raw-product.extraction,BC,mine_underground-coal-cutting,0.02,judgement,as above,
+coal-mining,<sector>.coal-mining.product.raw-product.extraction,AB,mine_open-pit-coal-excavation,0.95,judgement,"Canadian coal mines by type around 2000 (NRCan Canadian Minerals Yearbook, coal chapter; BC and AB mine lists)",Grande Cache underground (about 1.5 Mt of 31 Mt)
+coal-mining,<sector>.coal-mining.product.raw-product.extraction,AB,mine_underground-coal-cutting,0.05,judgement,as above,
+coal-mining,<sector>.coal-mining.product.raw-product.extraction,SK,mine_open-pit-coal-excavation,1.0,judgement,"Canadian coal mines by type around 2000 (NRCan Canadian Minerals Yearbook, coal chapter; BC and AB mine lists)","lignite strip mines (Estevan, Poplar River)"
+coal-mining,<sector>.coal-mining.product.simplified-extraction,NB,mine_open-pit-coal,1.0,judgement,"Canadian coal mines by type around 2000 (NRCan Canadian Minerals Yearbook, coal chapter; BC and AB mine lists)",Minto strip mining
+coal-mining,<sector>.coal-mining.product.simplified-extraction,NS,mine_underground-coal,1.0,judgement,"Canadian coal mines by type around 2000 (NRCan Canadian Minerals Yearbook, coal chapter; BC and AB mine lists)",Phalen and Prince collieries
+coal-mining,<sector>.coal-mining.product.raw-product.mine-methane,all,no-abatement_coal-mine-methane,1.0,judgement,NIR coal-mine methane recovery (none reported for Canada around 2000),C3: base year all no abatement
+coal-mining,<sector>.coal-mining.product.size-reduced-product.crushing,all,crusher_mining,1.0,judgement,Coal preparation plant equipment (crushers and screens; ore sorting is not used for coal),
+coal-mining,<sector>.coal-mining.product.coal-preparation.washing,all,separator_gravity-magnetic,1.0,judgement,the only archetype,
+coal-mining,<sector>.coal-mining.product.coal-preparation.drying,all,dryer_rotary-direct-fired,1.0,judgement,BC and AB thermal dryers by fuel (old Cleaning shares: coal- and gas-fired dryers),the old coal-fired dryers have no archetype; coal dryers burn gas here
+coal-mining,<sector>.coal-mining.product.coal-preparation.tailings-disposal,all,separator_thickening-filtration,1.0,judgement,Coal tailings practice around 2000 (thickeners and ponds; dry stacking later),
+coal-mining,<sector>.coal-mining.service.mine-haulage,all,haul-truck_diesel,1.0,derived,,the build splits haulage between diesel trucks (open pit) and hoists (underground) by each region's extraction shares; this row is the fallback
+coal-mining,<sector>.coal-mining.service.off-road-transport,all,mobile-equipment_diesel,1.0,judgement,Mine support fleet by fuel (CEUD has no coal-mining split),
+coal-mining,<sector>.coal-mining.service.machine-drive.compressed-air,all,compressor_air-system,1.0,judgement,Industrial compressed-air system stock around 2000,
+coal-mining,<sector>.coal-mining.service.machine-drive.fans-and-blowers,all,fan_system,1.0,judgement,Mine ventilation fan stock around 2000 (old Ventilation: mostly low-efficiency fans),
+coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_induction-standard,0.85,judgement,old Conveyance and Machine Drive shares (85% standard motors),
+coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_premium-efficiency,0.15,judgement,as above,
+coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,motor_induction-standard,0.85,judgement,as above,
+coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,motor_premium-efficiency,0.15,judgement,as above,
+coal-mining,<sector>.coal-mining.service.machine-drive.pumps,all,pump_system,1.0,judgement,old Pumping shares (85% low-efficiency pumps),
+coal-mining,<sector>.coal-mining.service.hvac.cooling,all,chiller_hvac,1.0,judgement,old Space Cooling (all electric),
+coal-mining,<sector>.coal-mining.service.hvac.heating,all,resistance-heater_hvac,0.8,judgement,"old Space Heating shares (about 80% electric, 20% gas in BC and AB)",
+coal-mining,<sector>.coal-mining.service.hvac.heating,all,hvac-heater_fuel-fired,0.2,judgement,as above,
+coal-mining,<sector>.coal-mining.service.lighting,all,lighting_fluorescent-t12,0.4,judgement,"old Lighting shares (56% base, 35% more efficient, 9% most efficient)",
+coal-mining,<sector>.coal-mining.service.lighting,all,lighting_hid,0.4,judgement,as above,
+coal-mining,<sector>.coal-mining.service.lighting,all,lighting_fluorescent-t8,0.2,judgement,as above,

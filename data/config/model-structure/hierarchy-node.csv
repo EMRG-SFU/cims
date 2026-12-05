@@ -24,3 +24,28 @@
 <sector>.light-industrial.service.off-road-transport,light-industrial,Service,Tech Compete,GJ mobile work,all,technology database hierarchy
 <sector>.light-industrial.service.refrigeration,light-industrial,Service,Tech Compete,GJ cooling,all,technology database hierarchy
 <sector>.light-industrial.service.steam,light-industrial,Service,Tech Compete,GJ steam,all,technology database hierarchy
+<sector>.coal-mining,coal-mining,Sector,Sector,t coal,all,technology database hierarchy
+<sector>.coal-mining.product,coal-mining,Service,Fixed Ratio,t coal,all,technology database hierarchy
+<sector>.coal-mining.product.raw-product,coal-mining,Service,Fixed Ratio,t coal,AB;BC;SK,technology database hierarchy
+<sector>.coal-mining.product.raw-product.extraction,coal-mining,Service,Tech Compete,t coal,AB;BC;SK,technology database hierarchy
+<sector>.coal-mining.product.raw-product.mine-methane,coal-mining,Service,Tech Compete,t CH4,AB;BC;SK,technology database hierarchy
+<sector>.coal-mining.product.size-reduced-product,coal-mining,Service,Fixed Ratio,t coal,AB;BC;SK,technology database hierarchy
+<sector>.coal-mining.product.size-reduced-product.crushing,coal-mining,Service,Tech Compete,t coal,AB;BC;SK,technology database hierarchy
+<sector>.coal-mining.product.coal-preparation,coal-mining,Service,Fixed Ratio,t coal,AB;BC,technology database hierarchy
+<sector>.coal-mining.product.coal-preparation.washing,coal-mining,Service,Tech Compete,t coal,AB;BC,technology database hierarchy
+<sector>.coal-mining.product.coal-preparation.drying,coal-mining,Service,Tech Compete,t coal,AB;BC,technology database hierarchy
+<sector>.coal-mining.product.coal-preparation.tailings-disposal,coal-mining,Service,Tech Compete,t coal,AB;BC,technology database hierarchy
+<sector>.coal-mining.product.simplified-extraction,coal-mining,Service,Tech Compete,t coal,NB;NS,technology database hierarchy
+<sector>.coal-mining.service,coal-mining,Service,Fixed Ratio,,all,technology database hierarchy
+<sector>.coal-mining.service.mine-haulage,coal-mining,Service,Tech Compete,t rock moved,AB;BC;SK,technology database hierarchy
+<sector>.coal-mining.service.off-road-transport,coal-mining,Service,Tech Compete,GJ mobile work,AB;BC;SK,technology database hierarchy
+<sector>.coal-mining.service.machine-drive,coal-mining,Service,Fixed Ratio,,all,technology database hierarchy
+<sector>.coal-mining.service.machine-drive.compressed-air,coal-mining,Service,Tech Compete,GJ useful output,all,technology database hierarchy
+<sector>.coal-mining.service.machine-drive.fans-and-blowers,coal-mining,Service,Tech Compete,GJ useful output,all,technology database hierarchy
+<sector>.coal-mining.service.machine-drive.materials-handling,coal-mining,Service,Tech Compete,GJ shaft work,all,technology database hierarchy
+<sector>.coal-mining.service.machine-drive.materials-processing,coal-mining,Service,Tech Compete,GJ shaft work,all,technology database hierarchy
+<sector>.coal-mining.service.machine-drive.pumps,coal-mining,Service,Tech Compete,GJ useful output,all,technology database hierarchy
+<sector>.coal-mining.service.hvac,coal-mining,Service,Fixed Ratio,,all,technology database hierarchy
+<sector>.coal-mining.service.hvac.cooling,coal-mining,Service,Tech Compete,GJ cooling,all,technology database hierarchy
+<sector>.coal-mining.service.hvac.heating,coal-mining,Service,Tech Compete,GJ heat,all,technology database hierarchy
+<sector>.coal-mining.service.lighting,coal-mining,Service,Tech Compete,Mlm-h,all,technology database hierarchy

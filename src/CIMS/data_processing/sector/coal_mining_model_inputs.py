@@ -77,6 +77,7 @@ from CIMS.data_processing.utils.currency import write_model_csv
 from CIMS.data_processing.utils.collapse_constant_years import collapse_constant_years
 from CIMS.data_processing.utils.drop_zero_activity import drop_zero_activity_regions
 from CIMS.data_processing.utils.feedstock_demand import build_feedstock_rows_all_regions
+from CIMS.data_processing.model import structure as _structure
 
 # ── configuration ──────────────────────────────────────────────────────────────
 FIXED_INPUT_DIR = paths.FIXED_DATA / 'coal_mining'
@@ -239,6 +240,62 @@ def _build_feedstock_rows(coal: pl.DataFrame) -> pl.DataFrame:
     )
 
 
+# ── hierarchy build ────────────────────────────────────────────────────────────
+
+def _main_hierarchy() -> pl.DataFrame:
+    """Coal Mining from the hierarchy records (structure-source = hierarchy)."""
+    import csv as _csv
+    from CIMS.data_processing.sector import coal_mining_hierarchy as h
+
+    coal = _coal_mining_mod.main()
+    multipliers = pl.from_pandas(_energy_price_mod.load_multipliers())
+    total_rows = _build_total_rows(coal)
+    regions = total_rows['Region'].unique().sort().to_list()
+    # the region requests the sector head in t (activity in kt), and the head carries the prices
+    old_rows = pl.concat([
+        total_rows.with_columns((pl.col('Value').cast(pl.Float64) * 1000).cast(pl.Utf8).alias('Value'),
+                                pl.lit('t coal').alias('Unit')),
+        _build_price_rows(multipliers),
+    ], how='diagonal_relaxed').select(OUTPUT_COLS)
+
+    schema = {c: pl.Utf8 for c in OUTPUT_COLS}
+    parts, log = [], []
+    for region in regions:
+        rename = _structure.rename_map(region)
+        renamed = old_rows.filter(pl.col('Region') == region).with_columns(
+            pl.col('Branch').replace(rename), pl.col('Target').replace(rename), pl.lit(h.SECTOR).alias('Sector'))
+        rows = _structure.node_rows(h.NAME, h.SECTOR, region)
+        rows.append(_structure.row(h.head(region), region, h.SECTOR, 'service_request', 1.0, type_='Sector',
+                                   target=f'{h.head(region)}.product', unit='t coal',
+                                   source='every tonne of marketable coal'))
+        rows += h.product_request_rows(region, log)
+        rows += h.tech_rows(region, log)
+        parts += [pl.DataFrame(rows, schema=schema), renamed.cast(pl.Utf8)]
+        print(f'  {region}: {sum(len(p) for p in parts[-2:]):,} rows')
+    output = pl.concat(parts, how='vertical_relaxed').select(OUTPUT_COLS)
+
+    paths.LOGS.mkdir(parents=True, exist_ok=True)
+    log_path = paths.LOGS / 'coal-mining_hierarchy-build.csv'
+    with open(log_path, 'w', encoding='utf-8-sig', newline='') as fh:
+        w = _csv.writer(fh, lineterminator='\n')
+        w.writerow(['item', 'issue'])
+        w.writerows(sorted(set(log)))
+    print(f'  Build notes: {len(set(log))} (→ {log_path})')
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    for region in regions:
+        region_df = collapse_constant_years(output.filter(pl.col('Region') == region))
+        out_path = OUTPUT_DIR / f'coal-mining_{paths.region_file_code(region)}.csv'
+        write_model_csv(region_df, out_path)
+        print(f'  Wrote {len(region_df):,} rows → {out_path.name}')
+    print(f'\n✅ Coal Mining model inputs complete (hierarchy)')
+    print(f'   Total rows:  {len(output):,}')
+    return output
+
+
+SECTOR_NAME = 'Coal Mining'
+
+
 # ── main ───────────────────────────────────────────────────────────────────────
 
 def main() -> pl.DataFrame:
@@ -246,6 +303,10 @@ def main() -> pl.DataFrame:
     print('=' * 60)
     print('COAL MINING MODEL INPUTS')
     print('=' * 60)
+
+    if _structure.on_hierarchy(SECTOR_NAME):
+        print('structure-source = hierarchy (config/mapping/sector.csv)')
+        return _main_hierarchy()
 
     print('\nFlattening fixed structural data...')
     fixed = read_fixed_data_folder(FIXED_INPUT_DIR)

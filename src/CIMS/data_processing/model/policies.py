@@ -22,6 +22,22 @@ from CIMS.data_processing.common import paths
 from CIMS.data_processing.model import structure as st
 
 
+def _per_kt_to_per_t(d, mask):
+    """A renamed row priced per kt on a node now counted in t (coal mining) is restated per t."""
+    if 'Unit' not in d.columns or 'Value' not in d.columns:
+        return d
+    cand = d.filter(pl.col('Unit').fill_null('').str.ends_with('/kt'))
+    if cand.is_empty():
+        return d
+    per_t = [b for b in cand['Branch'].unique().to_list()
+             if (st.node_of(b) or {}).get('service-unit', '').startswith('t ')]
+    hit = pl.col('Unit').fill_null('').str.ends_with('/kt') & pl.col('Branch').is_in(per_t)
+    return d.with_columns(
+        pl.when(hit).then((pl.col('Value').cast(pl.Float64, strict=False) / 1000).cast(pl.Utf8))
+        .otherwise(pl.col('Value')).alias('Value'),
+        pl.when(hit).then(pl.col('Unit').str.replace(r'/kt$', '/t')).otherwise(pl.col('Unit')).alias('Unit'))
+
+
 def main() -> int:
     src, dst = paths.POLICIES, paths.POLICIES_BUILT
     if not src.is_dir():
@@ -58,6 +74,7 @@ def main() -> int:
             pl.col('Branch').replace(mapping))
         if 'Target' in d.columns:
             d = d.with_columns(pl.col('Target').replace(mapping))
+        d = _per_kt_to_per_t(d, mask)
         with open(out, 'w', encoding='utf-8', newline='') as fh:
             fh.write(d.write_csv())
     if unmapped:

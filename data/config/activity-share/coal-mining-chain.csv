@@ -1,0 +1,21 @@
+﻿region,branch,target,value,unit,grade,source,note
+AB,<sector>.coal-mining.product,<sector>.coal-mining.product.raw-product,1,t per t,structure,hierarchy,every tonne is mined
+BC,<sector>.coal-mining.product,<sector>.coal-mining.product.raw-product,1,t per t,structure,hierarchy,every tonne is mined
+SK,<sector>.coal-mining.product,<sector>.coal-mining.product.raw-product,1,t per t,structure,hierarchy,every tonne is mined
+AB,<sector>.coal-mining.product,<sector>.coal-mining.product.size-reduced-product,1,t per t,structure,hierarchy,every tonne is crushed
+BC,<sector>.coal-mining.product,<sector>.coal-mining.product.size-reduced-product,1,t per t,structure,hierarchy,every tonne is crushed
+SK,<sector>.coal-mining.product,<sector>.coal-mining.product.size-reduced-product,1,t per t,structure,hierarchy,every tonne is crushed
+NB,<sector>.coal-mining.product,<sector>.coal-mining.product.simplified-extraction,1,t per t,structure,hierarchy,simplified chain (C1)
+NS,<sector>.coal-mining.product,<sector>.coal-mining.product.simplified-extraction,1,t per t,structure,hierarchy,simplified chain (C1)
+AB,<sector>.coal-mining.product.raw-product,<sector>.coal-mining.product.raw-product.extraction,1.12921654,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),old Raw Product -> Extraction: run-of-mine per marketable tonne
+BC,<sector>.coal-mining.product.raw-product,<sector>.coal-mining.product.raw-product.extraction,1.452392603,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),as AB
+SK,<sector>.coal-mining.product.raw-product,<sector>.coal-mining.product.raw-product.extraction,1.0,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),as AB (lignite is not washed)
+AB,<sector>.coal-mining.product.size-reduced-product,<sector>.coal-mining.product.size-reduced-product.crushing,1.086583485,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),old Size Reduced Product -> Primary Crushing
+BC,<sector>.coal-mining.product.size-reduced-product,<sector>.coal-mining.product.size-reduced-product.crushing,1.51200215,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),as AB
+SK,<sector>.coal-mining.product.size-reduced-product,<sector>.coal-mining.product.size-reduced-product.crushing,1.0,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),as AB
+AB,<sector>.coal-mining.product.coal-preparation,<sector>.coal-mining.product.coal-preparation.washing,0.988515239,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),old Metallurgical Finishing -> Washing
+BC,<sector>.coal-mining.product.coal-preparation,<sector>.coal-mining.product.coal-preparation.washing,0.988515239,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),old Metallurgical Finishing -> Washing
+AB,<sector>.coal-mining.product.coal-preparation,<sector>.coal-mining.product.coal-preparation.drying,0.988515239,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),old Metallurgical Finishing -> Cleaning (thermal drying)
+BC,<sector>.coal-mining.product.coal-preparation,<sector>.coal-mining.product.coal-preparation.drying,0.988515239,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),old Metallurgical Finishing -> Cleaning (thermal drying)
+AB,<sector>.coal-mining.product.coal-preparation,<sector>.coal-mining.product.coal-preparation.tailings-disposal,0.480612598,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),old Metallurgical Finishing -> Tailings Disposal
+BC,<sector>.coal-mining.product.coal-preparation,<sector>.coal-mining.product.coal-preparation.tailings-disposal,0.480612598,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),old Metallurgical Finishing -> Tailings Disposal
