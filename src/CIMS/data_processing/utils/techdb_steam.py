@@ -218,8 +218,8 @@ STEAM_TECHS = [
     ('Steam Turbine CHP - Heavy Fuel Oil',       'steam-turbine_back-pressure',             'heavy-fuel-oil', 1930),
     ('Steam Turbine CHP - Coal',                 'steam-turbine_back-pressure',             'coal',           1930),
     ('Steam Turbine CHP - Solid Biomass',        'steam-turbine_back-pressure',             'biomass',        1930),
-    ('Steam Turbine CHP CCS - Natural Gas',      'steam-turbine_back-pressure_ccs-diffuse', 'natural-gas',    2030),
-    ('Steam Turbine CHP CCS - Solid Biomass',    'steam-turbine_back-pressure_ccs-diffuse', 'biomass',        2030),
+    # Steam Turbine CHP CCS dropped 2026-12-04: the database retired
+    # steam-turbine_back-pressure_ccs-diffuse (tech_data full check F015, Dec 2: it captured nothing)
     ('Reciprocating Engine CHP - Natural Gas',   'reciprocating-engine_chp',                'natural-gas',    1930),
     ('Industrial Heat Pump',                     'heat-pump_industrial',                    'electricity',    2000),
     ('High Temperature Heat Pump',               'heat-pump_very-high-temperature',         'electricity',    2025),
