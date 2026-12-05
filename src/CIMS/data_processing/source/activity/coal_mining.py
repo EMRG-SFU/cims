@@ -85,7 +85,8 @@ BRITISH COLUMBIA
                   BC = Canada_total (SC46) − Alberta − Saskatchewan
                        − New Brunswick − Nova Scotia
               This residual approach works because Alberta is complete in [SC46]
-              for these years, and Saskatchewan/NB/NS are zero.
+              for these years, Saskatchewan is set from the bituminous split
+              (below), and NB/NS are zero.
 
 ALBERTA
   2000–2007 → [SC48]: all 12 months present, no suppression.
@@ -99,13 +100,19 @@ SASKATCHEWAN
   2000–2001 → [SC48]: complete.
   2002      → [SC48]: 6 of 12 months suppressed. Available months scaled to annual:
                   estimate = observed_sum × 12 / (12 − n_suppressed_months)
-  2003      → [SC48]: all 12 months suppressed. The Canada total implies ~10,700 kt
-              unaccounted. Treated as zero, consistent with reported mine curtailments
-              at Bienfait and Boundary Dam (the gap is flagged in console output).
+  2003      → [SC48]: all 12 months suppressed. Set to the Canada total less the
+              other provinces (about 10,700 kt, in line with 2002 and 2004).
   2004–2007 → [SC48]: complete.
   2008–2013 → [SC46]: complete.
   2014–2018 → [SC46]: partially suppressed. Scaled using same method as 2002.
-  2019+     → Zero (Boundary Dam and Bienfait operations ceased ~2019).
+  2019      → [SC46] suppressed; interpolated between 2018 and 2020.
+  2020+     → [SC46] suppresses Saskatchewan, but its lignite mines (Estevan,
+              Poplar River) still supply SaskPower. Lignite =
+                  Canada total − Canada bituminous (all uses)
+                  − Alberta sub-bituminous (Alberta total × AER sub-bituminous share;
+                    the last AER year's share after it)
+              (C1 in the phase 3a decision log, 2026-12-04; it was zero before,
+              which also put Saskatchewan's lignite into BC's 2021+ residual).
 
 NEW BRUNSWICK
   2000–2003 → [SC48]: complete. Small production from the Minto colliery.
@@ -377,6 +384,16 @@ def main() -> pl.DataFrame:
     sc48_sums, sc48_miss = _build_sc48_lookups()
     sc46_sums, sc46_thermal, sc46_miss = _build_sc46_lookups()
 
+    # Canada bituminous production (all uses), complete years only: with Alberta's
+    # sub-bituminous, it leaves Saskatchewan's lignite as the rest of the Canada total
+    _bit = sc46.filter((pl.col('Coal volume') == 'Production') & (pl.col('GEO') == 'Canada')
+                       & (pl.col('Coal types and uses') == 'Bituminous, all uses'))
+    _bit_n = _bit.group_by('year').agg(pl.col('VALUE').sum().alias('kt'),
+                                        pl.col('VALUE').is_null().sum().alias('missing'),
+                                        pl.len().alias('months'))
+    canada_bit_kt: dict[int, float] = {r['year']: r['kt'] for r in _bit_n.to_dicts()
+                                       if r['missing'] == 0 and r['months'] == 12 and r['kt'] > 0}
+
 
     # ── Scalar lookup helpers ────────────────────────────────────────────────────────
 
@@ -473,7 +490,7 @@ def main() -> pl.DataFrame:
                 sc48_sum('Saskatchewan', y), sc48_missing('Saskatchewan', y)
             )
         elif y == 2003:
-            total[y, 'Saskatchewan'] = 0.0   # all months suppressed; assumed zero
+            total[y, 'Saskatchewan'] = 0.0   # all months suppressed; set from the Canada residual below
         elif y <= 2007:
             total[y, 'Saskatchewan'] = sc48_sum('Saskatchewan', y)
         elif y <= 2013:
@@ -482,8 +499,17 @@ def main() -> pl.DataFrame:
             total[y, 'Saskatchewan'] = scale_partial(
                 sc46_sum('Saskatchewan', y), sc46_missing('Saskatchewan', y)
             )
+        elif y in canada_bit_kt:
+            # [SC46] suppresses Saskatchewan from 2019, but its lignite mines (Estevan,
+            # Poplar River) still supply SaskPower: lignite = Canada total - Canada
+            # bituminous - Alberta sub-bituminous (Alberta total x AER sub-bituminous share)
+            # after the last AER year, at that year's sub-bituminous share of AER production
+            ya = y if y in ab_subbit_kt else max(k for k in ab_subbit_kt if k <= y)
+            aer = ab_subbit_kt[ya] + ab_met_kt.get(ya, 0.0) + ab_thermal_kt.get(ya, 0.0)
+            ab_sub = total[y, 'Alberta'] * (ab_subbit_kt[ya] / aer if aer > 0 else 0.0)
+            total[y, 'Saskatchewan'] = residual_to_nonnegative(canada_kt[y], canada_bit_kt[y], ab_sub)
         else:
-            total[y, 'Saskatchewan'] = 0.0   # mines closed ~2019
+            total[y, 'Saskatchewan'] = 0.0   # set below (interpolated)
 
         met[y, 'Saskatchewan'] = 0.0   # no metallurgical coal
 
@@ -521,6 +547,26 @@ def main() -> pl.DataFrame:
 
         met[y, 'Nova Scotia'] = 0.0   # no metallurgical coal
 
+
+    # ── Saskatchewan gaps ───────────────────────────────────────────────────────────
+    # 2003: all months suppressed; the Canada total less the other provinces is Saskatchewan's
+    # (about 10,700 kt, in line with 2002 and 2004).
+    if 2003 in YEARS:
+        total[2003, 'Saskatchewan'] = residual_to_nonnegative(
+            canada_kt[2003], total[2003, 'British Columbia'], total[2003, 'Alberta'],
+            total[2003, 'New Brunswick'], total[2003, 'Nova Scotia'])
+    # Years with neither monthly data nor a complete Canada bituminous series (2019):
+    # interpolate between the nearest years that have a value.
+    sk_known = {y: total[y, 'Saskatchewan'] for y in YEARS
+                if y <= 2018 or y in canada_bit_kt}
+    for y in YEARS:
+        if y > 2018 and y not in canada_bit_kt:
+            lo = max((k for k in sk_known if k < y), default=None)
+            hi = min((k for k in sk_known if k > y), default=None)
+            if lo is not None and hi is not None:
+                total[y, 'Saskatchewan'] = sk_known[lo] + (sk_known[hi] - sk_known[lo]) * (y - lo) / (hi - lo)
+            elif lo is not None:
+                total[y, 'Saskatchewan'] = sk_known[lo]
 
     # ── BC residual from StatCan Canada total ────────────────────────────────────────
 
