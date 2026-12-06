@@ -89,6 +89,10 @@ def main() -> pl.DataFrame:
 
     print('\nRunning CER demand (cer_resd_demand)...')
     cer_df = _cer_mod.main()
+    if _structure.on_hierarchy(SECTOR_NAME):
+        from CIMS.data_processing.sector import coal_mining_hierarchy as _h
+        print('  AB and SK energy at BC energy per tonne (coal-mining fix 1)...')
+        cer_df = _h.proxy_cer(cer_df)
 
     print('\nBuilding CER energy demand rows...')
     cer_rows = build_cer_energy(cer_df, SECTOR_NAME)

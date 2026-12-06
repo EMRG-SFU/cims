@@ -36,7 +36,13 @@ product node requests what the CER sector energy has beyond it:
   3-year mean of the residual per tonne through 2024, then the 2020-24 mean.
 
 Energy data stay on the CER demand files (energy-source = cer): StatCan RESD and NRCan
-CEUD have no coal-mining split (IA29 open for coal).
+CEUD have no coal-mining split (IA29 open for coal). AB and SK use BC's energy per
+tonne by fuel (proxy_cer; drying fuels by the metallurgical share), since their CER
+energy is about a tenth of BC's per tonne (Brad 2026-12-05, fix 1).
+
+Provincial request factors (config/activity-share/coal-mining-request-scale.csv)
+scale an archetype's request to a node in one province: open-pit haulage is 6 t moved
+per t coal in AB and 3 t in SK, against the database's 10 (fix 2).
 """
 from __future__ import annotations
 
@@ -54,6 +60,13 @@ DISPLAY = 'Coal Mining'
 NAME = SECTOR = 'coal-mining'
 HEAD_T = st.head_template(NAME)
 CHAIN_FILE = paths.CONFIG / 'activity-share' / 'coal-mining-chain.csv'
+SCALE_FILE = paths.CONFIG / 'activity-share' / 'coal-mining-request-scale.csv'
+# CER energy per tonne in AB and SK is about a tenth of BC's and far below what the
+# mines' equipment uses, so their energy is BC's per tonne by fuel, year by year
+# (Brad 2026-12-05, fix 1). Drying fuels follow the metallurgical share (thermal
+# dryers serve washed metallurgical coal).
+PROXY_REGIONS = {'AB': 'BC', 'SK': 'BC'}
+DRYING_FUELS = {'Natural Gas', 'Thermal Coal'}
 BASE_SHARE_FILE = paths.CONFIG / 'model-parameter' / 'industrial-base-year-share.csv'
 DETAILED, SIMPLIFIED, MET_REGIONS = ('AB', 'BC', 'SK'), ('NB', 'NS'), ('AB', 'BC')
 LAST_DATA_YEAR = 2024
@@ -124,13 +137,60 @@ def met_share(region: str) -> pd.Series:
 
 # ── fuels ────────────────────────────────────────────────────────────────────
 
+def proxy_cer(d: pd.DataFrame) -> pd.DataFrame:
+    """Replace the '.Coal Mining' rows of PROXY_REGIONS in a cer_resd_demand frame with the
+    proxy region's energy per tonne by fuel and year x the region's production; drying fuels
+    also x the ratio of metallurgical shares. Other nodes' rows (Raw Product.Transportation)
+    for those regions are dropped. Returns a new frame (GJ, the same columns)."""
+    d = d.copy()
+    d['Value'] = pd.to_numeric(d['Value'], errors='coerce').fillna(0.0)
+    keep = ~(d['Region'].isin(PROXY_REGIONS) & d['Node'].str.startswith('.Coal Mining'))
+    out = [d[keep]]
+    for region, proxy in PROXY_REGIONS.items():
+        src = d[(d['Region'] == proxy) & (d['Node'] == '.Coal Mining')].copy()
+        p_src, p_dst = production_t(proxy), production_t(region)
+        m_src, m_dst = met_share(proxy), met_share(region)
+        def factor(row):
+            y = int(row['Year'])
+            if p_src.get(y, 0) <= 0:
+                return 0.0
+            f = p_dst.get(y, 0.0) / p_src[y]
+            if row['Variable'] in DRYING_FUELS:
+                ms = m_src.get(y, 0.0)
+                f *= (m_dst.get(y, 0.0) / ms) if ms > 0 else 0.0
+            return f
+        src['Value'] = src['Value'] * src.apply(factor, axis=1)
+        src['Region'] = region
+        # the diesel pool at the proxy's intensity, split by the region's own CER mix of
+        # diesel, biodiesel, and renewable diesel (blending follows provincial rules)
+        own = d[(d['Region'] == region) & (d['Node'] == '.Coal Mining') & d['Variable'].isin(DIESEL_FUELS)]
+        own_mix = own.groupby(['Year', 'Variable'])['Value'].sum()
+        is_d = src['Variable'].isin(DIESEL_FUELS)
+        pool = src[is_d].groupby('Year')['Value'].sum()
+        rows = []
+        for y, tot in pool.items():
+            mix = own_mix.get(y)
+            if mix is None or mix.sum() <= 0:
+                mix = pd.Series({'Diesel': 1.0})
+            base = src[is_d & (src['Year'] == y)].iloc[0]
+            for v, q in (mix / mix.sum()).items():
+                r = base.copy()
+                r['Variable'], r['Value'] = v, tot * q
+                rows.append(r)
+        src = pd.concat([src[~is_d], pd.DataFrame(rows)], ignore_index=True)
+        if 'Source' in src.columns:
+            src['Source'] = f'{proxy} energy per tonne (CER demand files) x {region} production (coal-mining fix 1)'
+        out.append(src)
+    return pd.concat(out, ignore_index=True)
+
+
 @lru_cache(maxsize=1)
 def cer_fuels() -> pd.DataFrame:
-    """Coal-mining energy by region, year, and fuel (GJ; CER demand files, sector node)."""
+    """Coal-mining energy by region, year, and fuel (GJ; CER demand files, sector node;
+    AB and SK at BC's energy per tonne)."""
     import CIMS.data_processing.source.cer.cer_resd_demand as cer
-    d = cer.main()
+    d = proxy_cer(cer.main())
     d = d[d['Node'] == '.Coal Mining'].copy()
-    d['Value'] = pd.to_numeric(d['Value'], errors='coerce').fillna(0.0)
     d['fuel'] = d['Variable'].map(lambda v: 'Diesel' if v in DIESEL_FUELS else
                                   'Gasoline' if v in GASOLINE_FUELS else v)
     return d.groupby(['Region', 'Year', 'fuel'], as_index=False)['Value'].sum()
@@ -179,7 +239,8 @@ def _haulage_shares(region: str) -> dict[str, float]:
     moved = {}
     for a, s in ext.items():
         q = sr[(sr['archetype'] == a) & (sr['node'] == f'{HEAD_T}.service.mine-haulage')]['quantity_f']
-        moved[a] = s * (float(q.iloc[0]) if len(q) else 0.0)
+        moved[a] = s * (float(q.iloc[0]) if len(q) else 0.0) \
+            * request_scale(region, a, f'{HEAD_T}.service.mine-haulage')
     op = moved.get('mine_open-pit-coal-excavation', 0.0)
     ug = moved.get('mine_underground-coal-cutting', 0.0)
     tot = op + ug
@@ -206,13 +267,25 @@ def base_year_shares(node_template: str, region: str) -> dict[str, float]:
 
 # ── bottom-up energy at the 2000 stock ───────────────────────────────────────
 
-def _own_requests(a: str, node_template: str) -> list[tuple[str, float]]:
-    """(node template, quantity per unit) the archetype requests of this sector's nodes."""
+@lru_cache(maxsize=1)
+def _scales() -> dict[tuple[str, str, str], float]:
+    return {(r['region'], r['archetype'], r['request']): float(r['factor']) for r in _read(SCALE_FILE)}
+
+
+def request_scale(region: str, archetype: str, node_template: str) -> float:
+    """Provincial factor on an archetype's request to a node (coal-mining-request-scale.csv)."""
+    return _scales().get((region, archetype, node_template), 1.0)
+
+
+def _own_requests(a: str, node_template: str, region: str) -> list[tuple[str, float]]:
+    """(node template, quantity per unit) the archetype requests of this sector's nodes,
+    with the province's request factors."""
     sr = tx._tables()[1]
     prefix = HEAD_T + '.'
     r = sr[(sr['archetype'] == a) & sr['node'].str.startswith(prefix)
            & ((sr['at-node'] == '') | (sr['at-node'] == node_template))]
-    return [(n, float(q)) for n, q in zip(r['node'], r['quantity_f']) if pd.notna(q) and q != 0]
+    return [(n, float(q) * request_scale(region, a, n)) for n, q in zip(r['node'], r['quantity_f'])
+            if pd.notna(q) and q != 0]
 
 
 def node_energy(node_template: str, region: str, depth: int = 0) -> dict[str, float]:
@@ -226,7 +299,7 @@ def node_energy(node_template: str, region: str, depth: int = 0) -> dict[str, fl
             f = CARRIER_FUEL.get(carrier)
             if f:
                 out[f] = out.get(f, 0.0) + s * q / k
-        for child, q in _own_requests(a, node_template):
+        for child, q in _own_requests(a, node_template, region):
             if has_node(child, region):
                 for f, e in node_energy(child, region, depth + 1).items():
                     out[f] = out.get(f, 0.0) + s * q / k * e
@@ -383,6 +456,13 @@ def tech_rows(region: str, log: list) -> list[dict]:
             continue
         shares = base_year_shares(n['branch'], region)
         rows = tx.tech_rows(n['branch'], region, SECTOR, head(region), market_share_2000=shares, log=log)
+        for r in rows:
+            if r['Parameter'] == 'service_request' and r['Target'].startswith(head(region) + '.'):
+                t = '<sector>.' + '.'.join(r['Target'].split('.')[3:])
+                f = request_scale(region, r['Technology'], t)
+                if f != 1.0:
+                    r['Value'] = str(float(r['Value']) * f)
+                    r['Source'] += f'; x {f} (config/activity-share/coal-mining-request-scale.csv)'
         keep = set(archetypes(n['branch'], region))
         dropped = {r['Technology'] for r in rows} - keep
         for a in sorted(dropped):

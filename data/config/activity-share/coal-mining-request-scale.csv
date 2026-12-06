@@ -1,0 +1,3 @@
+region,archetype,request,factor,grade,basis
+AB,mine_open-pit-coal-excavation,<sector>.coal-mining.service.mine-haulage,0.6,judgement,"6 t moved per t coal in place of the database's 10: Alberta's thermal mines move about 3-6 t (handoff 2026-12-03) and its metallurgical mines (about a third of output) more; Brad 2026-12-05 (fix 2)"
+SK,mine_open-pit-coal-excavation,<sector>.coal-mining.service.mine-haulage,0.3,judgement,"3 t moved per t coal: Saskatchewan's lignite strip mines move overburden with draglines (electric, in the mine's own energy) and haul the lignite a short way; Brad 2026-12-05 (fix 2)"
