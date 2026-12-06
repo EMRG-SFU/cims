@@ -35,10 +35,10 @@ product node requests what the CER sector energy has beyond it:
   (results/logs/coal-mining_hierarchy-build.csv lists them). By year: a centred
   3-year mean of the residual per tonne through 2024, then the 2020-24 mean.
 
-Energy data stay on the CER demand files (energy-source = cer): StatCan RESD and NRCan
-CEUD have no coal-mining split (IA29 open for coal). AB and SK use BC's energy per
-tonne by fuel (proxy_cer; drying fuels by the metallurgical share), since their CER
-energy is about a tenth of BC's per tonne (Brad 2026-12-05, fix 1).
+Energy: CEEDC's national coal-mining (NAICS 2121) energy by fuel, split among the
+provinces by the archetypes' own use of each fuel at the province's production
+(ceedc_energy; C5). StatCan RESD and NRCan CEUD have no coal-mining split, and the CER
+demand files give AB and SK about a tenth of BC's energy per tonne.
 
 Provincial request factors (config/activity-share/coal-mining-request-scale.csv)
 scale an archetype's request to a node in one province: open-pit haulage is 6 t moved
@@ -61,12 +61,16 @@ NAME = SECTOR = 'coal-mining'
 HEAD_T = st.head_template(NAME)
 CHAIN_FILE = paths.CONFIG / 'activity-share' / 'coal-mining-chain.csv'
 SCALE_FILE = paths.CONFIG / 'activity-share' / 'coal-mining-request-scale.csv'
-# CER energy per tonne in AB and SK is about a tenth of BC's and far below what the
-# mines' equipment uses, so their energy is BC's per tonne by fuel, year by year
-# (Brad 2026-12-05, fix 1). Drying fuels follow the metallurgical share (thermal
-# dryers serve washed metallurgical coal).
-PROXY_REGIONS = {'AB': 'BC', 'SK': 'BC'}
-DRYING_FUELS = {'Natural Gas', 'Thermal Coal'}
+# Coal-mining energy: CEEDC's national NAICS 2121 energy by fuel (CEEDC NAICS 2025 calc
+# workbook), split among the provinces by the archetypes' own use of that fuel at each
+# province's production, chain, and haulage (fuels the archetypes do not use: by
+# production). It replaces the CER demand files, which give AB and SK about a tenth of
+# BC's energy per tonne (Brad 2026-12-05).
+CEEDC_FILE = paths.EXTRACTED / 'ceedc' / 'naics-2025' / 'coal-mining_2121_gj.csv'
+CEEDC_FUEL = {'Coal': 'Thermal Coal', 'Coke': 'Coke', 'Diesel': 'Diesel', 'Elec': 'Electricity',
+              'Gasoline': 'Gasoline', 'HFO': 'Heavy Fuel Oil', 'MD': 'Light Fuel Oil', 'NG': 'Natural Gas',
+              'Petcoke': 'Petroleum Coke', 'Propane': 'LPG', 'Butane': 'LPG'}
+CEEDC_LAST = 2024
 BASE_SHARE_FILE = paths.CONFIG / 'model-parameter' / 'industrial-base-year-share.csv'
 DETAILED, SIMPLIFIED, MET_REGIONS = ('AB', 'BC', 'SK'), ('NB', 'NS'), ('AB', 'BC')
 LAST_DATA_YEAR = 2024
@@ -137,59 +141,81 @@ def met_share(region: str) -> pd.Series:
 
 # ── fuels ────────────────────────────────────────────────────────────────────
 
-def proxy_cer(d: pd.DataFrame) -> pd.DataFrame:
-    """Replace the '.Coal Mining' rows of PROXY_REGIONS in a cer_resd_demand frame with the
-    proxy region's energy per tonne by fuel and year x the region's production; drying fuels
-    also x the ratio of metallurgical shares. Other nodes' rows (Raw Product.Transportation)
-    for those regions are dropped. Returns a new frame (GJ, the same columns)."""
+@lru_cache(maxsize=1)
+def ceedc_national() -> pd.DataFrame:
+    """CEEDC national coal-mining energy, GJ, by year and CIMS fuel."""
+    d = pd.read_csv(CEEDC_FILE)
+    d['fuel'] = d['fuel'].map(CEEDC_FUEL)
+    d = d.dropna(subset=['fuel'])
+    return d.groupby(['year', 'fuel'], as_index=False)['value'].sum()
+
+
+def ceedc_energy(d: pd.DataFrame) -> pd.DataFrame:
+    """Replace the coal-mining rows of a cer_resd_demand frame with CEEDC's national energy by
+    fuel, split among the provinces by the archetypes' use of that fuel x production (by
+    production for fuels they do not use). The diesel pool is split by each province's own CER
+    mix of diesel, biodiesel, and renewable diesel. Fuels CEEDC does not report (lubricants,
+    kerosene) keep their CER rows. After CEEDC's last year, the national energy per tonne of
+    that year x national production. GJ, the same columns."""
     d = d.copy()
     d['Value'] = pd.to_numeric(d['Value'], errors='coerce').fillna(0.0)
-    keep = ~(d['Region'].isin(PROXY_REGIONS) & d['Node'].str.startswith('.Coal Mining'))
-    out = [d[keep]]
-    for region, proxy in PROXY_REGIONS.items():
-        src = d[(d['Region'] == proxy) & (d['Node'] == '.Coal Mining')].copy()
-        p_src, p_dst = production_t(proxy), production_t(region)
-        m_src, m_dst = met_share(proxy), met_share(region)
-        def factor(row):
-            y = int(row['Year'])
-            if p_src.get(y, 0) <= 0:
-                return 0.0
-            f = p_dst.get(y, 0.0) / p_src[y]
-            if row['Variable'] in DRYING_FUELS:
-                ms = m_src.get(y, 0.0)
-                f *= (m_dst.get(y, 0.0) / ms) if ms > 0 else 0.0
-            return f
-        src['Value'] = src['Value'] * src.apply(factor, axis=1)
-        src['Region'] = region
-        # the diesel pool at the proxy's intensity, split by the region's own CER mix of
-        # diesel, biodiesel, and renewable diesel (blending follows provincial rules)
-        own = d[(d['Region'] == region) & (d['Node'] == '.Coal Mining') & d['Variable'].isin(DIESEL_FUELS)]
-        own_mix = own.groupby(['Year', 'Variable'])['Value'].sum()
-        is_d = src['Variable'].isin(DIESEL_FUELS)
-        pool = src[is_d].groupby('Year')['Value'].sum()
-        rows = []
-        for y, tot in pool.items():
-            mix = own_mix.get(y)
-            if mix is None or mix.sum() <= 0:
-                mix = pd.Series({'Diesel': 1.0})
-            base = src[is_d & (src['Year'] == y)].iloc[0]
-            for v, q in (mix / mix.sum()).items():
-                r = base.copy()
-                r['Variable'], r['Value'] = v, tot * q
-                rows.append(r)
-        src = pd.concat([src[~is_d], pd.DataFrame(rows)], ignore_index=True)
-        if 'Source' in src.columns:
-            src['Source'] = f'{proxy} energy per tonne (CER demand files) x {region} production (coal-mining fix 1)'
-        out.append(src)
+    coal = d['Node'].str.startswith('.Coal Mining')
+    regions = sorted(set(d.loc[coal, 'Region']) | set(DETAILED) | set(SIMPLIFIED))
+    ceedc_fuels = set(CEEDC_FUEL.values()) | DIESEL_FUELS
+    keep_cer = coal & (d['Node'] == '.Coal Mining') & ~d['Variable'].isin(ceedc_fuels)
+    out = [d[~coal], d[keep_cer]]
+    nat = ceedc_national()
+    template = d[coal & (d['Node'] == '.Coal Mining')].iloc[0]
+    years = sorted(set(d.loc[coal, 'Year'].astype(int)))
+    prod = {r: production_t(r) for r in regions}
+    met = {r: met_share(r) for r in regions}
+    blend = d[coal & (d['Node'] == '.Coal Mining') & d['Variable'].isin(DIESEL_FUELS)]
+    blend = blend.groupby(['Region', 'Year', 'Variable'])['Value'].sum()
+    rows = []
+    for y in years:
+        ny = min(y, CEEDC_LAST)
+        tot_now = sum(float(prod[r].get(y, 0.0)) for r in regions)
+        tot_ref = sum(float(prod[r].get(ny, 0.0)) for r in regions)
+        scale = tot_now / tot_ref if tot_ref > 0 else 0.0
+        fuels = nat[nat['year'] == ny].set_index('fuel')['value'] * scale
+        bu = {r: bottom_up(r, float(met[r].get(y, 0.0))) for r in regions if prod[r].get(y, 0.0) > 0}
+        for f, v in fuels.items():
+            if v <= 0:
+                continue
+            w = {r: b.get(f, 0.0) * float(prod[r][y]) for r, b in bu.items()}
+            if sum(w.values()) <= 0:
+                w = {r: float(prod[r][y]) for r in bu}
+            wt = sum(w.values())
+            for r, wr in w.items():
+                q = v * wr / wt
+                if q <= 0:
+                    continue
+                if f == 'Diesel':
+                    try:
+                        mix = blend.loc[(r, y)]
+                    except KeyError:
+                        mix = pd.Series(dtype=float)
+                    mix = mix[mix > 0] if len(mix) else mix
+                    mix = mix / mix.sum() if len(mix) and mix.sum() > 0 else pd.Series({'Diesel': 1.0})
+                    parts = mix.items()
+                else:
+                    parts = [(f, 1.0)]
+                for var, share in parts:
+                    row = template.copy()
+                    row['Region'], row['Year'], row['Variable'], row['Value'] = r, y, var, q * share
+                    if 'Source' in row.index:
+                        row['Source'] = ('CEEDC NAICS 2121 national energy by fuel, split by the archetypes\' '
+                                         'use x production (coal-mining build)')
+                    rows.append(row)
+    out.append(pd.DataFrame(rows))
     return pd.concat(out, ignore_index=True)
 
 
 @lru_cache(maxsize=1)
 def cer_fuels() -> pd.DataFrame:
-    """Coal-mining energy by region, year, and fuel (GJ; CER demand files, sector node;
-    AB and SK at BC's energy per tonne)."""
+    """Coal-mining energy by region, year, and fuel (GJ; CEEDC national, split by province)."""
     import CIMS.data_processing.source.cer.cer_resd_demand as cer
-    d = proxy_cer(cer.main())
+    d = ceedc_energy(cer.main())
     d = d[d['Node'] == '.Coal Mining'].copy()
     d['fuel'] = d['Variable'].map(lambda v: 'Diesel' if v in DIESEL_FUELS else
                                   'Gasoline' if v in GASOLINE_FUELS else v)
