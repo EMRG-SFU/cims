@@ -575,6 +575,12 @@ def filter_model_data(
     """
     year_strs = [str(y) for y in year_list]
     sectors = list(sector_list) if sector_list else None
+    if sectors:
+        # Sectors built from the hierarchy name themselves by their hierarchy name in the
+        # Sector column ('Light Industrial' -> 'light-industrial'; IA19 in the data
+        # processing decision log), so a display name in sector_list also selects them.
+        sectors += [s.lower().replace(' ', '-') for s in sectors
+                    if isinstance(s, str) and s.lower().replace(' ', '-') not in sectors]
     regions = list(region_list) if region_list else None
 
     excluded_region_branches = list(_excluded_region_branches(paths, regions)) if regions else []
