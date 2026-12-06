@@ -7,8 +7,8 @@ BC,<sector>.coal-mining.product,<sector>.coal-mining.product.size-reduced-produc
 SK,<sector>.coal-mining.product,<sector>.coal-mining.product.size-reduced-product,1,t per t,structure,hierarchy,every tonne is crushed
 NB,<sector>.coal-mining.product,<sector>.coal-mining.product.simplified-extraction,1,t per t,structure,hierarchy,simplified chain (C1)
 NS,<sector>.coal-mining.product,<sector>.coal-mining.product.simplified-extraction,1,t per t,structure,hierarchy,simplified chain (C1)
-AB,<sector>.coal-mining.product.raw-product,<sector>.coal-mining.product.raw-product.extraction,1.12921654,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),old Raw Product -> Extraction: run-of-mine per marketable tonne
-BC,<sector>.coal-mining.product.raw-product,<sector>.coal-mining.product.raw-product.extraction,1.452392603,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),as AB
+AB,<sector>.coal-mining.product.raw-product,<sector>.coal-mining.product.raw-product.extraction,1.0,t per t,structure,hierarchy,"the extraction archetypes are per t of clean coal (their haulage and diesel are checked against the whole mine per t coal), so one unit per marketable t; the old run-of-mine ratio (1.129) counted the washing loss twice (Brad 2026-12-06)"
+BC,<sector>.coal-mining.product.raw-product,<sector>.coal-mining.product.raw-product.extraction,1.0,t per t,structure,hierarchy,as AB (the old ratio was 1.452)
 SK,<sector>.coal-mining.product.raw-product,<sector>.coal-mining.product.raw-product.extraction,1.0,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),as AB (lignite is not washed)
 AB,<sector>.coal-mining.product.size-reduced-product,<sector>.coal-mining.product.size-reduced-product.crushing,1.086583485,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),old Size Reduced Product -> Primary Crushing
 BC,<sector>.coal-mining.product.size-reduced-product,<sector>.coal-mining.product.size-reduced-product.crushing,1.51200215,t per t,legacy,legacy fixed data (extracted/legacy/fixed-data/coal_mining),as AB
