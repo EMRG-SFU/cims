@@ -165,7 +165,10 @@ def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
     renamed = renamed.filter(~pl.col('Branch').str.ends_with('.service.machine-drive'))
     products = pl.concat([products, md.cast(pl.Utf8)], how='vertical_relaxed')
     shares = h.market_share_target_rows(regions)
-    print(f'  Product energy targets: {products.height:,} rows; market-share targets: {shares.height:,} rows')
+    estimated = h.estimated_share_rows(regions)
+    shares = pl.concat([shares, estimated], how='vertical_relaxed')
+    print(f'  Product energy targets: {products.height:,} rows; market-share targets: {shares.height:,} rows '
+          f'({estimated.height:,} estimated, for the assumed competitions)')
     return pl.concat([renamed.cast(pl.Utf8), products, shares], how='vertical_relaxed').select(OUTPUT_COLS)
 
 

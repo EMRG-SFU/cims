@@ -584,3 +584,38 @@ def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
                                        source='US proxy: MECS 2018 process-heating electricity share; '
                                               'StatCan RESD provincial fuel mix (5-yr mean); D8 in the decision log'))
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})
+
+
+# ── estimated shares at the assumed competitions (option 2b) ────────────────
+
+ESTIMATED_FILE = paths.CONFIG / 'activity-share' / 'light-industrial-estimated-share.csv'
+
+
+def estimated_share_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
+    """estimated_market_share_total at the assumed competitions: the judged anchors in
+    light-industrial-estimated-share.csv, linear between them, the same in every region.
+    estimated_market_share_calibration.py fits the FICs to them."""
+    d = pd.read_csv(ESTIMATED_FILE, encoding='utf-8-sig')
+    anchors = sorted(int(c) for c in d.columns if c.isdigit())
+    rows = []
+    for node_t, g in d.groupby('node', sort=False):
+        for year in years:
+            vals = {}
+            for r in g.itertuples(index=False):
+                pts = [(y, float(getattr(r, f'_{anchors.index(y) + 2}'))) for y in anchors]
+                if year <= pts[0][0]:
+                    v = pts[0][1]
+                elif year >= pts[-1][0]:
+                    v = pts[-1][1]
+                else:
+                    (y0, v0), (y1, v1) = next((a, b) for a, b in zip(pts, pts[1:]) if a[0] <= year <= b[0])
+                    v = v0 + (v1 - v0) * (year - y0) / (y1 - y0)
+                vals[r.archetype] = v
+            tot = sum(vals.values())
+            for region in regions:
+                for a, v in vals.items():
+                    rows.append(st.row(st.branch(node_t, region), region, SECTOR, 'estimated_market_share_total',
+                                       v / tot if tot else 0.0, service=node_t.rsplit('.', 1)[-1], technology=a,
+                                       unit='%', year=year,
+                                       source='Estimate: config/activity-share/light-industrial-estimated-share.csv (judgement)'))
+    return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})
