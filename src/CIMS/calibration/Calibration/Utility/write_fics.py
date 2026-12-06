@@ -36,7 +36,7 @@ def extractSector(node):
     try:
         res = re.match(pattern, node)
         sector = res.groups()[1]
-        return "" if sector == "Fuel Blends" else sector
+        return "" if sector in ("Fuel Blends", "fuel-blend") else sector  # regional blend nodes (IA26) keep a blank Sector too
     except AttributeError as ee:
         return ""
 

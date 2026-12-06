@@ -30,6 +30,7 @@ from CIMS.calibration.Calibration.Utility.write_lifetimes import write_lifetimes
 # Sector names in the model whose output folder is not just the snake-cased name.
 SECTOR_FOLDER_OVERRIDES = {
     "Fuel Blends": "fuels",
+    "fuel-blend": "fuels",      # regional blend nodes (IA26)
 }
 
 SUMMARY_COLUMNS = ["Branch", "Stage", "Target", "L1_before", "L1_after", "Time"]

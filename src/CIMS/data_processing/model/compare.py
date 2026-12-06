@@ -33,7 +33,8 @@ def _load(path) -> pl.DataFrame:
 def _fuel(target: str) -> str:
     """A fuel's name, whatever node supplies it: 'CIMS.CAN.ON.Electricity' -> 'Electricity'."""
     name = target.rsplit('.', 1)[-1]
-    return {'Diesel_Industrial': 'Diesel', 'methane': 'Natural Gas'}.get(name, name)
+    return {'Diesel_Industrial': 'Diesel', 'methane': 'Natural Gas', 'pipeline-gas': 'Natural Gas',
+            'diesel': 'Diesel', 'gasoline': 'Gasoline'}.get(name, name)   # regional blend nodes (IA26)
 
 
 def _energy(d: pl.DataFrame, prefix_of) -> pl.DataFrame:
