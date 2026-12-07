@@ -553,7 +553,7 @@ def product_request_rows(region: str, log: list | None = None) -> list[dict]:
                 out.append(st.row(f'{head(region)}.product.{prod}', region, SECTOR, 'service_request', q,
                                   service=prod, target=node, unit='GJ', year=y,
                                   source='leftover: StatCan RESD by fuel less the scaled services, split by the '
-                                         "products' share of each fuel (IA34; 3-yr centred mean, 2020-24 mean after 2024)"))
+                                         "products' share of each fuel (IA34; RESD as a 3-yr centred mean, 2020-24 mean after 2024)"))
     return out
 
 

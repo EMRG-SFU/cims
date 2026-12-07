@@ -19,8 +19,10 @@ sets the level, province by province and year by year:
      products by each one's share of that fuel (light-industrial-product-energy.csv,
      as IA32), and requested per million dollars of the product's GDP.
 
-k and the leftover intensities (GJ per million dollars of sector GDP) are 3-year
-centred means through 2024, then the 2020-24 mean (as IA21).
+RESD by fuel is smoothed first (3-year centred mean through 2024), and steps 1-4 close
+each year exactly to the smoothed values at that year's GDP and shares. GDP is not
+smoothed: the model multiplies the requests by actual GDP. After 2024, k and the
+leftover intensities (GJ per million dollars of sector GDP) hold their 2020-24 mean (as IA21).
 """
 from __future__ import annotations
 
@@ -184,11 +186,16 @@ def level(region: str) -> tuple[dict[int, float], dict[int, dict[str, float]], l
     resd = resd[resd['Region'] == region]
     g = gdp(region)
     notes = []
+    # smooth RESD by fuel first (3-year centred mean), then close each year exactly to it
+    raw = resd[resd['Year'].between(2000, LAST)].pivot_table(index='Year', columns='Variable', values='Value',
+                                                               aggfunc='sum').fillna(0.0)
+    raw.index = raw.index.astype(int)
+    smoothed = {y: pd.Series({f: _smooth(raw[f].to_dict(), y) for f in raw.columns}) for y in CALC_YEARS}
     k_raw, left_raw = {}, {}
     for y in CALC_YEARS:
         gy = g[g['year'] == y].set_index('product')['gdp']
         gtot = float(gy.sum())
-        target = resd[resd['Year'] == y].groupby('Variable')['Value'].sum()
+        target = smoothed[y]
         if gtot <= 0 or target.sum() <= 0:
             continue
         services: dict[str, float] = {}
@@ -223,9 +230,17 @@ def level(region: str) -> tuple[dict[int, float], dict[int, dict[str, float]], l
     lefts = {}
     fuels = sorted({f for d in left_raw.values() for f in d})
     for y in h.MODEL_YEARS:
-        kv = _smooth(k_raw, y)
-        if kv is not None:
-            ks[y] = kv
+        if y <= LAST:
+            if k_raw:   # years with no RESD (NU after about 2010) take the nearest year's
+                n = min(k_raw, key=lambda yy: (abs(yy - y), -yy))
+                ks[y], lefts[y] = k_raw[n], left_raw[n]
+            continue
+        if not any(yy in k_raw for yy in HELD):   # no RESD in 2020-24 (NU): hold 2024's carried value
+            ks[y], lefts[y] = ks.get(LAST), lefts.get(LAST, {})
+            if ks[y] is None:
+                del ks[y]
+            continue
+        ks[y] = _smooth(k_raw, y)          # after 2024: the 2020-24 mean
         lefts[y] = {f: v for f in fuels if (v := _smooth({yy: d.get(f, 0.0) for yy, d in left_raw.items()}, y))}
     return ks, lefts, notes
 
