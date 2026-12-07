@@ -35,6 +35,8 @@ from CIMS.data_processing.model import structure as st
 from CIMS.data_processing.utils import techdb_export as tx
 
 LAST, SMOOTH, HELD = 2024, 3, range(2020, 2025)
+TERRITORIES = ('NT', 'YT', 'NU')
+PROVINCES = ('AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'ON', 'PE', 'QC', 'SK')
 CALC_YEARS = range(2000, LAST + 1)
 FUEL_OF_TARGET = {'pipeline-gas': 'Natural Gas', 'diesel': 'Diesel', 'gasoline': 'Gasoline',
                   'Diesel_Industrial': 'Diesel'}
@@ -177,25 +179,25 @@ def _smooth(series: dict[int, float], year: int) -> float | None:
 
 
 @lru_cache(maxsize=None)
-def level(region: str) -> tuple[dict[int, float], dict[int, dict[str, float]], list]:
-    """(k by model year, leftover GJ per million dollars of sector GDP by year and fuel, notes)."""
+def _years(region: str) -> dict:
+    """year -> (smoothed RESD by fuel, services' use by fuel at actual GDP and that year's
+    shares, the ratio file's residual, sector GDP)."""
     h = _h()
     s = h.service_shares()
     s = s[s['region'] == region]
     resd = h.cer_fuels()
-    resd = resd[resd['Region'] == region]
-    g = gdp(region)
-    notes = []
-    # smooth RESD by fuel first (3-year centred mean), then close each year exactly to it
-    raw = resd[resd['Year'].between(2000, LAST)].pivot_table(index='Year', columns='Variable', values='Value',
-                                                               aggfunc='sum').fillna(0.0)
+    resd = resd[(resd['Region'] == region) & resd['Year'].between(2000, LAST)]
+    if resd.empty:
+        return {}
+    # smooth RESD by fuel first (3-year centred mean), then close each year to it
+    raw = resd.pivot_table(index='Year', columns='Variable', values='Value', aggfunc='sum').fillna(0.0)
     raw.index = raw.index.astype(int)
-    smoothed = {y: pd.Series({f: _smooth(raw[f].to_dict(), y) for f in raw.columns}) for y in CALC_YEARS}
-    k_raw, left_raw = {}, {}
+    g = gdp(region)
+    out = {}
     for y in CALC_YEARS:
         gy = g[g['year'] == y].set_index('product')['gdp']
         gtot = float(gy.sum())
-        target = smoothed[y]
+        target = pd.Series({f: _smooth(raw[f].to_dict(), y) for f in raw.columns}).dropna()
         if gtot <= 0 or target.sum() <= 0:
             continue
         services: dict[str, float] = {}
@@ -210,24 +212,78 @@ def level(region: str) -> tuple[dict[int, float], dict[int, dict[str, float]], l
                 continue
             for f, e in node_energy(r.target, region, y):
                 services[f] = services.get(f, 0.0) + q * e
-        model = sum(services.values()) + residual
-        if model <= 0:
-            continue
-        k = float(target.sum()) / model
+        if sum(services.values()) + residual > 0:
+            out[y] = (target, services, residual, gtot)
+    return out
+
+
+def _k(target, services, residual) -> float:
+    return float(target.sum()) / (sum(services.values()) + residual)
+
+
+@lru_cache(maxsize=1)
+def national_k() -> dict[int, float]:
+    """The provinces' k: their smoothed RESD over their services and residual, summed."""
+    num, den = {}, {}
+    for r in PROVINCES:
+        for y, (t, sv, res, _) in _years(r).items():
+            num[y] = num.get(y, 0.0) + float(t.sum())
+            den[y] = den.get(y, 0.0) + sum(sv.values()) + res
+    return {y: num[y] / den[y] for y in num if den[y] > 0}
+
+
+@lru_cache(maxsize=1)
+def territory_markup() -> float:
+    """Territories' energy per unit of modelled service relative to the provinces' (colder,
+    remote, diesel-heated): their smoothed RESD over national k x their services and
+    residual, pooled over the three territories and all years so the small, noisy series
+    average out. Estimated, IA34."""
+    kn = national_k()
+    num = den = 0.0
+    for r in TERRITORIES:
+        for y, (t, sv, res, _) in _years(r).items():
+            if y in kn:
+                num += float(t.sum())
+                den += kn[y] * (sum(sv.values()) + res)
+    return num / den if den > 0 else 1.0
+
+
+@lru_cache(maxsize=None)
+def level(region: str) -> tuple[dict[int, float], dict[int, dict[str, float]], list]:
+    """(k by model year, leftover GJ per million dollars of sector GDP by year and fuel, notes).
+
+    Provinces: k closes each year to smoothed RESD. Territories: k = national k x the
+    territory markup, so the sector total follows the services, not their noisy RESD; the
+    leftover is then k x the ratio residual, split by fuel as in the provinces."""
+    h = _h()
+    notes = []
+    terr = region in TERRITORIES
+    kn, mk = (national_k(), territory_markup()) if terr else ({}, 1.0)
+    k_raw, left_raw = {}, {}
+    for y, (target, services, residual, gtot) in _years(region).items():
+        if terr:
+            if y not in kn:
+                continue
+            k = kn[y] * mk
+        else:
+            k = _k(target, services, residual)
         k_raw[y] = k
         diff = {f: float(v) - k * services.get(f, 0.0) for f, v in target.items()}
         for f, d_ in diff.items():
             if d_ < 0:
                 notes.append((region, f'{y} {f}: scaled services use {k * services.get(f, 0):,.0f} GJ, more than '
                                       f'RESD {target[f]:,.0f}; no leftover (the share fits correct the mix)'))
-        # clipping those at zero would put the total above RESD: scale the positive
-        # leftovers so the leftover total is RESD less the scaled services (= k x the ratio residual)
-        pos = sum(d_ for d_ in diff.values() if d_ > 0)
-        room = float(target.sum()) - k * sum(services.values())
-        f_ = room / pos if pos > 0 else 0.0
-        left_raw[y] = {f: d_ * f_ / gtot for f, d_ in diff.items() if d_ > 0}
-    ks = {}
-    lefts = {}
+        # clipping those at zero would put the total above RESD: the positive gaps are
+        # scaled so the leftover total is k x the ratio residual (provinces: RESD less the scaled services)
+        pos = {f: d_ for f, d_ in diff.items() if d_ > 0}
+        if not pos:   # every fuel over: the leftover at RESD's mix
+            pos = {f: float(v) for f, v in target.items() if v > 0}
+        room = k * residual
+        f_ = room / sum(pos.values()) if pos else 0.0
+        left_raw[y] = {f: d_ * f_ / gtot for f, d_ in pos.items()}
+    if terr:
+        notes.append((region, f'k = national k x territory markup {mk:.3f} (IA34)'))
+    ks, lefts = {}, {}
     fuels = sorted({f for d in left_raw.values() for f in d})
     for y in h.MODEL_YEARS:
         if y <= LAST:
@@ -236,9 +292,8 @@ def level(region: str) -> tuple[dict[int, float], dict[int, dict[str, float]], l
                 ks[y], lefts[y] = k_raw[n], left_raw[n]
             continue
         if not any(yy in k_raw for yy in HELD):   # no RESD in 2020-24 (NU): hold 2024's carried value
-            ks[y], lefts[y] = ks.get(LAST), lefts.get(LAST, {})
-            if ks[y] is None:
-                del ks[y]
+            if LAST in ks:
+                ks[y], lefts[y] = ks[LAST], lefts[LAST]
             continue
         ks[y] = _smooth(k_raw, y)          # after 2024: the 2020-24 mean
         lefts[y] = {f: v for f in fuels if (v := _smooth({yy: d.get(f, 0.0) for yy, d in left_raw.items()}, y))}
