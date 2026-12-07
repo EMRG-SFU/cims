@@ -17,7 +17,7 @@ coal-mining,<sector>.coal-mining.product.simplified-extraction,NS,mine_undergrou
 coal-mining,<sector>.coal-mining.product.raw-product.mine-methane,all,no-abatement_coal-mine-methane,1.0,judgement,NIR coal-mine methane recovery (none reported for Canada around 2000),C3: base year all no abatement
 coal-mining,<sector>.coal-mining.product.size-reduced-product.crushing,all,crusher_mining,1.0,judgement,Coal preparation plant equipment (crushers and screens; ore sorting is not used for coal),
 coal-mining,<sector>.coal-mining.product.coal-preparation.washing,all,separator_dense-medium-coal,1.0,judgement,the only archetype,
-coal-mining,<sector>.coal-mining.product.coal-preparation.drying,all,dryer_rotary-direct-fired,1.0,judgement,BC and AB thermal dryers by fuel (old Cleaning shares: coal- and gas-fired dryers),the old coal-fired dryers have no archetype; coal dryers burn gas here
+coal-mining,<sector>.coal-mining.product.coal-preparation.drying,all,dryer_fluid-bed-coal_natural-gas,1.0,derived,,"the build splits the dryers between their coal and gas variants by CEEDC coal / (coal + natural gas) in 2000 (C8); this row is the fallback"
 coal-mining,<sector>.coal-mining.product.coal-preparation.tailings-disposal,all,separator_thickening-filtration,1.0,judgement,Coal tailings practice around 2000 (thickeners and ponds; dry stacking later),
 coal-mining,<sector>.coal-mining.service.mine-haulage,all,haul-truck_diesel,1.0,derived,,the build splits haulage between diesel trucks (open pit) and hoists (underground) by each region's extraction shares; this row is the fallback
 coal-mining,<sector>.coal-mining.service.off-road-transport,all,mobile-equipment_diesel,1.0,judgement,Mine support fleet by fuel (CEUD has no coal-mining split),

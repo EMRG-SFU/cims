@@ -569,3 +569,4 @@ ugs,Upgraded titania slag process,no
 electric-heated,Heated by electric resistance in place of a fuel burner,no
 indirect-steam,"Dryer heated indirectly by steam through coils, jackets, or tubes (drum, belt, tray, rotary steam-tube)",no
 dense-medium-coal,Coal washing plant: dense-medium cyclones and gravity circuits,no
+fluid-bed-coal,Fluid-bed thermal dryer for washed coal,no

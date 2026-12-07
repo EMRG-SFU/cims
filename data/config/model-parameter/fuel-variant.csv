@@ -1,0 +1,3 @@
+node,archetype,carrier,note
+<sector>.coal-mining.product.coal-preparation.drying,dryer_fluid-bed-coal,natural-gas,"one CIMS technology per fuel: the dryer's fuel (0.33 GJ/t) all as natural gas (Brad 2026-12-06)"
+<sector>.coal-mining.product.coal-preparation.drying,dryer_fluid-bed-coal,coal,"the same heat from coal (the old coal-fired dryers; CEEDC coal until 2013)"

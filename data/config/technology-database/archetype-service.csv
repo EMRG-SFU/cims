@@ -154,7 +154,7 @@ dryer_heat-pump,<sector>.pulp-and-paper.product.paper.tissue.drying,paper-drying
 dryer_heat-pump,<sector>.pulp-and-paper.product.paper.uncoated.drying,paper-drying,,,,pulp-and-paper/paper-drying: every leaf of pulp-and-paper/paper-drying; no evidence to narrow it
 dryer_heat-pump,<sector>.pulp-and-paper.product.pulp.drying,paper-drying,,,,pulp-and-paper/paper-drying: every leaf of pulp-and-paper/paper-drying; no evidence to narrow it
 dryer_market-pulp,<sector>.pulp-and-paper.product.pulp.drying,paper-drying,,,,added 2026-10-01
-dryer_rotary-direct-fired,<sector>.coal-mining.product.coal-preparation.drying,product-drying,,,,mining/product-drying: every leaf of mining/product-drying; no evidence to narrow it
+dryer_fluid-bed-coal,<sector>.coal-mining.product.coal-preparation.drying,product-drying,,,,mining/product-drying: every leaf of mining/product-drying; no evidence to narrow it
 dryer_rotary-direct-fired,<sector>.industrial-minerals.product.ceramics.dryer,drying-and-low-temp-calcining,,,,glass-and-ceramics/drying-and-low-temp-calcining: the leaf its name or label names
 dryer_rotary-direct-fired,<sector>.mining.service.drying,product-drying,,,,mining/product-drying: every leaf of mining/product-drying; no evidence to narrow it
 dryer_solid-fuel,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)

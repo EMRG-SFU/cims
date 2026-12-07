@@ -37,6 +37,15 @@ the node's unit, as the database guarantees.
 
 New technologies get no DCC, DIC, market-share-limit, or FIC rows; FICs start at
 zero until fitted (plan step 15f).
+
+Fuel variants
+-------------
+Where config/model-parameter/fuel-variant.csv lists an archetype at a node with
+fuels, the archetype becomes one CIMS technology per fuel, named
+``<archetype>_<carrier>`` (``dryer_fluid-bed-coal_natural-gas``): each requests all
+of the archetype's fuel (its non-electricity carriers) as that one carrier, with
+the same costs, output, and electricity. ``technologies_at`` lists them; the
+archetype's own name is not exported there.
 """
 from __future__ import annotations
 
@@ -112,6 +121,52 @@ def param(archetype: str, parameter: str, target: str = '') -> float | None:
     return float(hit['central_f'].iloc[0])
 
 
+VARIANT_FILE = paths.CONFIG / 'model-parameter' / 'fuel-variant.csv'
+NON_FUEL = {'electricity', 'steam', 'hot-water', 'water', 'oxygen'}
+
+
+@lru_cache(maxsize=1)
+def _variants() -> dict[tuple[str, str], list[str]]:
+    out: dict[tuple[str, str], list[str]] = {}
+    if VARIANT_FILE.exists():
+        with open(VARIANT_FILE, encoding='utf-8-sig', newline='') as fh:
+            for r in csv.DictReader(fh):
+                out.setdefault((r['node'], r['archetype']), []).append(r['carrier'])
+    return out
+
+
+def technologies_at(node_template: str) -> list[tuple[str, str, str | None]]:
+    """(CIMS technology name, archetype, variant carrier or None) at a node."""
+    out = []
+    for a in archetypes_at(node_template):
+        carriers = _variants().get((node_template, a))
+        if carriers:
+            out += [(f'{a}_{c}', a, c) for c in carriers]
+        else:
+            out.append((a, a, None))
+    return out
+
+
+def base_archetype(technology: str, node_template: str) -> tuple[str, str | None]:
+    """(archetype, variant carrier) for a CIMS technology name at a node."""
+    for name, a, c in technologies_at(node_template):
+        if name == technology:
+            return a, c
+    return technology, None
+
+
+def sec_for(archetype: str, carrier: str | None = None) -> dict[str, float]:
+    """sec_by_carrier, with all fuel moved to one carrier for a fuel variant."""
+    sec = sec_by_carrier(archetype)
+    if carrier is None:
+        return sec
+    out = {c: q for c, q in sec.items() if c in NON_FUEL}
+    fuel = sum(q for c, q in sec.items() if c not in NON_FUEL)
+    if fuel:
+        out[carrier] = out.get(carrier, 0.0) + fuel
+    return out
+
+
 def sec_by_carrier(archetype: str) -> dict[str, float]:
     """specific-energy-consumption by named carrier, per product unit."""
     p = _tables()[0]
@@ -173,11 +228,12 @@ def tech_rows(node_template: str, region: str, sector: str, head: str,
     sector_prefix = '.'.join(sector_prefix[:2]) + '.'       # <sector>.light-industrial.
     service = node_template.rsplit('.', 1)[-1]
     out = []
-    for a in archetypes_at(node_template):
+    for tech, a, variant in technologies_at(node_template):
         k, how = unit_factor(a, node_template)
-        src = f'Technology database: {a}' + (f'; {how}' if how else '')
-        r = lambda *args, **kw: out.append(row(node, region, sector, *args, service=service,
-                                               technology=a, **kw))
+        src = f'Technology database: {a}' + (f'; {how}' if how else '') \
+            + (f'; fuel variant: all fuel as {variant} (fuel-variant.csv)' if variant else '')
+        r = lambda *args, tech=tech, **kw: out.append(row(node, region, sector, *args, service=service,
+                                                          technology=tech, **kw))
         output = param(a, 'annual-output')
         capex = param(a, 'capex')
         lifetime = param(a, 'lifetime')
@@ -189,7 +245,7 @@ def tech_rows(node_template: str, region: str, sector: str, head: str,
         unavail = param(a, 'year-unavailable')
         r('unavailable', int(unavail) if unavail else 2101, unit='Year', source=src)
         r('lifetime', lifetime, unit='Years', source=src)
-        share = (market_share_2000 or {}).get(a, 0.0)
+        share = (market_share_2000 or {}).get(tech, 0.0)
         r('market_share_total', share, unit='%', year=2000,
           source='config/model-parameter/industrial-base-year-share.csv')
         r('output', output * k, unit='node unit', source=src)
@@ -198,7 +254,7 @@ def tech_rows(node_template: str, region: str, sector: str, head: str,
         if fom:
             r('fom', fom * output, unit=CURRENCY, source=src)
         # energy carriers
-        for carrier, q in sorted(sec_by_carrier(a).items()):
+        for carrier, q in sorted(sec_for(a, variant).items()):
             tgt = carrier_target(carrier, a, region, head)
             if tgt is None:
                 continue

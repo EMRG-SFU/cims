@@ -178,7 +178,7 @@ def ceedc_energy(d: pd.DataFrame) -> pd.DataFrame:
         tot_ref = sum(float(prod[r].get(ny, 0.0)) for r in regions)
         scale = tot_now / tot_ref if tot_ref > 0 else 0.0
         fuels = nat[nat['year'] == ny].set_index('fuel')['value'] * scale
-        bu = {r: bottom_up(r, float(met[r].get(y, 0.0))) for r in regions if prod[r].get(y, 0.0) > 0}
+        bu = {r: bottom_up(r, float(met[r].get(y, 0.0)), y) for r in regions if prod[r].get(y, 0.0) > 0}
         for f, v in fuels.items():
             if v <= 0:
                 continue
@@ -237,9 +237,10 @@ def fuel_node(fuel: str, region: str) -> str:
 
 # ── stock shares ─────────────────────────────────────────────────────────────
 
-def _usable(a: str, region: str) -> bool:
-    """False for archetypes that request a node this sector does not have (steam drives)."""
-    for carrier in tx.sec_by_carrier(a):
+def _usable(tech: str, region: str, node_template: str = '') -> bool:
+    """False for technologies that request a node this sector does not have (steam drives)."""
+    a, c = tx.base_archetype(tech, node_template) if node_template else (tech, None)
+    for carrier in tx.sec_for(a, c):
         tgt = tx.carrier_target(carrier, a, region, head(region))
         if tgt is not None and tgt.startswith(head(region) + '.'):
             t = '<sector>.' + '.'.join(tgt.split('.')[3:])
@@ -249,7 +250,35 @@ def _usable(a: str, region: str) -> bool:
 
 
 def archetypes(node_template: str, region: str) -> list[str]:
-    return [a for a in tx.archetypes_at(node_template) if _usable(a, region)]
+    """The CIMS technologies at a node (fuel variants expanded) this region can use."""
+    return [t for t, _, _ in tx.technologies_at(node_template) if _usable(t, region, node_template)]
+
+
+DRYING = f'{HEAD_T}.product.coal-preparation.drying'
+DRYER = 'dryer_fluid-bed-coal'
+
+
+def dryer_coal_share(year: int) -> float:
+    """Coal's share of the dryers' fuel: CEEDC coal / (coal + natural gas), national (C8);
+    held at the nearest CEEDC year outside 2000-2024."""
+    d = ceedc_national()
+    y = min(max(year, 2000), CEEDC_LAST)
+    v = d[d['year'] == y].set_index('fuel')['value']
+    coal, gas = float(v.get('Thermal Coal', 0.0)), float(v.get('Natural Gas', 0.0))
+    return coal / (coal + gas) if coal + gas > 0 else 0.0
+
+
+def shares_in(node_template: str, region: str, year: int | None) -> dict[str, float]:
+    """Stock shares used for the bottom-up energy: the 2000 shares, except the dryers'
+    coal and gas split, which follows CEEDC by year."""
+    s = base_year_shares(node_template, region)
+    if node_template == DRYING and year is not None:
+        c = dryer_coal_share(year)
+        fired = s.get(f'{DRYER}_coal', 0.0) + s.get(f'{DRYER}_natural-gas', 0.0)
+        if fired > 0:
+            s = dict(s)
+            s[f'{DRYER}_coal'], s[f'{DRYER}_natural-gas'] = fired * c, fired * (1 - c)
+    return s
 
 
 @lru_cache(maxsize=1)
@@ -276,6 +305,13 @@ def _haulage_shares(region: str) -> dict[str, float]:
 
 
 def base_year_shares(node_template: str, region: str) -> dict[str, float]:
+    if node_template == DRYING:
+        c = dryer_coal_share(2000)
+        usable = set(archetypes(node_template, region))
+        s = {f'{DRYER}_coal': c, f'{DRYER}_natural-gas': 1 - c}
+        s = {k: v for k, v in s.items() if k in usable and v > 0}
+        if s:
+            return s
     if node_template == f'{HEAD_T}.service.mine-haulage':
         s = _haulage_shares(region)
         if s:
@@ -314,20 +350,22 @@ def _own_requests(a: str, node_template: str, region: str) -> list[tuple[str, fl
             if pd.notna(q) and q != 0]
 
 
-def node_energy(node_template: str, region: str, depth: int = 0) -> dict[str, float]:
-    """GJ by fuel per unit of a Tech Compete node, at the 2000 stock shares."""
+def node_energy(node_template: str, region: str, depth: int = 0, year: int | None = None) -> dict[str, float]:
+    """GJ by fuel per unit of a Tech Compete node, at the 2000 stock shares (the dryers'
+    fuel split by year when a year is given)."""
     out: dict[str, float] = {}
     if depth > 6:
         return out
-    for a, s in base_year_shares(node_template, region).items():
+    for tech, s in shares_in(node_template, region, year).items():
+        a, variant = tx.base_archetype(tech, node_template)
         k, _ = tx.unit_factor(a, node_template)
-        for carrier, q in tx.sec_by_carrier(a).items():
+        for carrier, q in tx.sec_for(a, variant).items():
             f = CARRIER_FUEL.get(carrier)
             if f:
                 out[f] = out.get(f, 0.0) + s * q / k
         for child, q in _own_requests(a, node_template, region):
             if has_node(child, region):
-                for f, e in node_energy(child, region, depth + 1).items():
+                for f, e in node_energy(child, region, depth + 1, year).items():
                     out[f] = out.get(f, 0.0) + s * q / k * e
     return out
 
@@ -368,14 +406,14 @@ def general_requests(region: str) -> dict[str, float]:
     return out
 
 
-def bottom_up(region: str, met: float) -> dict[str, float]:
+def bottom_up(region: str, met: float, year: int | None = None) -> dict[str, float]:
     """GJ by fuel per tonne of product at the 2000 stock shares (without the residual)."""
     out: dict[str, float] = {}
     nodes = _tech_compete_per_t(region, met)
     for t, q in general_requests(region).items():
         nodes[t] = nodes.get(t, 0.0) + q
     for t, q in nodes.items():
-        for f, e in node_energy(t, region).items():
+        for f, e in node_energy(t, region, year=year).items():
             out[f] = out.get(f, 0.0) + q * e
     return out
 
@@ -407,7 +445,7 @@ def residuals(region: str, log: list | None = None) -> dict[int, dict[str, float
         p = float(prod.get(y, 0.0))
         if p <= 0:
             continue
-        bu = bottom_up(region, float(met.get(y, 0.0)))
+        bu = bottom_up(region, float(met.get(y, 0.0)), y)
         for f, v in e[e['Year'] == y].groupby('fuel')['Value'].sum().items():
             r = v / p - bu.get(f, 0.0)
             if r < 0 and v > 0:
@@ -485,7 +523,7 @@ def tech_rows(region: str, log: list) -> list[dict]:
         for r in rows:
             if r['Parameter'] == 'service_request' and r['Target'].startswith(head(region) + '.'):
                 t = '<sector>.' + '.'.join(r['Target'].split('.')[3:])
-                f = request_scale(region, r['Technology'], t)
+                f = request_scale(region, tx.base_archetype(r['Technology'], n['branch'])[0], t)
                 if f != 1.0:
                     r['Value'] = str(float(r['Value']) * f)
                     r['Source'] += f'; x {f} (config/activity-share/coal-mining-request-scale.csv)'
@@ -507,7 +545,8 @@ def tech_rows(region: str, log: list) -> list[dict]:
 
 
 def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
-    """C3: mine methane all unabated in the calibration years (no recovery reported)."""
+    """C3: mine methane all unabated in the calibration years (no recovery reported);
+    C8: the coal dryers' coal and gas split."""
     rows = []
     t = f'{HEAD_T}.product.raw-product.mine-methane'
     for region in regions:
@@ -521,4 +560,19 @@ def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
                                    1.0 if a == 'no-abatement_coal-mine-methane' else 0.0,
                                    service='mine-methane', technology=a, unit='%', year=y,
                                    source='C3: no coal-mine methane recovery reported in the NIR'))
+    # C8: the dryers' coal and gas split, from CEEDC's coal and natural gas by year
+    for region in regions:
+        if not has_node(DRYING, region):
+            continue
+        techs = archetypes(DRYING, region)
+        for y in years:
+            c = dryer_coal_share(y)
+            want = {f'{DRYER}_coal': c, f'{DRYER}_natural-gas': 1 - c}
+            for t in techs:
+                a, _ = tx.base_archetype(t, DRYING)
+                if tx.first_year(a) > y:
+                    continue
+                rows.append(st.row(st.branch(DRYING, region), region, SECTOR, 'calibration_market_share_total',
+                                   want.get(t, 0.0), service='drying', technology=t, unit='%', year=y,
+                                   source='C8: CEEDC coal mining coal / (coal + natural gas), national'))
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})
