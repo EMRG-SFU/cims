@@ -502,38 +502,58 @@ def residual_mix(region: str, year: int) -> dict[str, float]:
     return fuel_mix(region, years)
 
 
-def product_request_rows(region: str) -> list[dict]:
-    """Each product's service requests, plus its residual fuels by year (L2 option a, IA21)."""
+def product_request_rows(region: str, log: list | None = None) -> list[dict]:
+    """Each product's service requests, scaled by year to the RESD level, plus its leftover
+    fuels by year (IA34, sector/light_industrial_level.py)."""
+    from CIMS.data_processing.sector import light_industrial_level as lv
+    log = log if log is not None else []
     s = service_shares()
     s = s[s['region'] == region]
-    mixes = {y: residual_mix(region, y) for y in MODEL_YEARS}
-    by_target: dict[tuple, list] = {}
+    ks, lefts, notes = lv.level(region)
+    log += notes
+    g = lv.gdp(region)
+    gyears = sorted(g['year'].unique())
+    split = lv.fuel_split(region)
     out = []
+    # service requests x k(year); several record rows can share a target
+    by_target: dict[tuple, list] = {}
     for r in s.itertuples():
+        if r.value == 0 or r.target == 'residual-fuel':
+            continue
         b = st.branch(r.branch, region)
         prod = r.branch.rsplit('.', 1)[-1]
-        if r.value == 0:
-            continue
-        if r.target == 'residual-fuel':
-            for year, mix in mixes.items():
-                by_node: dict[str, float] = {}
-                for fuel, share in mix.items():
-                    node = fuel_node(fuel, region)
-                    by_node[node] = by_node.get(node, 0.0) + r.value * share
-                for node, q in by_node.items():
-                    out.append(st.row(b, region, SECTOR, 'service_request', q, service=prod, target=node,
-                                      unit='GJ', year=year,
-                                      source=f'{r.source}; fuel at the StatCan RESD light-industrial mix '
-                                             f'(3-yr centred mean; 2020-24 mean after 2024)'))
-            continue
-        # several record rows can share a target (direct and steam-delivered process heat)
         key = (b, prod, st.branch(r.target, region), r.unit.split(' per ')[0])
         by_target.setdefault(key, [0.0, []])
         by_target[key][0] += r.value
         by_target[key][1].append(f'{r.source} ({r.grade})')
     for (b, prod, target, unit), (q, sources) in by_target.items():
-        out.append(st.row(b, region, SECTOR, 'service_request', q, service=prod, target=target, unit=unit,
-                          source='; '.join(dict.fromkeys(sources))))
+        src = '; '.join(dict.fromkeys(sources)) + '; x the year\'s RESD level factor (IA34)'
+        for y, k in ks.items():
+            out.append(st.row(b, region, SECTOR, 'service_request', q * k, service=prod, target=target,
+                              unit=unit, year=y, source=src))
+    # leftover fuels, per million dollars of each product's GDP
+    prods = sorted({r.branch.rsplit('.', 1)[-1] for r in s.itertuples()})
+    for y, left in lefts.items():
+        gy = g[g['year'] == (y if y in gyears else max(gyears))].set_index('product')['gdp']
+        gtot = float(gy.sum())
+        if gtot <= 0:
+            continue
+        for prod in prods:
+            gsh = float(gy.get(prod, 0.0)) / gtot
+            if gsh <= 0:
+                continue
+            by_node: dict[str, float] = {}
+            for fuel, q in left.items():
+                sh = split.get(fuel, split['_gdp']).get(prod, 0.0)
+                if q <= 0 or sh <= 0:
+                    continue
+                node = fuel_node(fuel, region)
+                by_node[node] = by_node.get(node, 0.0) + q * sh / gsh
+            for node, q in by_node.items():
+                out.append(st.row(f'{head(region)}.product.{prod}', region, SECTOR, 'service_request', q,
+                                  service=prod, target=node, unit='GJ', year=y,
+                                  source='leftover: StatCan RESD by fuel less the scaled services, split by the '
+                                         "products' share of each fuel (IA34; 3-yr centred mean, 2020-24 mean after 2024)"))
     return out
 
 

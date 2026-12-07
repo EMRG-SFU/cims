@@ -285,7 +285,7 @@ def _main_hierarchy() -> pl.DataFrame:
         rows.append(_structure.row(h.head(region), region, h.SECTOR, 'service_request', 1.0,
                                    type_='Sector', target=f'{h.head(region)}.product',
                                    unit=GDP_ACTIVITY_UNIT, source='the product mix carries all activity'))
-        rows += h.product_request_rows(region)
+        rows += h.product_request_rows(region, log)
         rows += h.feedstock_rows(region, log)
         rows += h.steam_rows(region)
         rows += h.tech_rows(region, log)

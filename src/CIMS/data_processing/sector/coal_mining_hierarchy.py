@@ -62,6 +62,11 @@ HEAD_T = st.head_template(NAME)
 CHAIN_FILE = paths.CONFIG / 'activity-share' / 'coal-mining-chain.csv'
 SCALE_FILE = paths.CONFIG / 'activity-share' / 'coal-mining-request-scale.csv'
 ESTIMATED_FILE = paths.CONFIG / 'activity-share' / 'coal-mining-estimated-share.csv'
+NIR_FILE = paths.PROCESSED / 'gov-can' / 'eccc' / 'nir' / 'nir-to-cims.csv'
+PROVINCE_NAME = {'AB': 'Alberta', 'BC': 'British Columbia', 'SK': 'Saskatchewan', 'NB': 'New Brunswick',
+                 'NS': 'Nova Scotia'}
+OPEN_PIT, UNDERGROUND = 'mine_open-pit-coal-excavation', 'mine_underground-coal-cutting'
+METHANE_FLOOR = 0.1
 # Coal-mining energy: CEEDC's national NAICS 2121 energy by fuel (CEEDC NAICS 2025 calc
 # workbook), split among the provinces by the archetypes' own use of that fuel at each
 # province's production, chain, and haulage (fuels the archetypes do not use: by
@@ -564,8 +569,23 @@ def tech_rows(region: str, log: list) -> list[dict]:
             continue
         shares = base_year_shares(n['branch'], region)
         rows = tx.tech_rows(n['branch'], region, SECTOR, head(region), market_share_2000=shares, log=log)
+        # C10: the open-pit mine's seam methane by year, scaled to the NIR
+        mf = methane_factor(region)
+        if mf:
+            mm = f'{head(region)}.product.raw-product.mine-methane'
+            base = [r for r in rows if r['Technology'] == OPEN_PIT and r['Parameter'] == 'service_request'
+                    and r['Target'] == mm]
+            if base:
+                rows = [r for r in rows if r not in base]
+                q0 = float(base[0]['Value'])
+                for y, f in mf.items():
+                    r2 = dict(base[0])
+                    r2['Year'], r2['Value'] = str(y), str(q0 * f)
+                    r2['Source'] = base[0]['Source'] + f'; x {f:.3g} to match the NIR coal-mining CH4 (C10)'
+                    rows.append(r2)
         for r in rows:
-            if r['Parameter'] == 'service_request' and r['Target'].startswith(head(region) + '.'):
+            if r['Parameter'] == 'service_request' and r['Target'].startswith(head(region) + '.') \
+                    and not (r['Technology'] == OPEN_PIT and r['Target'].endswith('.mine-methane')):
                 t = '<sector>.' + '.'.join(r['Target'].split('.')[3:])
                 f = request_scale(region, tx.base_archetype(r['Technology'], n['branch'])[0], t)
                 if f != 1.0:
@@ -608,6 +628,64 @@ def estimated_share_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
                                        unit='%', year=y,
                                        source='Estimate: config/activity-share/coal-mining-estimated-share.csv (judgement)'))
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})
+
+
+# ── coal-mine methane (C10) ──────────────────────────────────────────────────
+
+@lru_cache(maxsize=None)
+def nir_ch4(region: str) -> dict[int, float]:
+    """NIR coal-mining CH4 (t) by year for a province (nir-to-cims.csv, the source stage)."""
+    d = pd.read_csv(NIR_FILE)
+    d = d[(d['CIMS Branch'] == f'CIMS.CAN.{PROVINCE_NAME[region]}.Coal Mining') & (d['Variable'] == 'CH4')]
+    return {int(y): float(v) for y, v in zip(d['Year'], d['Value'])}
+
+
+def _seam_ch4(archetype: str) -> float:
+    sr = tx._tables()[1]
+    q = sr[(sr['archetype'] == archetype) & (sr['node'] == f'{HEAD_T}.product.raw-product.mine-methane')]['quantity_f']
+    return float(q.iloc[0]) if len(q) else 0.0
+
+
+@lru_cache(maxsize=None)
+def methane_factor(region: str) -> dict[int, float]:
+    """Factor on the open-pit mine's seam-methane request, by year, so the province's
+    mine methane at that year's extraction shares matches the NIR: (NIR CH4 - underground
+    methane at the database's 7.2 kg/t) / open-pit methane at its 0.21 kg/t, floored at
+    METHANE_FLOOR. Gassy metallurgical mines (BC) come out well above 1, lignite (SK) below.
+    After the last NIR year, the mean of its last five years; before, the first year's."""
+    if region not in DETAILED:
+        return {}
+    prod = production_t(region)
+    nir = nir_ch4(region)
+    op_q, ug_q = _seam_ch4(OPEN_PIT), _seam_ch4(UNDERGROUND)
+    ext_t = f'{HEAD_T}.product.raw-product.extraction'
+    known = {}
+    for y, ch4 in sorted(nir.items()):
+        p = float(prod.get(y, 0.0))
+        if p <= 0 or y < 2000:
+            continue
+        ext = estimated_shares(ext_t, region, y) or base_year_shares(ext_t, region)
+        op = p * ext.get(OPEN_PIT, 0.0) * op_q
+        ug = p * ext.get(UNDERGROUND, 0.0) * ug_q
+        if op > 0:
+            known[y] = max((ch4 - ug) / op, METHANE_FLOOR)
+    if not known:
+        return {}
+    first, last = min(known), max(known)
+    tail = [known[y] for y in sorted(known)[-5:]]
+    out = {}
+    for y in MODEL_YEARS:
+        if y in known:
+            out[y] = known[y]
+        elif y > last:
+            out[y] = sum(tail) / len(tail)
+        elif y < first:
+            out[y] = known[first]
+        else:
+            lo = max(k for k in known if k < y)
+            hi = min(k for k in known if k > y)
+            out[y] = known[lo] + (known[hi] - known[lo]) * (y - lo) / (hi - lo)
+    return out
 
 
 def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:

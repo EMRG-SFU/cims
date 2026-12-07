@@ -169,10 +169,15 @@ def sec_for(archetype: str, carrier: str | None = None) -> dict[str, float]:
 
 def sec_by_carrier(archetype: str) -> dict[str, float]:
     """specific-energy-consumption by named carrier, per product unit."""
+    return dict(_sec_by_carrier(archetype))
+
+
+@lru_cache(maxsize=None)
+def _sec_by_carrier(archetype: str) -> tuple[tuple[str, float], ...]:
     p = _tables()[0]
     rows = p[(p['archetype'] == archetype) & (p['parameter'] == 'specific-energy-consumption')
              & ~p['target'].isin(SKIP_SEC_TARGETS)]
-    return {t: float(v) for t, v in zip(rows['target'], rows['central_f']) if pd.notna(v) and v != 0}
+    return tuple((t, float(v)) for t, v in zip(rows['target'], rows['central_f']) if pd.notna(v) and v != 0)
 
 
 def _phe_efficiency(archetype: str, depth: int = 0) -> tuple[str, float | None]:
@@ -187,6 +192,7 @@ def _phe_efficiency(archetype: str, depth: int = 0) -> tuple[str, float | None]:
     return archetype, None
 
 
+@lru_cache(maxsize=None)
 def unit_factor(archetype: str, node_template: str) -> tuple[float, str]:
     """Node units per product unit, and how it was found (1.0 when no restatement)."""
     svc = _tables()[4]
@@ -205,6 +211,7 @@ def unit_factor(archetype: str, node_template: str) -> tuple[float, str]:
     return k, f'process heat per {_tables()[2].loc[archetype, "product-unit"]}: SEC {sec:.4g} x efficiency {eff:.4g}% (from {host})'
 
 
+@lru_cache(maxsize=None)
 def first_year(archetype: str) -> int:
     trl = str(_tables()[2].loc[archetype, 'trl'])
     nums = [int(x) for x in re.findall(r'\d+', trl)]
