@@ -36,6 +36,7 @@ from CIMS.data_processing.utils import techdb_export as tx
 
 LAST, SMOOTH, HELD = 2024, 3, range(2020, 2025)
 TERRITORIES = ('NT', 'YT', 'NU')
+TERRITORY_MARKUP = 2.0
 PROVINCES = ('AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'ON', 'PE', 'QC', 'SK')
 CALC_YEARS = range(2000, LAST + 1)
 FUEL_OF_TARGET = {'pipeline-gas': 'Natural Gas', 'diesel': 'Diesel', 'gasoline': 'Gasoline',
@@ -232,20 +233,11 @@ def national_k() -> dict[int, float]:
     return {y: num[y] / den[y] for y in num if den[y] > 0}
 
 
-@lru_cache(maxsize=1)
 def territory_markup() -> float:
     """Territories' energy per unit of modelled service relative to the provinces' (colder,
-    remote, diesel-heated): their smoothed RESD over national k x their services and
-    residual, pooled over the three territories and all years so the small, noisy series
-    average out. Estimated, IA34."""
-    kn = national_k()
-    num = den = 0.0
-    for r in TERRITORIES:
-        for y, (t, sv, res, _) in _years(r).items():
-            if y in kn:
-                num += float(t.sum())
-                den += kn[y] * (sum(sv.values()) + res)
-    return num / den if den > 0 else 1.0
+    remote, diesel-heated). Judged, Brad 2026-12-06 (IA34); the pooled RESD estimate,
+    3.09, leaned on YT's and NU's noisy series."""
+    return TERRITORY_MARKUP
 
 
 @lru_cache(maxsize=None)
