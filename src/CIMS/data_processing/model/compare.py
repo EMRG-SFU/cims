@@ -6,9 +6,9 @@ Comparison report for a sector switched to the hierarchy (Phase 3a step 15j).
 
 Writes results/comparison/<sector>_hierarchy-vs-fixed-data.csv with, by region and
 year:
-  energy     the sector's final energy by fuel: every quantity_requested row of a
-             node or technology in the sector whose target lies outside it (so the
-             sector's own blend nodes count through what they buy), in GJ
+  energy     the sector's final energy by fuel: the sector head's quantity_requested
+             rows, which CIMS aggregates from every node below it (blend nodes count
+             through the fuels they buy), in GJ
   emissions  emissions_total_cumul_net at the sector head, by gas
   activity   the region's service_request to the sector head
 each with the old run (fixed-data, old branch names), the new run (hierarchy), and
@@ -38,9 +38,13 @@ def _fuel(target: str) -> str:
 
 
 def _energy(d: pl.DataFrame, prefix_of) -> pl.DataFrame:
-    q = d.filter(pl.col('parameter') == 'quantity_requested')
+    # CIMS records each node's quantities with everything below it aggregated in, so only
+    # the sector head's quantity_requested rows (by fuel, without the 'Total' context) are
+    # the sector's energy; summing every node counts the same fuel at each level.
+    q = d.filter((pl.col('parameter') == 'quantity_requested') & pl.col('context').is_null())
     q = q.with_columns(pl.col('node').map_elements(prefix_of, return_dtype=pl.Utf8).alias('head'))
-    q = q.filter(pl.col('head').is_not_null() & ~pl.col('target').fill_null('').str.starts_with(pl.col('head')))
+    q = q.filter(pl.col('head').is_not_null() & (pl.col('node') == pl.col('head'))
+                 & ~pl.col('target').fill_null('').str.starts_with(pl.col('head')))
     return (q.with_columns(pl.col('target').map_elements(_fuel, return_dtype=pl.Utf8).alias('item'))
             .group_by('region', 'year', 'item').agg(pl.col('value').sum()))
 
