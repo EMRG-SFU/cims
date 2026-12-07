@@ -61,6 +61,7 @@ NAME = SECTOR = 'coal-mining'
 HEAD_T = st.head_template(NAME)
 CHAIN_FILE = paths.CONFIG / 'activity-share' / 'coal-mining-chain.csv'
 SCALE_FILE = paths.CONFIG / 'activity-share' / 'coal-mining-request-scale.csv'
+ESTIMATED_FILE = paths.CONFIG / 'activity-share' / 'coal-mining-estimated-share.csv'
 # Coal-mining energy: CEEDC's national NAICS 2121 energy by fuel (CEEDC NAICS 2025 calc
 # workbook), split among the provinces by the archetypes' own use of that fuel at each
 # province's production, chain, and haulage (fuels the archetypes do not use: by
@@ -268,9 +269,45 @@ def dryer_coal_share(year: int) -> float:
     return coal / (coal + gas) if coal + gas > 0 else 0.0
 
 
+@lru_cache(maxsize=1)
+def _estimated() -> pd.DataFrame:
+    return pd.read_csv(ESTIMATED_FILE, encoding='utf-8-sig')
+
+
+def estimated_shares(node_template: str, region: str, year: int) -> dict[str, float]:
+    """The judged estimated shares at an assumed node (coal-mining-estimated-share.csv),
+    linear between the anchor years, held outside them; empty if the node has none."""
+    d = _estimated()
+    d = d[d['node'] == node_template]
+    own = d[d['region'] == region]
+    d = own if len(own) else d[d['region'] == 'all']
+    if d.empty:
+        return {}
+    anchors = sorted(int(c) for c in d.columns if c.isdigit())
+    y = min(max(year, anchors[0]), anchors[-1])
+    lo = max(a for a in anchors if a <= y)
+    hi = min(a for a in anchors if a >= y)
+    w = 0.0 if hi == lo else (y - lo) / (hi - lo)
+    v = {r['technology']: float(r[str(lo)]) * (1 - w) + float(r[str(hi)]) * w for _, r in d.iterrows()}
+    usable = set(archetypes(node_template, region))
+    v = {k: x for k, x in v.items() if k in usable and x > 0}
+    t = sum(v.values())
+    return {k: x / t for k, x in v.items()} if t > 0 else {}
+
+
 def shares_in(node_template: str, region: str, year: int | None) -> dict[str, float]:
-    """Stock shares used for the bottom-up energy: the 2000 shares, except the dryers'
-    coal and gas split, which follows CEEDC by year."""
+    """Stock shares used for the bottom-up energy (and so for sizing the residual): in a
+    given year, the dryers' coal and gas split from CEEDC, the haulage split from that
+    year's extraction shares, and the estimated shares at the assumed nodes; the 2000
+    shares otherwise."""
+    if year is not None:
+        if node_template == f'{HEAD_T}.service.mine-haulage':
+            h_ = _haulage_shares(region, year)
+            if h_:
+                return h_
+        est = estimated_shares(node_template, region, year)
+        if est:
+            return est
     s = base_year_shares(node_template, region)
     if node_template == DRYING and year is not None:
         c = dryer_coal_share(year)
@@ -286,10 +323,13 @@ def _base_rows() -> list[dict]:
     return [r for r in _read(BASE_SHARE_FILE) if r['sector'] == NAME]
 
 
-def _haulage_shares(region: str) -> dict[str, float]:
+def _haulage_shares(region: str, year: int | None = None) -> dict[str, float]:
     """Diesel trucks for open-pit tonnage, hoists for underground, by the extraction shares
-    and each extraction archetype's haulage request (t moved per t coal)."""
-    ext = base_year_shares(f'{HEAD_T}.product.raw-product.extraction', region)
+    (2000, or the estimated shares of a year) and each extraction archetype's haulage
+    request (t moved per t coal)."""
+    ext_t = f'{HEAD_T}.product.raw-product.extraction'
+    ext = (estimated_shares(ext_t, region, year) if year is not None else {}) \
+        or base_year_shares(ext_t, region)
     sr = tx._tables()[1]
     moved = {}
     for a, s in ext.items():
@@ -418,9 +458,9 @@ def bottom_up(region: str, met: float, year: int | None = None) -> dict[str, flo
     return out
 
 
-def md_elec_per_unit(region: str) -> dict[str, float]:
-    """Electricity (GJ) per GJ of service at each machine-drive node, at the 2000 shares."""
-    return {k: node_energy(f'{HEAD_T}.service.machine-drive.{k}', region).get('Electricity', 0.0)
+def md_elec_per_unit(region: str, year: int | None = None) -> dict[str, float]:
+    """Electricity (GJ) per GJ of service at each machine-drive node, at the shares of a year."""
+    return {k: node_energy(f'{HEAD_T}.service.machine-drive.{k}', region, year=year).get('Electricity', 0.0)
             for k in MD_SPLIT}
 
 
@@ -487,9 +527,13 @@ def product_request_rows(region: str, log: list) -> list[dict]:
         out.append(st.row(b, region, SECTOR, 'service_request', q, service='product', target=st.branch(t, region),
                           unit=st.node_of(st.branch(t, region))['service-unit'],
                           source='legacy fixed data: Coal -> HVAC and Lighting, 1.4 GJ per kt (C2; lighting at T12 efficacy)'))
-    md_e = md_elec_per_unit(region)
+    md_by_year = {}
     md_tot = sum(MD_SPLIT.values()) + MD_OTHER
     for y, res in residuals(region, log).items():
+        yy = min(y, LAST_DATA_YEAR)
+        if yy not in md_by_year:
+            md_by_year[yy] = md_elec_per_unit(region, yy)
+        md_e = md_by_year[yy]
         by_target: dict[str, tuple[float, str]] = {}
         for f, q in res.items():
             if q <= 0:
@@ -542,6 +586,28 @@ def tech_rows(region: str, log: list) -> list[dict]:
                                         and r['Target'].startswith(head(region) + '.')
                                         and not has_node('<sector>.' + '.'.join(r['Target'].split('.')[3:]), region))]
     return out
+
+
+def estimated_share_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
+    """estimated_market_share_total at the assumed nodes (coal-mining-estimated-share.csv,
+    and mine haulage from the extraction shares), for estimated_market_share_calibration.py."""
+    rows = []
+    nodes = sorted(set(_estimated()['node'])) + [f'{HEAD_T}.service.mine-haulage']
+    for region in regions:
+        for t in nodes:
+            if not has_node(t, region):
+                continue
+            techs = archetypes(t, region)
+            for y in years:
+                sh = _haulage_shares(region, y) if t.endswith('.mine-haulage') else estimated_shares(t, region, y)
+                if not sh:
+                    continue
+                for tech in techs:
+                    rows.append(st.row(st.branch(t, region), region, SECTOR, 'estimated_market_share_total',
+                                       sh.get(tech, 0.0), service=t.rsplit('.', 1)[-1], technology=tech,
+                                       unit='%', year=y,
+                                       source='Estimate: config/activity-share/coal-mining-estimated-share.csv (judgement)'))
+    return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})
 
 
 def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:

@@ -68,8 +68,10 @@ def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
     dropped = output.height - renamed.height
     if dropped:
         print(f'  Left out {dropped:,} target rows on old sub-nodes (Raw Product.Transportation)')
-    shares = h.market_share_target_rows(renamed['Region'].unique().sort().to_list())
-    print(f'  Mine-methane share targets: {shares.height:,} rows')
+    regions = renamed['Region'].unique().sort().to_list()
+    shares = pl.concat([h.market_share_target_rows(regions), h.estimated_share_rows(regions)],
+                       how='vertical_relaxed')
+    print(f'  Share targets (mine methane, dryers, estimated at the assumed nodes): {shares.height:,} rows')
     return pl.concat([renamed.cast(pl.Utf8), shares], how='vertical_relaxed').select(OUTPUT_COLS)
 
 
