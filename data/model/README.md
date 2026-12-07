@@ -16,7 +16,8 @@ File names give the region in lowercase, with RoW as `rest-of-world`
 | `cost/` | `declining-capital-cost/`, `declining-intangible-cost/`, `fixed-intangible-cost/` | `sector/dcc_`, `dic_`, and `fic_model_inputs.py` |
 | `exogenous/` | `exogenous-price/`, `exogenous-demand/`, `market-share-limit/` | the matching `sector/*_model_inputs.py` |
 | `policy/<policy>/` | `<policy>_<region>.csv` | **made by hand** until the policy stage exists: keep a copy |
-| `calibration/target/<sector>/` | Calibration targets | `sector/<sector>_calibration.py` |
+| `calibration/target/<sector>/` | Calibration targets from data (`calibration_*`) | `sector/<sector>_calibration.py` |
+| `calibration/estimated/<sector>/` | Judged estimated market shares (`estimated_market_share_total`) for nodes with no data | `sector/<sector>_calibration.py` (light industrial, coal mining); `source/nrcan/ceud/commercial/commercial.py`; read by `sector/residential_model_inputs.py` |
 | `calibration/fitted/<sector>/` | `fitted_fics/`, `fitted_lifetimes/`, `extended_fics/`, and `logs/fit_summary.csv` | the calibration notebooks (`src/CIMS/calibration/`) |
 
 The optimizer logs go to `results/logs/calibration/`, outside the data folder.

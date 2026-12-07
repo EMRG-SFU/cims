@@ -45,6 +45,7 @@ from CIMS.data_processing.model import structure as _structure
 
 # ── configuration ─────────────────────────────────────────────────────────────
 OUTPUT_DIR = paths.CALIBRATION_TARGETS / 'coal-mining'
+ESTIMATED_DIR = paths.CALIBRATION_ESTIMATED / 'coal-mining'
 
 SECTOR_NAME = 'Coal Mining'
 
@@ -69,9 +70,8 @@ def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
     if dropped:
         print(f'  Left out {dropped:,} target rows on old sub-nodes (Raw Product.Transportation)')
     regions = renamed['Region'].unique().sort().to_list()
-    shares = pl.concat([h.market_share_target_rows(regions), h.estimated_share_rows(regions)],
-                       how='vertical_relaxed')
-    print(f'  Share targets (mine methane, dryers, estimated at the assumed nodes): {shares.height:,} rows')
+    shares = h.market_share_target_rows(regions)
+    print(f'  Share targets (mine methane, dryers): {shares.height:,} rows')
     return pl.concat([renamed.cast(pl.Utf8), shares], how='vertical_relaxed').select(OUTPUT_COLS)
 
 
@@ -130,6 +130,13 @@ def main() -> pl.DataFrame:
         output = _to_hierarchy(output)
 
     regions = write_per_region_csvs(output, OUTPUT_DIR, 'coal-mining', skip_if_all_zero=True)
+
+    if _structure.on_hierarchy(SECTOR_NAME):
+        # judged estimated shares at the assumed nodes go beside the targets, not in them
+        from CIMS.data_processing.sector import coal_mining_hierarchy as h
+        estimated = h.estimated_share_rows(regions)
+        write_per_region_csvs(estimated, ESTIMATED_DIR, 'coal-mining')
+        print(f'  Estimated shares: {estimated.height:,} rows → {ESTIMATED_DIR}')
 
     print(f'\n✅ Coal mining calibration complete')
     print(f'   Total rows:  {len(output):,}')

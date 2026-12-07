@@ -323,8 +323,10 @@ def _(model_path, update_files):
         ]
 
     ### Calibration Counterfactual Files
-    # To load calibration targets as scenario files, uncomment sectors below.
-    calibration_path = str(paths.CALIBRATION_TARGETS)
+    # To load calibration targets as scenario files, uncomment sectors below. Each sector
+    # loads both its targets from data (data/model/calibration/target/<sector>/) and its
+    # judged estimated shares (data/model/calibration/estimated/<sector>/), where it has them.
+    calibration_path = str(paths.CALIBRATION_TARGETS.parent)
     calibration_data = [
     #     'agriculture',
     #     'biodiesel',
@@ -380,7 +382,7 @@ def _(model_path, update_files):
     for _path, _files in [
         (model_path, model_optional),
         (policy_path, ref_policies + turn_off_policies + scenario_policies),
-        (calibration_path, calibration_data),
+        (calibration_path, [f'{_kind}/{_s}' for _s in calibration_data for _kind in ('target', 'estimated')]),
         (calibration_outputs_path, calibration_outputs),
     ]:
         if _files:

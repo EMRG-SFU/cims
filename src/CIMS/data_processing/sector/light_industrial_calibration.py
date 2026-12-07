@@ -68,6 +68,7 @@ from CIMS.data_processing.model import structure as _structure
 
 # ── configuration ─────────────────────────────────────────────────────────────
 OUTPUT_DIR = paths.CALIBRATION_TARGETS / 'light-industrial'
+ESTIMATED_DIR = paths.CALIBRATION_ESTIMATED / 'light-industrial'
 
 SECTOR_NAME = 'Light Industrial'
 
@@ -165,10 +166,7 @@ def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
     renamed = renamed.filter(~pl.col('Branch').str.ends_with('.service.machine-drive'))
     products = pl.concat([products, md.cast(pl.Utf8)], how='vertical_relaxed')
     shares = h.market_share_target_rows(regions)
-    estimated = h.estimated_share_rows(regions)
-    shares = pl.concat([shares, estimated], how='vertical_relaxed')
-    print(f'  Product energy targets: {products.height:,} rows; market-share targets: {shares.height:,} rows '
-          f'({estimated.height:,} estimated, for the assumed competitions)')
+    print(f'  Product energy targets: {products.height:,} rows; market-share targets: {shares.height:,} rows')
     return pl.concat([renamed.cast(pl.Utf8), products, shares], how='vertical_relaxed').select(OUTPUT_COLS)
 
 
@@ -227,6 +225,13 @@ def main() -> pl.DataFrame:
         output = _to_hierarchy(output)
 
     regions = write_per_region_csvs(output, OUTPUT_DIR, 'light-industrial', skip_if_all_zero=True)
+
+    if _structure.on_hierarchy(SECTOR_NAME):
+        # judged estimated shares at the assumed competitions go beside the targets, not in them
+        from CIMS.data_processing.sector import light_industrial_hierarchy as h
+        estimated = h.estimated_share_rows(regions)
+        write_per_region_csvs(estimated, ESTIMATED_DIR, 'light-industrial')
+        print(f'  Estimated shares: {estimated.height:,} rows → {ESTIMATED_DIR}')
 
     print(f'\n✅ Light industrial calibration complete')
     print(f'   Total rows:  {len(output):,}')

@@ -191,7 +191,7 @@ def cooking_fuel_service(cooking_gj: float, gas_gj: float, propane_gj: float) ->
 # only lighting conservation features); U.S. CBECS has standard fluorescent in
 # over 70% of lit commercial floor space since 1995. The 75% Incandescent and
 # CFL base mix is likely high but is kept to match the base-year inputs.
-LIGHTING_ESTIMATED_DIR = paths.CALIBRATION_TARGETS / 'calibration-estimated/commercial'
+LIGHTING_ESTIMATED_DIR = paths.CALIBRATION_ESTIMATED / 'commercial'
 LIGHTING_TECHS = ('Incandescent and CFL', 'Fluorescent', 'LED')
 LIGHTING_BASE_MIX = {'Incandescent and CFL': 0.75, 'Fluorescent': 0.25, 'LED': 0.0}
 LIGHTING_ESTIMATE_YEARS = (2000, 2024)   # years written as fit targets
