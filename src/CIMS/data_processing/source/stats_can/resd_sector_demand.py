@@ -9,7 +9,9 @@ Energy (load_resd_demand)
     province, RESD industry, and fuel. Biomass comes from StatCan 25-10-0031
     (biomass_demand.replace_cer_biomass), as for the CER files. Purchased steam is
     left out (CIMS has no purchased-steam fuel; Saskatchewan's goes to ethanol plants,
-    Brad 2026-12-03).
+    Brad 2026-12-03). All-fuels-in basis (IA36, add_onsite_generation): fuel burned to
+    generate electricity on site is added and the self-generated electricity taken off
+    electricity (source/ceedc/onsite_generation.py).
 
 Feedstock (load_resd_feedstock)
     StatCan Table 25-10-0027, Supply and demand of refined petroleum products for
@@ -120,8 +122,49 @@ def load_resd_demand() -> pd.DataFrame:
             rows.append(pd.DataFrame({'Region': x['Region'].map(PROVINCE), 'Node': node, 'Variable': fuel,
                                       'Unit': 'GJ', 'Source': SOURCE_ENERGY,
                                       'Year': x['Year'].astype(int), 'Value': v}))
-    out = pd.concat(rows, ignore_index=True)
-    return replace_cer_biomass(out)
+    out = replace_cer_biomass(pd.concat(rows, ignore_index=True))
+    return add_onsite_generation(out, sectors)
+
+
+def add_onsite_generation(out: pd.DataFrame, sectors: dict) -> pd.DataFrame:
+    """All-fuels-in basis (IA36): add the fuel each sector burns to generate electricity on
+    site and take the electricity it made off RESD's electricity (RESD final demand leaves
+    the generation fuel out and counts self-generated electricity as use). Wood is not
+    added: StatCan 25-10-0031 (the biomass target) already counts wood burned for
+    electricity."""
+    from CIMS.data_processing.source.ceedc import onsite_generation as og
+    extra = []
+    for sector, (node, _) in sectors.items():
+        g = og.load(sector)
+        g = g[g['Year'].isin(set(out.loc[out['Node'] == node, 'Year']))]   # RESD's years only
+        if g.empty:
+            continue
+        add = g[g['Variable'] != 'Solid Biomass'].groupby(['Region', 'Year', 'Variable'], as_index=False)['fuel_gj'].sum()
+        extra.append(pd.DataFrame({'Region': add['Region'], 'Node': node, 'Variable': add['Variable'], 'Unit': 'GJ',
+                                   'Source': og.SOURCE + ': generation fuel', 'Year': add['Year'].astype(int),
+                                   'Value': add['fuel_gj']}))
+        elec = g.groupby(['Region', 'Year'], as_index=False)['elec_gj'].sum()
+        extra.append(pd.DataFrame({'Region': elec['Region'], 'Node': node, 'Variable': 'Electricity', 'Unit': 'GJ',
+                                   'Source': og.SOURCE + ': less self-generated electricity',
+                                   'Year': elec['Year'].astype(int), 'Value': -elec['elec_gj']}))
+        # wood burned for electricity must fit inside the sector's 25-10-0031 wood
+        w = g[g['Variable'] == 'Solid Biomass'].groupby(['Region', 'Year'])['fuel_gj'].sum()
+        have = out[(out['Node'] == node) & (out['Variable'] == 'Solid Biomass')].groupby(['Region', 'Year'])['Value'].sum()
+        over = (w - have.reindex(w.index, fill_value=0.0))
+        over = over[over > 1.0]
+        if len(over):
+            print(f'  Note: {sector}: CEEDC generation wood exceeds 25-10-0031 wood in {len(over)} region-years '
+                  f'(max {over.max() / 1e6:.2f} PJ, {over.idxmax()})')
+    if not extra:
+        return out
+    out = pd.concat([out] + extra, ignore_index=True)
+    keys = ['Region', 'Node', 'Variable', 'Unit', 'Year']
+    src = out.groupby(keys)['Source'].agg(lambda s: '; '.join(dict.fromkeys(s)))
+    val = out.groupby(keys)['Value'].sum()
+    neg = val[val < 0]
+    if len(neg):
+        print(f'  Note: self-generated electricity exceeds RESD electricity in {len(neg)} region-years; set to 0')
+    return pd.concat([val.clip(lower=0.0), src], axis=1).reset_index()[['Region', 'Node', 'Variable', 'Unit', 'Source', 'Year', 'Value']]
 
 
 @lru_cache(maxsize=1)

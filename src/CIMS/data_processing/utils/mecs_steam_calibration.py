@@ -247,10 +247,22 @@ def build_mecs_steam_rows(sector_node: str) -> pd.DataFrame:
         names = sorted(bio_all['Variable'].unique())
         print(f'  {steam_node}: biomass fuels found: {names if names else "NONE - check BIOMASS_KEYWORDS"}')
 
+    # All-fuels-in basis (IA36): the sector total includes fuel burned to generate
+    # electricity on site, less the electricity made. MECS's steam shares apply to the
+    # final-demand basis, so take that out first; the generation fuel then goes onto the
+    # Steam node on top, as fuel for the CHP there.
+    from CIMS.data_processing.source.ceedc import onsite_generation as _og
+    gen_all = _og.by_region_year(sector_node.lstrip('.'))
+    if gen_all:
+        source += '; plus on-site generation fuel (CHP, IA36)'
+
     rows, capped, fallback, all_bio, liq_over = [], [], [], [], []
     for (region, year), total in totals.items():
         if total <= 0 or year not in shares.index:
             continue
+        gen = gen_all.get((region, int(year)), {})
+        gen_fuel = {f: v for f, v in gen.items() if f != 'Electricity' and v > 0}
+        total = total - sum(gen_fuel.values()) + gen.get('Electricity', 0.0)
         s_fuel = float(shares.at[year, 'steam_share_fuel'])
         s_elec = float(shares.at[year, 'steam_share_electricity'])
         target = s_fuel * total
@@ -267,6 +279,9 @@ def build_mecs_steam_rows(sector_node: str) -> pd.DataFrame:
         if bio_first:
             bio = (bio_all[(bio_all['Region'] == region) & (bio_all['Year'] == year)]
                    .groupby('Variable')['Value'].sum())
+            for f, v in gen_fuel.items():       # generation wood goes to the CHP, below
+                if f in bio.index:
+                    bio[f] = max(bio[f] - v, 0.0)
             bio = bio[bio > 0] * _bio_steam_share(sector_node, region)
             bio_steam = min(bio.sum(), target)
             for fuel, v in (bio_steam * bio / bio.sum()).items() if bio.sum() > 0 else []:
@@ -306,6 +321,8 @@ def build_mecs_steam_rows(sector_node: str) -> pd.DataFrame:
                 rows.append((region, fuel, year, v))
         if s_elec > 0:
             rows.append((region, 'Electricity', year, s_elec * total))
+        for f, v in gen_fuel.items():
+            rows.append((region, f, year, v))
 
     if fallback:
         regions = sorted({r for r, _ in fallback})
