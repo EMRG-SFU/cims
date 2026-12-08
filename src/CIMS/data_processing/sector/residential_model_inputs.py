@@ -2296,7 +2296,7 @@ def main() -> dict[str, pl.DataFrame]:
             _check_shell_lifetimes(output, region)
             if estimated_rows:
                 ESTIMATED_MS_DIR.mkdir(parents=True, exist_ok=True)
-                est_path = ESTIMATED_MS_DIR / f'estimated_market_share_total_{region.lower()}.csv'
+                est_path = ESTIMATED_MS_DIR / f'residential_{paths.region_file_code(region)}.csv'
                 pl.DataFrame(estimated_rows).write_csv(est_path)
                 print(f'  Wrote {len(estimated_rows):,} estimated-mix rows -> {est_path.name}')
 

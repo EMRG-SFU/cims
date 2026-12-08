@@ -453,7 +453,7 @@ def write_estimated_market_shares(results) -> Path:
                                    year, shares[tech])
                      for year, shares in shell.items() for tech in SHELL_TECHS]
         pd.DataFrame(rows).to_csv(
-            LIGHTING_ESTIMATED_DIR / f'estimated_market_share_total_{region.lower()}.csv', index=False)
+            LIGHTING_ESTIMATED_DIR / f'commercial_{paths.region_file_code(region)}.csv', index=False)
     return LIGHTING_ESTIMATED_DIR
 
 # National split of "Auxiliary Equipment" energy across Refrigeration /
