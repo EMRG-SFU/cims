@@ -219,9 +219,18 @@ def main() -> pl.DataFrame:
     output = filter_excluded_branches(output)
     output = add_steam_market_share_targets(output, SECTOR_NAME)
 
+    steam_est = None
     if _structure.on_hierarchy(SECTOR_NAME):
         print('structure-source = hierarchy: renaming targets onto the new nodes...')
         output = _to_hierarchy(output)
+        # IA52: the steam node's shares are derived (steam fuel mix -> stock shares, IA50),
+        # not observed, so they are estimates like the other data nodes' shares (IA44)
+        is_steam_ms = (pl.col('Branch').str.ends_with('.service.steam')
+                       & (pl.col('Parameter') == 'calibration_market_share_total'))
+        steam_est = output.filter(is_steam_ms).with_columns(
+            pl.lit('estimated_market_share_total').alias('Parameter'))
+        output = output.filter(~is_steam_ms)
+        print(f'  Steam node shares moved to estimated: {steam_est.height:,} rows')
 
     regions = write_per_region_csvs(output, OUTPUT_DIR, 'light-industrial', skip_if_all_zero=True)
 
@@ -229,7 +238,8 @@ def main() -> pl.DataFrame:
         # judged estimated shares at the assumed competitions go beside the targets, not in them
         from CIMS.data_processing.sector import light_industrial_hierarchy as h
         # IA44: the data-target nodes' shares are derived, so they are estimates too
-        estimated = pl.concat([h.estimated_share_rows(regions), h.market_share_target_rows(regions)],
+        estimated = pl.concat([h.estimated_share_rows(regions), h.market_share_target_rows(regions),
+                               steam_est.select(OUTPUT_COLS)],
                               how='vertical_relaxed')
         write_per_region_csvs(estimated, ESTIMATED_DIR, 'light-industrial')
         print(f'  Estimated shares: {estimated.height:,} rows → {ESTIMATED_DIR}')
