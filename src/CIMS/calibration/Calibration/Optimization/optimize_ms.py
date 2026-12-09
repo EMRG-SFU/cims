@@ -89,8 +89,9 @@ significant figures. Nothing in the share objective picks a point on that
 plateau, and an unpenalised fit lands somewhere arbitrary on it, with a series
 that can swing by a hundred or more between adjacent years.
 
-`ridge` adds `ridge * sum(z ** 2)`: a preference for the smallest FICs that fit,
-which pins down the arbitrary LEVEL.
+`ridge` adds `ridge * sum(z ** 2)`: a preference for the smallest FICs that fit.
+With `anchor` on (the default), the level is set after the fit instead (see
+below), so `ridge` mostly matters where the fit is saturated.
 
 `smooth` adds `smooth * sum((z_year - z_neighbour) ** 2)`: a preference against
 year-to-year movement, which pins down the arbitrary PATH. `smooth_passes`
@@ -118,13 +119,62 @@ overtakes the objective in the low hundreds. Budget one fit at `ridge=0` to see
 which regime a node is in. Where the aim is a steady series rather than small
 numbers, prefer `smooth`, which penalises movement and is indifferent to level.
 
-`pin_reference` is a third option — hold one technology at `fic = 0` so the rest
-read as premiums against it — and it measures badly wherever it has been tried,
-inflating the largest FICs several-fold. The intuition behind it, that only
-relative lifecycle costs matter so the level is arbitrary, does not hold: the
-competition is a power law in `softplus(lcc)`, not an exponential in `lcc`, so a
-constant added to every cost compresses the ratios and does change shares. It is
-kept for experimentation.
+
+The level of the FICs
+---------------------
+
+The choice rule weights each technology by `T(L) ** -v`, where `L` is its
+competition LCC and `T` is the transform in `allocation_utils._stable_transform`
+(softplus for positive costs). Shares depend only on ratios of `T(L)`, so
+multiplying every `T(L)` at a node by the same `lambda` leaves them unchanged
+(tested to 2e-13 over 2,000 random nodes); adding the same constant to every `L`
+does not. Each fitted year therefore has a one-dimensional family of FIC sets
+with identical shares, along a multiplicative direction, and the fit lands on
+one of them by accident. Ontario commercial gas furnaces came out at about -50
+(2020 C$), which put competition LCCs at 10 to 20 against financial LCCs of 70
+to 85 and made projections about six times as sensitive to cost changes as the
+financial costs imply.
+
+`anchor=True` (the default) sets that level after each year's fit:
+
+1. Before fitting, the technologies are ranked by average counterfactual share
+   over `anchor_window` (2017-2023, the FIC extension's window; the pandemic
+   years are left out at travel-mode nodes). The first in that order is the
+   node's anchor.
+2. Each year is fitted as before.
+3. After the solve, every competing technology's `T(L)` is multiplied by
+   `lambda = T(L_anchor - its FIC effect) / T(L_anchor)`, and its FIC moved by
+   the matching change in `L`. The anchor's FIC becomes 0 and the shares stay
+   as they were. `lambda` is bounded so no technology falls below `T(-500)`,
+   the transform's floor.
+4. The L1 error is scored again. At a retrofit node the rescale is not exact:
+   existing stock competes on `calc_lcc_retrofit`, with no upfront cost, so the
+   same FIC change moves its cost by more or less than `lambda`. Where the L1
+   moves by more than `anchor_polish_tol` (0.001), a `least_squares` polish
+   starts from the rescaled FICs with the anchor held at 0. That works because
+   the solve starts beside the answer, with the level already set.
+5. All this happens inside the year loop, before the next year is fitted,
+   because retrofits change the stock passed on. Smoothing sweeps rescale and
+   polish each year as they re-solve it.
+6. Guard: a technology whose competition LCC without its FIC is below
+   `anchor_guard` (half) of its financial LCC (cogeneration with electricity
+   revenue, for example) is passed over for the next in the ranking, and the
+   year records it.
+7. Each year's result records the anchor, `lambda`, the L1 before the rescale
+   (`end_unanchored`), after it (`end_rescaled`), and whether a polish ran.
+
+Historical fits do not change; projections become less sensitive to cost
+changes. `anchor=False` keeps the unanchored fit.
+
+This replaces `pin_reference`, which held one technology at `fic = 0` during the
+fit and fitted badly, inflating the largest FICs several-fold. It pinned the
+base-year leader in every year, even where that technology's later targets were
+small or 0; `_analytic_seed` then inverted against a badly conditioned
+reference, or returned zeros where the reference's target was 0; zero-target
+suppression skipped the pinned technology; and pushing the pinned technology
+down took costs deep into the flat negative branch of `T`. Anchoring after the
+fit avoids all four: the fit is free, and the level moves only along the
+direction that leaves shares unchanged.
 
 
 Zero-target technologies
@@ -367,39 +417,162 @@ def _lcc_slope(model, node, year, all_techs, probe_idx, apply):
     return slope if abs(slope) > 1e-9 else None
 
 
-def _pin_index(model, node, all_techs, pin_reference, share_param=PARAM.market_share_total):
+def _anchor_order(model, node, all_techs, years, counterfactual, window, skip=()):
     """
-    Index of the technology to hold at fic = 0, or None.
+    Technology indices in the order they are tried as the anchor: largest
+    average counterfactual share over `window` (the FIC extension's window,
+    2017-2023 by default) first.
 
-    'base_year_share' picks the technology with the largest `share_param`
-    (`market_share_total` by default — pass `market_share_new` when fitting
-    against new-share targets) in the base year. Market shares depend only on
-    RELATIVE lifecycle costs, so without a pinned reference the FIC level is
-    arbitrary; fixing the dominant technology at zero makes every other FIC
-    read as a premium or discount against it.
+    Years in `skip` are left out (the pandemic years at a travel-mode node).
+    Where no year falls in the window, every year in `years` is used.
     """
-    if not pin_reference:
-        return None
-    if pin_reference in all_techs:
-        return all_techs.index(pin_reference)
-    if pin_reference != 'base_year_share':
-        raise ValueError(f"pin_reference not recognised: {pin_reference!r}")
+    in_window = [y for y in years
+                 if window[0] <= int(y) <= window[1] and int(y) not in skip]
+    use = in_window or [y for y in years if int(y) not in skip] or list(years)
+    average = []
+    for tech in all_techs:
+        values = []
+        for y in use:
+            try:
+                v = model.get_param(counterfactual, node, year=y, tech=tech)
+            except Exception:
+                v = None
+            if v is not None:
+                values.append(float(v))
+        average.append(float(np.mean(values)) if values else 0.0)
+    return sorted(range(len(all_techs)), key=lambda i: -average[i])
 
-    base = str(model.base_year)
-    best, best_share = None, None
-    for i, tech in enumerate(all_techs):
-        try:
-            share = model.get_param(share_param, node, base, tech=tech)
-        except Exception:
-            share = None
-        if share is None:
+
+def _transform(lcc):
+    """CIMS's choice-rule transform, T in `weight = T(lcc_competition) ** -v`."""
+    from CIMS.stock_allocation.allocation_utils import _stable_transform
+    return float(_stable_transform(float(lcc)))
+
+
+def _transform_inverse(value):
+    """
+    Inverse of `_transform` (`allocation_utils._stable_transform`).
+
+    T is the identity above 20, softplus on [0, 20], and
+    (0.7495 + softplus(-x)) ** -1 below 0, so its inverse is taken branch by
+    branch. T is continuous to within 2e-9 at 20 and 3e-5 at 0, where the
+    branches meet.
+    """
+    value = float(value)
+    if value > 20.0:
+        return value
+    if value >= np.log(2.0):
+        return float(np.log(np.expm1(value)))
+    return float(-np.log(np.expm1(1.0 / value - 0.7495)))
+
+
+# T at the transform's floor: below an lcc of -500 the weight stops changing.
+TRANSFORM_FLOOR = None
+
+
+def _transform_floor():
+    global TRANSFORM_FLOOR
+    if TRANSFORM_FLOOR is None:
+        TRANSFORM_FLOOR = _transform(-500.0)
+    return TRANSFORM_FLOOR
+
+
+def _rescale_to_anchor(model, node, year, all_techs, vec, order, live_idx,
+                       apply, unit, outputs, guard):
+    """
+    Rescale a year's fitted FICs so the anchor technology's FIC is 0 without
+    changing the new-stock competition.
+
+    A technology's weight is T(L) ** -v, with L its competition LCC, so shares
+    depend only on ratios of T(L): multiplying every T(L) at the node by the
+    same lambda leaves them unchanged. With the anchor `a` and its competition
+    LCC without its FIC `L_a0`, lambda = T(L_a0) / T(L_a), and each competing
+    technology moves to L' = T^-1(lambda * T(L)), with its FIC changed by
+    (L' - L) / (dL/dFIC). The anchor lands at L_a0, so its FIC is 0.
+
+    The anchor is the first technology in `order` that competes this year and
+    whose LCC without its FIC is at least `guard` times its financial LCC. A
+    technology that fails that test (cogeneration with electricity revenue,
+    say) is skipped, and the next one tried. lambda is bounded so no technology
+    falls below T(-500), the transform's floor; where the bound binds, the
+    anchor's FIC is left above 0 and the year says so.
+
+    `vec` is in solver units (raw FIC / `unit`). Returns the rescaled vector
+    (a copy) and a dict: 'anchor' (name, or None where no technology passed),
+    'anchor_lambda', 'anchor_skipped' (technologies the guard passed over),
+    'anchor_clipped', and 'note'.
+    """
+    vec = np.asarray(vec, dtype=float)
+    info = {'anchor': None, 'anchor_lambda': None, 'anchor_skipped': [],
+            'anchor_clipped': False, 'note': ''}
+    if not live_idx:
+        info['note'] = 'no anchor: no technology competes'
+        return vec.copy(), info
+
+    apply(vec)
+    lcc = {i: model.get_param(PARAM.lcc_competition, node, year, tech=all_techs[i])
+           for i in live_idx}
+    live_idx = [i for i in live_idx if lcc[i] is not None]
+    if not live_idx:
+        info['note'] = 'no anchor: no competition LCCs'
+        return vec.copy(), info
+
+    # d(lcc)/d(fic) is 1/output in raw FIC. Measure it once, at one technology,
+    # and carry it to the others through their outputs and solver units.
+    probe_i = live_idx[0]
+    probe = vec.copy()
+    probe[probe_i] += SLOPE_PROBE
+    apply(probe)
+    moved = model.get_param(PARAM.lcc_competition, node, year, tech=all_techs[probe_i])
+    apply(vec)
+    measured = (moved - lcc[probe_i]) / SLOPE_PROBE if moved is not None else 0.0
+    if abs(measured) < 1e-12:
+        info['note'] = 'no anchor: the competition LCC does not respond to the FIC'
+        return vec.copy(), info
+    per_output = measured * outputs[probe_i] / unit[probe_i]
+    slope = {i: per_output * unit[i] / outputs[i] for i in live_idx}
+
+    anchor = None
+    for i in order:
+        if i not in lcc or lcc[i] is None or i not in slope:
             continue
-        if best_share is None or share > best_share:
-            best, best_share = i, share
-    return best
+        without_fic = lcc[i] - vec[i] * slope[i]
+        try:
+            financial = model.get_param(PARAM.lcc_financial, node, year, tech=all_techs[i])
+        except Exception:
+            financial = None
+        if financial is None or financial <= 0 or without_fic < guard * financial:
+            info['anchor_skipped'].append(all_techs[i])
+            continue
+        anchor = i
+        break
+    if anchor is None:
+        info['note'] = ('no anchor: no competing technology has a competition LCC '
+                        f'without its FIC of at least {guard:g} times its financial LCC '
+                        f"(tried {', '.join(info['anchor_skipped']) or 'none'}); FICs left unanchored")
+        return vec.copy(), info
+
+    t_now = {i: _transform(lcc[i]) for i in live_idx}
+    lam = _transform(lcc[anchor] - vec[anchor] * slope[anchor]) / t_now[anchor]
+    lam_min = _transform_floor() / min(t_now.values())
+    if lam < lam_min:
+        lam = lam_min
+        info['anchor_clipped'] = True
+
+    out = vec.copy()
+    for i in live_idx:
+        moved_lcc = _transform_inverse(lam * t_now[i])
+        out[i] = vec[i] + (moved_lcc - lcc[i]) / slope[i]
+    if not info['anchor_clipped']:
+        out[anchor] = 0.0
+    info.update(anchor=all_techs[anchor], anchor_lambda=float(lam))
+    if info['anchor_clipped']:
+        info['note'] = (f"anchor {all_techs[anchor]}: rescale bounded so no technology "
+                        f"falls below the transform's floor; its FIC is not 0")
+    return out, info
 
 
-def _analytic_seed(model, node, year, all_techs, targets, free_idx, apply, ref=None):
+def _analytic_seed(model, node, year, all_techs, targets, free_idx, apply):
     """
     Invert the market-share logit to get a starting FIC vector.
 
@@ -432,8 +605,7 @@ def _analytic_seed(model, node, year, all_techs, targets, free_idx, apply, ref=N
     for i in range(n_all):
         lcc[i] = model.get_param(PARAM.lcc_competition, node, year, tech=all_techs[i])
 
-    if ref is None:
-        ref = int(np.argmax(targets))
+    ref = int(np.argmax(targets))
     if lcc.get(ref) is None or targets[ref] <= 0:
         return seed
 
@@ -460,7 +632,10 @@ def optimize_total_market_share_fic(
         suppress_floor=1e-4,
         skip_retrofits='auto',
         ridge=0.0,
-        pin_reference=None,
+        anchor=True,
+        anchor_window=(2017, 2023),
+        anchor_guard=0.5,
+        anchor_polish_tol=1e-3,
         solver='least_squares',
         ftol=1e-10,
         xtol=1e-10,
@@ -490,8 +665,7 @@ def optimize_total_market_share_fic(
         (default) or `PARAM.market_share_new`. Change this alongside
         `objective_counterFactual` — the two have to describe the same quantity,
         or the fit is scored against a mismatched pair. See
-        `optimize_new_market_share_fic` below for the new-share pairing; it is
-        also the technology picked by `pin_reference='base_year_share'`.
+        `optimize_new_market_share_fic` below for the new-share pairing.
     start : {'analytic', 'zero'}
         Where each year's optimization starts. 'analytic' (default) inverts the
         market share logit for that year's costs and targets. 'zero' starts every
@@ -537,18 +711,28 @@ def optimize_total_market_share_fic(
     ridge : float
         Weight on `ridge * sum(z ** 2)`, z = fic / fic_scale — a preference for
         the smallest FICs that fit. The share objective says nothing about FIC
-        magnitude and is flat over wide regions, so without this (or
-        `pin_reference`) the level is arbitrary. NOT a portable constant: it caps
+        magnitude and is flat over wide regions. With `anchor` on, the level is
+        set after the fit instead, so this matters mostly where shares saturate.
+        NOT a portable constant: it caps
         the fitted FICs at the magnitude where its marginal cost overtakes the
         share error, which at a node needing large FICs can dominate the fit
         entirely. See the module docstring for measured values and how to check
         which regime a node is in.
-    pin_reference : str or None
-        Technology held at fic = 0, either a technology name or
-        `'base_year_share'` to pick the one with the largest base-year
-        `market_share_total`. Market shares depend only on relative lifecycle
-        costs, so pinning removes the arbitrary level and makes every other FIC
-        read as a premium or discount against the dominant technology. Free.
+    anchor : bool
+        After each year's fit, rescale its FICs so the anchor technology's FIC
+        is 0 without changing the shares (see "The level of the FICs" in the
+        module docstring). Default True; False keeps the unanchored fit.
+    anchor_window : (int, int)
+        Years over which the anchor ranking averages counterfactual shares.
+        Default 2017-2023, the FIC extension's window.
+    anchor_guard : float
+        A technology whose competition LCC without its FIC is below this
+        fraction of its financial LCC is not used as the anchor; the next one
+        in the ranking is. Default 0.5.
+    anchor_polish_tol : float
+        Where the rescale moves a year's L1 by more than this (at retrofit
+        nodes, where it is not exact), a `least_squares` polish runs from the
+        rescaled FICs with the anchor held at 0. Default 0.001.
     solver : {'least_squares', 'lbfgsb'}
         'least_squares' (default) minimises the residual vector with scipy's
         `least_squares` (method 'trf', bounded). 'lbfgsb' minimises the squared
@@ -595,6 +779,12 @@ def optimize_total_market_share_fic(
         'free'    – technologies that were optimized in that year
         'held_from' – the year whose FICs a pandemic year held (None when the
                     year was fitted)
+        'anchor'  – the anchor technology (None when the year was not anchored)
+        'anchor_lambda' – the factor every T(L) was multiplied by
+        'anchor_skipped' – technologies the guard passed over as anchor
+        'end_unanchored', 'end_rescaled' – L1 after the solve, and after
+                    the rescale (before any polish)
+        'polished' – whether a polish ran after the rescale
         'result'  – the scipy OptimizeResult, normalised across solvers:
                     `fun` is the minimised sum of squares (penalties included),
                     `nfev` the number of objective evaluations the solve
@@ -614,12 +804,16 @@ def optimize_total_market_share_fic(
 
     out = {}
     responsive_cache = {}
-    pin_idx = _pin_index(model, nodeName, all_techs, pin_reference,
-                          share_param=objective_estimate)
 
     fit_years = [y for y in all_years
                  if not (skip_base_year and int(y) == model.base_year)]
     held_years = pandemic_years_for(nodeName, travel_mode_nodes, pandemic_years)
+    anchor_order = (_anchor_order(model, nodeName, all_techs, fit_years,
+                                  objective_counterFactual, anchor_window, held_years)
+                    if anchor else [])
+    no_anchor = {'anchor': None, 'anchor_lambda': None, 'anchor_skipped': [],
+                 'anchor_clipped': False, 'note': '',
+                 'end_unanchored': None, 'end_rescaled': None, 'polished': False}
     # FIC path being solved for, {year: full-length FIC vector}. Used as the
     # anchor for the temporal smoothness penalty.
     path = {y: np.zeros(n_all) for y in fit_years}
@@ -687,6 +881,7 @@ def optimize_total_market_share_fic(
                                                  for i in range(n_all)},
                              'free': [],
                              'held_from': out[prev].get('held_from') or prev,
+                             **no_anchor,
                              'targets': {all_techs[i]: float(targets[i])
                                          for i in range(n_all)},
                              'estimates': {all_techs[i]: float(end_detail['y_est'][i])
@@ -751,15 +946,10 @@ def optimize_total_market_share_fic(
                 lifted = [max(t, suppress_floor) if i in zero_idx else t
                           for i, t in enumerate(targets)]
                 suppression = _analytic_seed(model, nodeName, year, all_techs,
-                                             lifted, responsive, apply, ref=pin_idx)
+                                             lifted, responsive, apply)
                 for i in zero_idx:
                     fixed[i] = suppression[i]
             # zero_targets == 'drop' leaves them at fic = 0
-
-            # The pinned reference technology stays at fic = 0 and is not fitted.
-            if pin_idx is not None and pin_idx in free_idx and len(free_idx) > 1:
-                free_idx = [i for i in free_idx if i != pin_idx]
-                fixed[pin_idx] = 0.0
 
             if not free_idx:
                 end_detail = apply(fixed)
@@ -770,6 +960,7 @@ def optimize_total_market_share_fic(
                                                  for i in range(n_all)},
                              'free': [],
                              'held_from': None,
+                             **no_anchor,
                              'targets': {all_techs[i]: float(targets[i])
                                          for i in range(n_all)},
                              'estimates': {all_techs[i]: float(end_detail['y_est'][i])
@@ -779,87 +970,127 @@ def optimize_total_market_share_fic(
                 solved.add(year)
                 continue
 
-            # ---- smoothness anchors -------------------------------------------
+            # ---- smoothness neighbours ----------------------------------------
             # Neighbouring years' FICs, in scaled units. The previous year is
             # available from this sweep; the following year only once a sweep has
             # already solved it.
-            anchors = []
+            neighbours = []
             if smooth:
                 for nb in (y_pos - 1, y_pos + 1):
                     if 0 <= nb < len(fit_years) and fit_years[nb] in solved:
-                        anchors.append(path[fit_years[nb]] / fic_scale)
-
-            # ---- objective in scaled coordinates ------------------------------
-            # Both solvers see the same quantity: the share residuals, plus the
-            # smoothness and ridge penalties expressed as extra residual rows so
-            # that sum(residuals ** 2) == sum_sq exactly.
-            n_evals = [0]
-
-            def residuals(z):
-                vec = fixed.copy()
-                for zi, i in zip(z, free_idx):
-                    vec[i] = zi * fic_scale
-                d = apply(vec)
-                n_evals[0] += 1
-                r = [a - b for a, b in zip(targets, d['y_est'])]
-                for anchor in anchors:
-                    r.extend(np.sqrt(smooth) * (zi - anchor[i])
-                             for zi, i in zip(z, free_idx))
-                if ridge:
-                    r.extend(np.sqrt(ridge) * z)
-                return np.asarray(r, dtype=float)
-
-            def sum_sq(z):
-                r = residuals(z)
-                return float(np.dot(r, r))
+                        neighbours.append(path[fit_years[nb]] / fic_scale)
 
             lo = -np.inf if fic_min is None else fic_min / fic_scale
-            lo_arr = np.full(len(free_idx), lo)
+
+            def solve(free, base, starts, use_solver):
+                """
+                Fit the technologies in `free`, the rest held at `base`.
+
+                Both solvers see the same quantity: the share residuals, plus the
+                smoothness and ridge penalties expressed as extra residual rows so
+                that sum(residuals ** 2) == sum_sq exactly. Returns the best
+                result over `starts` and the full-length vector it gives.
+                """
+                n_evals = [0]
+                lo_arr = np.full(len(free), lo)
+
+                def residuals(z):
+                    vec = base.copy()
+                    for zi, i in zip(z, free):
+                        vec[i] = zi * fic_scale
+                    d = apply(vec)
+                    n_evals[0] += 1
+                    r = [a - b for a, b in zip(targets, d['y_est'])]
+                    for nb_vec in neighbours:
+                        r.extend(np.sqrt(smooth) * (zi - nb_vec[i])
+                                 for zi, i in zip(z, free))
+                    if ridge:
+                        r.extend(np.sqrt(ridge) * z)
+                    return np.asarray(r, dtype=float)
+
+                def sum_sq(z):
+                    r = residuals(z)
+                    return float(np.dot(r, r))
+
+                best = None
+                for z0 in starts:
+                    before = n_evals[0]
+                    if use_solver == 'lbfgsb':
+                        res = SO.minimize(
+                            sum_sq, z0, method="L-BFGS-B", bounds=[(lo, None)] * len(free),
+                            options={'maxiter': maxiter, 'maxfun': maxfun,
+                                     'ftol': ftol, 'gtol': gtol})
+                        res.fun = float(res.fun)
+                    else:
+                        # trf needs a strictly feasible start.
+                        z0 = np.asarray(z0, dtype=float)
+                        if not np.isinf(lo):
+                            z0 = np.maximum(z0, lo_arr + 1e-12)
+                        res = SO.least_squares(
+                            residuals, z0, method='trf', bounds=(lo_arr, np.inf),
+                            ftol=ftol, xtol=xtol, gtol=gtol, max_nfev=maxfun, x_scale=1.0)
+                        # Normalise to what the L-BFGS-B result carries: the scalar
+                        # objective, and an iteration count. The raw residual vector
+                        # and Jacobian count stay available as `residual`/`njev`.
+                        res.residual = res.fun
+                        res.fun = float(np.dot(res.residual, res.residual))
+                        res.nit = int(res.njev)
+                    res.nfev = n_evals[0] - before     # true cost, finite differences included
+                    res.solver = use_solver
+                    if best is None or res.fun < best.fun:
+                        best = res
+                vec = base.copy()
+                for zi, i in zip(best.x, free):
+                    vec[i] = zi * fic_scale
+                return best, vec
 
             starts = []
             if start == 'analytic':
                 seeded = _analytic_seed(model, nodeName, year, all_techs,
-                                        targets, free_idx, apply, ref=pin_idx)
+                                        targets, free_idx, apply)
                 starts.append(np.array([max(seeded[i] / fic_scale, lo) for i in free_idx]))
             if start == 'zero':
                 starts.append(np.zeros(len(free_idx)))
             for _ in range(restarts):
                 starts.append(rng.uniform(max(lo, -5.0), 5.0, len(free_idx)))
 
-            best = None
-            for z0 in starts:
-                before = n_evals[0]
-                if solver == 'lbfgsb':
-                    res = SO.minimize(
-                        sum_sq, z0, method="L-BFGS-B", bounds=[(lo, None)] * len(free_idx),
-                        options={'maxiter': maxiter, 'maxfun': maxfun,
-                                 'ftol': ftol, 'gtol': gtol})
-                    res.fun = float(res.fun)
-                else:
-                    # trf needs a strictly feasible start.
-                    z0 = np.asarray(z0, dtype=float)
-                    if not np.isinf(lo):
-                        z0 = np.maximum(z0, lo_arr + 1e-12)
-                    res = SO.least_squares(
-                        residuals, z0, method='trf', bounds=(lo_arr, np.inf),
-                        ftol=ftol, xtol=xtol, gtol=gtol, max_nfev=maxfun, x_scale=1.0)
-                    # Normalise to what the L-BFGS-B result carries: the scalar
-                    # objective, and an iteration count. The raw residual vector
-                    # and Jacobian count stay available as `residual`/`njev`.
-                    res.residual = res.fun
-                    res.fun = float(np.dot(res.residual, res.residual))
-                    res.nit = int(res.njev)
-                res.nfev = n_evals[0] - before     # true cost, finite differences included
-                res.solver = solver
-                if best is None or res.fun < best.fun:
-                    best = res
-
-            vec = fixed.copy()
-            for zi, i in zip(best.x, free_idx):
-                vec[i] = zi * fic_scale
+            best, vec = solve(free_idx, fixed, starts, solver)
             end_l1 = l1(vec)
 
-            # Leave the model holding the optimum.
+            # ---- anchor the level ---------------------------------------------
+            # Rescale so the anchor technology's FIC is 0, leaving shares as they
+            # are (see "The level of the FICs" in the module docstring). Where
+            # retrofits make the rescale inexact, polish from the rescaled FICs
+            # with the anchor held at 0.
+            anchor_info = {**no_anchor, 'end_unanchored': end_l1}
+            if anchor:
+                live = _competing_techs(model, nodeName, year, all_techs)
+                live_idx = [i for i in range(n_all) if all_techs[i] in live]
+                rescaled, info = _rescale_to_anchor(
+                    model, nodeName, year, all_techs, vec, anchor_order, live_idx,
+                    apply, unit, outputs, anchor_guard)
+                anchor_info.update(info)
+                if info['anchor'] is not None:
+                    if fic_min is not None:
+                        # The rescale can carry a free FIC below its bound.
+                        for i in free_idx:
+                            rescaled[i] = max(rescaled[i], fic_min)
+                    vec = rescaled
+                    end_l1 = l1(vec)
+                    anchor_info['end_rescaled'] = end_l1
+                    a_idx = all_techs.index(info['anchor'])
+                    polish_free = [i for i in free_idx if i != a_idx]
+                    if abs(end_l1 - anchor_info['end_unanchored']) > anchor_polish_tol and polish_free:
+                        z0 = np.array([vec[i] / fic_scale for i in polish_free])
+                        p_best, p_vec = solve(polish_free, vec, [z0], 'least_squares')
+                        p_l1 = l1(p_vec)
+                        anchor_info['polished'] = True
+                        if p_l1 <= end_l1:
+                            best, vec, end_l1 = p_best, p_vec, p_l1
+                if info['anchor'] is None or info.get('anchor_clipped'):
+                    print(f"{year}: {info['note']}")
+
+            # Leave the model holding the result.
             end_detail = apply(vec)
             path[year] = vec
             solved.add(year)
@@ -872,6 +1103,7 @@ def optimize_total_market_share_fic(
                                     for i in range(n_all)},
                 'free': [all_techs[i] for i in free_idx],
                 'held_from': None,
+                **anchor_info,
                 'targets': {all_techs[i]: float(targets[i]) for i in range(n_all)},
                 'estimates': {all_techs[i]: float(end_detail['y_est'][i])
                               for i in range(n_all)},
@@ -884,6 +1116,17 @@ def optimize_total_market_share_fic(
             print(f"{year:<6}{r['start']:>10.4f}{r['end']:>10.4f}{len(r['free']):>6}")
         print(f"{'TOTAL':<6}{sum(r['start'] for r in out.values()):>10.4f}"
               f"{sum(r['end'] for r in out.values()):>10.4f}")
+        if anchor:
+            used = sorted({r['anchor'] for r in out.values() if r['anchor']})
+            fitted = [y for y, r in out.items() if r['free']]
+            unanchored = [y for y in fitted if not out[y]['anchor']]
+            polished = [y for y, r in out.items() if r['polished']]
+            print(f"anchor: {', '.join(used) or 'none'}"
+                  f"; polished in {len(polished)} of {len(fitted)} fitted years"
+                  + (f"; not anchored in {', '.join(unanchored)}" if unanchored else ''))
+        held = [y for y, r in out.items() if r['held_from']]
+        if held:
+            print(f"held (pandemic years at a travel-mode node): {', '.join(held)}")
 
     return out
 
@@ -912,7 +1155,7 @@ def optimize_new_market_share_fic(
 
     Thin wrapper: sets `objective_estimate=PARAM.market_share_new` and passes
     everything else straight to `optimize_total_market_share_fic` — see its docstring
-    for every other parameter (`ridge`, `pin_reference`, `smooth`, etc.).
+    for every other parameter (`ridge`, `anchor`, `smooth`, etc.).
 
     Parameters
     ----------
@@ -922,7 +1165,7 @@ def optimize_new_market_share_fic(
         `'calibration_market_share_total'`. Pass a different key if your raw
         data was loaded under another name — nothing else has to change.
     **kwargs
-        Forwarded to `optimize_total_market_share_fic` (`ridge`, `pin_reference`,
+        Forwarded to `optimize_total_market_share_fic` (`ridge`, `anchor`,
         `smooth`, `logFile`, `verbose`, and so on).
     """
     return optimize_total_market_share_fic(
