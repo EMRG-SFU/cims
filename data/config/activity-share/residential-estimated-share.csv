@@ -90,3 +90,55 @@ Residential.Dwellings.Minor Appliances,Existing,YT,,,,,,,,,,,,,remainder,as AB
 Residential.Dwellings.Minor Appliances,New,YT,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
 Residential.Dwellings.Minor Appliances,New 1W standby,YT,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
 Residential.Dwellings.Minor Appliances,New PV panels,YT,0,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,AB,,,,,,,,,,,,,remainder,Fossil natural gas: the rest of the blend.
+Residential.Methane Blend,Renewable Natural Gas,AB,0.0000,,,,,,,,,,,,judgement,Judged (user-approved 2026-12-09): no material RNG in pipeline gas in this region through 2024. Stops the uncapped JCIMS RNG technology taking ~20% of the blend on cost.
+Residential.Methane Blend,Biomass Gasification,AB,0.0000,,,,,,,,,,,,judgement,Not available until 2030 (fixed data): 0 through the history.
+Residential.Methane Blend,H2,AB,0.0000,,,,,,,,,,,,judgement,Not available until 2025 (fixed data): 0 through the history.
+Residential.Methane Blend,NG,BC,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,BC,0.0000,,0.0000,,,,0.0020,,,0.0080,,0.0150,judgement,"Judged share of RNG in pipeline gas (user-approved 2026-12-09): FortisBC RNG program from ~2011 (small), ~1-2% by 2023."
+Residential.Methane Blend,Biomass Gasification,BC,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,BC,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,MB,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,MB,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,Biomass Gasification,MB,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,MB,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,NB,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,NB,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,Biomass Gasification,NB,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,NB,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,NL,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,NL,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,Biomass Gasification,NL,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,NL,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,NS,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,NS,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,Biomass Gasification,NS,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,NS,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,NT,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,NT,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,Biomass Gasification,NT,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,NT,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,NU,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,NU,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,Biomass Gasification,NU,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,NU,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,ON,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,ON,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,Biomass Gasification,ON,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,ON,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,PE,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,PE,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,Biomass Gasification,PE,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,PE,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,QC,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,QC,0.0000,,,,,,,0.0000,,0.0100,,0.0200,judgement,"Judged share of RNG in pipeline gas (user-approved 2026-12-09): Energir RNG injection from ~2017; Quebec's minimum renewable-gas content regulation (1% from 2020, 2% from 2023). Projection mandates (5% 2025, 10% 2030) belong in a policy, not here."
+Residential.Methane Blend,Biomass Gasification,QC,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,QC,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,SK,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,SK,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,Biomass Gasification,SK,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,SK,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,NG,YT,,,,,,,,,,,,,remainder,as AB
+Residential.Methane Blend,Renewable Natural Gas,YT,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,Biomass Gasification,YT,0.0000,,,,,,,,,,,,judgement,as AB
+Residential.Methane Blend,H2,YT,0.0000,,,,,,,,,,,,judgement,as AB
