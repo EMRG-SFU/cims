@@ -35,6 +35,19 @@ FIXED_INPUT_DIR = paths.FIXED_DATA / 'dic'
 OUTPUT_DIR      = paths.MODEL_COST / 'declining-intangible-cost'
 
 
+# Passenger air techs sit in a '.Aircraft' child of each air mode node
+# (transportation_passenger_model_inputs._split_air_nodes); their DIC rows follow them.
+_AIR_MODE_NODE = r'\.Transportation Passenger\.Mode\.(Intercity|International) Air$'
+
+
+def _move_air_techs_to_aircraft(df: pl.DataFrame) -> pl.DataFrame:
+    is_air_tech = pl.col('Branch').str.contains(_AIR_MODE_NODE) & (pl.col('Technology').fill_null('') != '')
+    return df.with_columns(
+        pl.when(is_air_tech).then(pl.col('Branch') + '.Aircraft').otherwise(pl.col('Branch')).alias('Branch'),
+        pl.when(is_air_tech).then(pl.col('Service') + ' Aircraft').otherwise(pl.col('Service')).alias('Service'),
+    )
+
+
 # ── main ──────────────────────────────────────────────────────────────────────
 
 def main() -> None:
@@ -61,7 +74,7 @@ def main() -> None:
         total_rows = 0
         for f in output_files:
             dest = OUTPUT_DIR / f"declining-intangible-cost_{paths.region_file_code(f.stem.split('_', 1)[1])}.csv"   # the model file name (conventions §1)
-            df = drop_retired_rows(drop_replaced_steam_rows(pl.read_csv(f, infer_schema_length=0)), 'dic')
+            df = drop_retired_rows(_move_air_techs_to_aircraft(drop_replaced_steam_rows(pl.read_csv(f, infer_schema_length=0))), 'dic')
             total_rows += len(df)
             write_model_csv(df, dest)
             print(f'  Wrote {len(df):,} rows -> {dest.name}')

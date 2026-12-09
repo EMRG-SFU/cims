@@ -8,14 +8,17 @@ projects activity to 2100, and produces historical technology market shares.
 Key behavioural notes
 ---------------------
 - BC uses tran_bct_e.xls (BC + Territories combined in CEUD).
-- Territories (YT, NT, NU) are split from BC using population shares.
+- Territories (YT, NT, NU) are split from BC mode by mode using CER transport demand shares
+  (source/cer/cer_territory_transport.py, as commercial.py does); population is the fallback.
 - AT is not used; Atlantic provinces (NB, NS, PE, NL) are processed individually.
 - All output is in long format: (province, variable, category, parameter, unit, year, value)
 - Unit for all tkm variables: 'k*tkm' (thousands of tonne-km).
   CEUD activity is in millions of tonne-km (M·tkm); values are × 1000 on output.
 - Technology market shares end at LAST_HIST_YEAR (from CONTROLS).
 - k*tkm activity and mode-level shares extend to 2100 via CAGR projection.
-- Marine and off-road require IPCC/external data; output as zero if unavailable.
+- Marine activity = CEUD Table 19 energy by fuel / base marine tech intensities
+  (MARINE_MJ_PER_TKM); off-road activity = CEUD Table 1 'Off-Road' energy (motor
+  gasoline) / OFFROAD_MJ_PER_TKM.
 
 Variables extracted / derived
 ------------------------------
@@ -28,6 +31,10 @@ Activity & mode shares (to 2100):
 Technology market shares (to LAST_HIST_YEAR, held flat to 2100):
   Light Medium: fuel-based tech shares (%)
   Freight.Land.Heavy: Trucks vs Rail (%)
+
+Historical only (used by the model inputs):
+  Marine: tonne-km shares by fuel, 'Heavy Fuel Oil' / 'Diesel Fuel Oil' (market_share_total, %)
+  air_intensity: CAN freight-air MJ/tkm, 2020-21 anomaly replaced (intensity, MJ/tkm)
 
 Outputs:
   Light Medium: tech-specific output (k*tkm, historical)
@@ -44,6 +51,8 @@ import numpy as np
 
 from CIMS.data_processing.utils.extractors.nrcan_ceud import row_to_series
 from CIMS.data_processing.common import paths
+from CIMS.data_processing.source.cer.cer_territory_transport import (
+    territory_mode_shares, split_mode_activity, rebuild_rows, marine_fuel_energy)
 from CIMS.data_processing.utils.controls_conversions import load_control_config
 
 CONTROLS = load_control_config()
@@ -61,10 +70,19 @@ LAST_HIST_YEAR   = CONTROLS["last_data_year"]["ceud"]
 
 FUEL_SCALE = 1000.0  # CEUD reports energy in PJ; × 1000 → TJ
 
-IPCC_FILE               = paths.EXTRACTED / 'gov-can/eccc/nir/GHG_IPCC_Can_Prov_Terr.csv'
+# Off-road activity = CEUD Table 1 'Off-Road' energy (motor gasoline) / this intensity.
+# The model's base off-road technology is scaled to the same value
+# (transportation_freight_model_inputs.py), so base-year off-road energy equals CEUD.
 OFFROAD_MJ_PER_TKM      = 7.82     # TJ per M·tkm (TJ→MJ and M·tkm cancel); same for all regions
-GASOLINE_EF_KT_CO2EQ_TJ = 0.064   # kt CO2eq per TJ for motor gasoline
-HFO_EF_KT_CO2EQ_TJ      = 0.074737 # kt CO2eq per TJ for heavy fuel oil (marine)
+
+# Marine activity = CEUD Table 19 energy by fuel / these intensities (MJ/tkm = GJ per
+# k*tkm), the fixed-data requests of the base marine technologies (Fuel Oil Existing,
+# Marine Diesel; identical in every region). The same tonne-km split by fuel gives the
+# marine estimated market shares, so marine energy equals CEUD when the fleet follows them.
+MARINE_MJ_PER_TKM: dict[str, float] = {
+    'Heavy Fuel Oil':  0.644637,
+    'Diesel Fuel Oil': 0.883896606,
+}
 # CAN-level freight-air PJ/M·tkm intensity (Table 21) spikes in 2020-2021 — passenger
 # belly-hold cargo capacity collapsed while air-freight PJ held up or rose. Since
 # extract_air_ktkm() allocates every province's activity as prov_pj * (can_M_tkm/can_pj),
@@ -75,24 +93,6 @@ HFO_EF_KT_CO2EQ_TJ      = 0.074737 # kt CO2eq per TJ for heavy fuel oil (marine)
 # years, so this correction is air-specific.
 AIR_INTENSITY_ANOMALY_YEARS  = (2020, 2021)
 AIR_INTENSITY_BASELINE_YEARS = (2017, 2018, 2019)
-
-# IPCC region name → province abbreviation(s)
-# "Northwest Territories and Nunavut" is combined in IPCC; NT and NU each get 50%.
-# BC key maps to "British Columbia" (territories are handled separately after BCT split).
-_IPCC_PROV_MAP: dict[str, str] = {
-    'NL': 'Newfoundland and Labrador',
-    'PE': 'Prince Edward Island',
-    'NS': 'Nova Scotia',
-    'NB': 'New Brunswick',
-    'QC': 'Quebec',
-    'ON': 'Ontario',
-    'MB': 'Manitoba',
-    'SK': 'Saskatchewan',
-    'AB': 'Alberta',
-    'BC': 'British Columbia',
-    'YT': 'Yukon',
-}
-_IPCC_NT_NU_REGION = 'Northwest Territories and Nunavut'
 
 PROVINCES = {
     'AB': 'Alberta',
@@ -136,6 +136,7 @@ CAGR_OVERRIDES: dict[tuple[str, str], tuple[float, float]] = {
 # CEUD PROVINCIAL TABLE NUMBERS
 # ==============================================================================
 
+TABLE_TOTAL          = 1    # Total transportation energy; row 'Off-Road' (motor gasoline, PJ)
 TABLE_FREIGHT_AIR    = 15   # Freight air fuel by source (PJ)
 TABLE_FREIGHT_MARINE = 19   # Marine energy use by source (PJ) -- provincial, direct
 TABLE_FREIGHT_RAIL   = 18   # Freight rail energy use (PJ)
@@ -156,9 +157,7 @@ CAN_T21_AIR_PJ  = 5
 CAN_T21_AIR_TKM = 13
 
 # Table 29 (marine): row 29 = CAN total M·tkm (domestic + international combined).
-# Provincial split via IPCC Domestic Navigation CO2eq (see extract_marine_ktkm) — this
-# allocates the full domestic+international total using domestic-traffic proportions,
-# since no separate international-only provincial allocator is available.
+# Not used for provincial activity (see extract_marine_ktkm); kept in can_params.
 CAN_T29_MARINE_TKM = 29
 
 # ==============================================================================
@@ -407,118 +406,6 @@ def load_can_freight_params() -> dict:
     return params
 
 
-def load_ipcc_offroad(ipcc_file: Path = IPCC_FILE) -> dict[str, pd.Series]:
-    """
-    Load provincial Off-Road Other Transportation CO2eq from the ECCC IPCC file
-    and convert to M·tkm using a fixed gasoline emission factor and efficiency.
-
-    Formula (per old script):
-      gasoline_TJ = CO2eq_kt / GASOLINE_EF_KT_CO2EQ_TJ
-      offroad_M_tkm = gasoline_TJ / OFFROAD_MJ_PER_TKM
-      (TJ→MJ and tkm→M·tkm cancel so no ×1000 needed)
-
-    Returns dict keyed by province abbreviation → year-indexed pd.Series (M·tkm).
-    NT and NU each receive 50% of "Northwest Territories and Nunavut".
-    BC maps to "British Columbia"; territories are corrected after the BCT split
-    if their IPCC data differs significantly.
-    """
-    if not ipcc_file.exists():
-        return {}
-
-    try:
-        raw = pd.read_csv(str(ipcc_file))
-    except Exception:
-        return {}
-
-    mask = (
-        (raw['Source'].str.strip() == 'Energy')
-        & (raw['Category'].str.strip() == 'Transport')
-        & (raw['Sub-category'].str.strip() == 'Other Transportation')
-        & (raw['Sub-sub-category'].str.strip() == 'Off-Road Other Transportation')
-    )
-    sub = raw.loc[mask, ['Year', 'Region', 'CO2eq']].copy()
-    sub['Year']   = pd.to_numeric(sub['Year'],   errors='coerce')
-    sub['CO2eq']  = pd.to_numeric(sub['CO2eq'],  errors='coerce')
-    sub = sub.dropna(subset=['Year', 'CO2eq'])
-    sub['Year'] = sub['Year'].astype(int)
-
-    result: dict[str, pd.Series] = {}
-
-    for abbr, region_name in _IPCC_PROV_MAP.items():
-        rows = sub[sub['Region'].str.strip() == region_name]
-        if rows.empty:
-            continue
-        co2eq = rows.set_index('Year')['CO2eq'].sort_index().astype(float)
-        gasoline_tj = co2eq / GASOLINE_EF_KT_CO2EQ_TJ
-        result[abbr] = (gasoline_tj / OFFROAD_MJ_PER_TKM).dropna()
-
-    # NT and NU: separate from 1999 onward; combined (÷2) before 1999
-    def _nt_nu(region_post99: str) -> pd.Series:
-        combined = sub[sub['Region'].str.strip() == _IPCC_NT_NU_REGION]
-        separate = sub[sub['Region'].str.strip() == region_post99]
-        parts = []
-        if not combined.empty:
-            co2eq = combined.set_index('Year')['CO2eq'].sort_index().astype(float)
-            parts.append((co2eq / GASOLINE_EF_KT_CO2EQ_TJ / OFFROAD_MJ_PER_TKM / 2.0).dropna())
-        if not separate.empty:
-            co2eq = separate.set_index('Year')['CO2eq'].sort_index().astype(float)
-            parts.append((co2eq / GASOLINE_EF_KT_CO2EQ_TJ / OFFROAD_MJ_PER_TKM).dropna())
-        if not parts:
-            return pd.Series(dtype=float)
-        return pd.concat(parts).sort_index()
-
-    result['NT'] = _nt_nu('Northwest Territories')
-    result['NU'] = _nt_nu('Nunavut')
-
-    return result
-
-
-def load_ipcc_domestic_marine(ipcc_file: Path = IPCC_FILE) -> dict[str, pd.Series]:
-    """
-    Load provincial Domestic Navigation CO2eq (kt) from the ECCC IPCC file.
-
-    Returns dict keyed by province abbreviation (plus 'CAN') → year-indexed
-    pd.Series of CO2eq in kt.  Used by extract_marine_ktkm to allocate domestic
-    marine M·tkm proportionally:
-        prov_dom_M_tkm = (prov_co2eq / can_co2eq) × can_dom_M_tkm
-    The HFO emission factor cancels in the ratio so no conversion is needed here.
-    """
-    if not ipcc_file.exists():
-        return {}
-
-    try:
-        raw = pd.read_csv(str(ipcc_file))
-    except Exception:
-        return {}
-
-    mask = (
-        (raw['Source'].str.strip() == 'Energy')
-        & (raw['Category'].str.strip() == 'Transport')
-        & (raw['Sub-category'].str.strip() == 'Marine')
-        & (raw['Sub-sub-category'].str.strip() == 'Domestic Navigation')
-    )
-    sub = raw.loc[mask, ['Year', 'Region', 'CO2eq']].copy()
-    sub['Year']  = pd.to_numeric(sub['Year'],  errors='coerce')
-    sub['CO2eq'] = pd.to_numeric(sub['CO2eq'], errors='coerce')
-    sub = sub.dropna(subset=['Year', 'CO2eq'])
-    sub['Year'] = sub['Year'].astype(int)
-
-    result: dict[str, pd.Series] = {}
-
-    # CAN-level total
-    can_rows = sub[sub['Region'].str.strip() == 'Canada']
-    if not can_rows.empty:
-        result['CAN'] = can_rows.set_index('Year')['CO2eq'].sort_index().astype(float).dropna()
-
-    for abbr, region_name in _IPCC_PROV_MAP.items():
-        rows = sub[sub['Region'].str.strip() == region_name]
-        if rows.empty:
-            continue
-        result[abbr] = rows.set_index('Year')['CO2eq'].sort_index().astype(float).dropna()
-
-    return result
-
-
 # ==============================================================================
 # PROJECTION PARAMETERS
 # ==============================================================================
@@ -601,6 +488,7 @@ def load_projection_params(assumptions_csv: Path = ASSUMPTIONS_CSV) -> dict:
 def load_tables(province_code: str) -> dict:
     """Load freight CEUD tables for a province. Returns dict 'Table N' → pl.DataFrame."""
     table_numbers = [
+        TABLE_TOTAL,
         TABLE_FREIGHT_AIR,
         TABLE_FREIGHT_MARINE,
         TABLE_FREIGHT_RAIL,
@@ -814,60 +702,95 @@ def extract_marine_energy(province: str, tables: dict) -> list[pl.DataFrame]:
 # ==============================================================================
 
 
-def extract_marine_ktkm(
-    province: str, can_params: dict, ipcc_marine: dict
-) -> list[pl.DataFrame]:
+def _marine_fuel_ktkm(tables: dict) -> dict[str, pd.Series]:
+    """Marine M·tkm by CEUD fuel (Table 19 PJ x 1000 / MARINE_MJ_PER_TKM), historical."""
+    t19 = tables.get(f'Table {TABLE_FREIGHT_MARINE}')
+    if t19 is None:
+        return {}
+    rows = {'Diesel Fuel Oil': T19_MARINE_DIESEL_PJ_ROW, 'Heavy Fuel Oil': T19_MARINE_HFO_PJ_ROW}
+    out: dict[str, pd.Series] = {}
+    for fuel, row in rows.items():
+        pj = _read_row(t19, row).dropna()
+        if not pj.empty:
+            out[fuel] = pj * 1000.0 / MARINE_MJ_PER_TKM[fuel]
+    return out
+
+
+def extract_marine_ktkm(province: str, tables: dict) -> list[pl.DataFrame]:
     """
-    Provincial marine freight M·tkm (domestic + international) via IPCC Domestic
-    Navigation CO2eq.
-
-    Formula (HFO emission factor cancels in the ratio):
-        prov_M_tkm = (prov_CO2eq / can_CO2eq) × can_M_tkm
-
-    Where can_M_tkm = CAN Table 29 total M·tkm (domestic + international combined).
-    A previous version of this function scaled can_M_tkm down to a domestic-only
-    46% share before allocating; that restriction is removed — CER calibration data
-    for Transportation Freight is not domestic-only, so comparing a domestic-only
-    model estimate against it understated marine energy demand. The IPCC Domestic
-    Navigation CO2eq ratio is still used as the *provincial* allocator (no separate
-    international-only provincial split is available), so province-to-province
-    proportions reflect domestic traffic patterns even though the total they're
-    applied to now includes international activity.
-
-    BCT ('BC') uses "British Columbia" IPCC data; territories (YT/NT/NU) are zeroed
-    in _split_bct since they have no significant domestic marine freight.
+    Provincial marine freight M·tkm from CEUD Table 19 energy by fuel:
+        M_tkm = sum_fuel PJ_fuel x 1000 / MARINE_MJ_PER_TKM[fuel]
+    (CEUD reports marine energy by province but not activity.) With the base marine
+    technologies' intensities, model marine energy equals CEUD when the fleet follows
+    the tonne-km split by fuel (marine_fuel_shares).
     """
-    prov_co2eq  = ipcc_marine.get(province, pd.Series(dtype=float)).dropna()
-    can_co2eq   = ipcc_marine.get('CAN',    pd.Series(dtype=float)).dropna()
-    can_M_tkm   = can_params.get('can_marine_M_tkm', pd.Series(dtype=float)).dropna()
-
-    if prov_co2eq.empty or can_co2eq.empty or can_M_tkm.empty:
+    by_fuel = _marine_fuel_ktkm(tables)
+    if not by_fuel:
         return []
+    total = pd.concat(by_fuel.values(), axis=1).sum(axis=1, min_count=1).dropna()
+    if total.empty:
+        return []
+    return [_long(province, 'marine_ktkm', '', 'intermediate', 'M_tkm', total)]
 
-    common = sorted(set(prov_co2eq.index) & set(can_co2eq.index) & set(can_M_tkm.index))
+
+def marine_fuel_shares(province: str, tables: dict) -> list[pl.DataFrame]:
+    """
+    Historical marine tonne-km shares by fuel (variable 'Marine', categories
+    'Heavy Fuel Oil' / 'Diesel Fuel Oil', parameter 'market_share_total'). Years with
+    no marine activity are left out. Used by the model inputs for the base-year marine
+    fleet and the marine estimated market shares.
+    """
+    by_fuel = _marine_fuel_ktkm(tables)
+    if not by_fuel:
+        return []
+    df = pd.DataFrame(by_fuel).reindex(columns=list(MARINE_MJ_PER_TKM)).fillna(0.0)
+    df = df[df.index <= LAST_HIST_YEAR]
+    tot = df.sum(axis=1)
+    df = df[tot > 0].div(tot[tot > 0], axis=0)
+    return [_long(province, 'Marine', fuel, 'market_share_total', '%', df[fuel])
+            for fuel in df.columns]
+
+
+def extract_offroad_ktkm(province: str, tables: dict) -> list[pl.DataFrame]:
+    """
+    Provincial off-road M·tkm = CEUD Table 1 'Off-Road' energy (PJ, motor gasoline)
+    x 1000 / OFFROAD_MJ_PER_TKM.
+    """
+    t1 = tables.get(f'Table {TABLE_TOTAL}')
+    if t1 is None:
+        return []
+    labels = [str(v).strip() for v in t1[t1.columns[1]].to_list()]
+    idx = [i for i, l in enumerate(labels) if l.startswith('Off-Road')]
+    if not idx:
+        return []
+    pj = _read_row(t1, idx[0]).dropna()
+    if pj.empty:
+        return []
+    return [_long(province, 'offroad_ktkm', '', 'intermediate', 'M_tkm',
+                  pj * 1000.0 / OFFROAD_MJ_PER_TKM)]
+
+
+def air_intensity(province: str, can_params: dict) -> list[pl.DataFrame]:
+    """
+    CAN freight-air intensity (MJ/tkm) used to allocate provincial air activity
+    (extract_air_ktkm), with the 2020-21 anomaly years replaced by the baseline mean,
+    historical years only (variable 'air_intensity', parameter 'intensity'). Provincial
+    air energy / activity equals this value, so the model inputs scale the air fleet
+    by its change since 2000 (load-factor index).
+    """
+    can_pj = can_params.get('can_air_pj', pd.Series(dtype=float)).dropna()
+    can_M_tkm = can_params.get('can_air_M_tkm', pd.Series(dtype=float)).dropna()
+    common = sorted(set(can_pj.index) & set(can_M_tkm.index))
     if not common:
         return []
-
-    prov_M_tkm = (
-        _safe_div(prov_co2eq.reindex(common), can_co2eq.reindex(common))
-        * can_M_tkm.reindex(common)
-    ).dropna()
-
-    if prov_M_tkm.empty:
-        return []
-    return [_long(province, 'marine_ktkm', '', 'intermediate', 'M_tkm', prov_M_tkm, 'IPCC')]
-
-
-def extract_offroad_ktkm(province: str, ipcc_offroad: dict) -> list[pl.DataFrame]:
-    """
-    Provincial off-road freight M·tkm from pre-loaded IPCC off-road dict.
-    Off-road is not in CEUD transportation tables; source is ECCC IPCC file
-    (Off-Road Other Transportation CO2eq → gasoline TJ → M·tkm via 7.82 MJ/tkm).
-    """
-    series = ipcc_offroad.get(province, pd.Series(dtype=float))
-    if series.dropna().empty:
-        return []
-    return [_long(province, 'offroad_ktkm', '', 'intermediate', 'M_tkm', series, 'IPCC')]
+    i = (can_pj.reindex(common) / can_M_tkm.reindex(common)) * 1000.0   # PJ / M tkm -> MJ/tkm
+    base = [y for y in AIR_INTENSITY_BASELINE_YEARS if y in i.index]
+    if base:
+        for y in AIR_INTENSITY_ANOMALY_YEARS:
+            if y in i.index:
+                i.loc[y] = i.reindex(base).mean()
+    i = i[(i.index >= 2000) & (i.index <= LAST_HIST_YEAR)].dropna()
+    return [_long(province, 'air_intensity', '', 'intensity', 'MJ/tkm', i)]
 
 
 def extract_lm_fuel_shares(province: str, tables: dict) -> list[pl.DataFrame]:
@@ -1252,8 +1175,6 @@ def extract_all_data(
     province_code: str,
     can_params: Optional[dict] = None,
     projection_params: Optional[dict] = None,
-    ipcc_offroad: Optional[dict] = None,
-    ipcc_marine: Optional[dict] = None,
 ) -> pl.DataFrame:
     """
     Extract all freight k*tkm for a province into a single long-format DataFrame.
@@ -1274,10 +1195,6 @@ def extract_all_data(
         can_params = load_can_freight_params()
     if projection_params is None:
         projection_params = load_projection_params()
-    if ipcc_offroad is None:
-        ipcc_offroad = load_ipcc_offroad()
-    if ipcc_marine is None:
-        ipcc_marine = load_ipcc_domestic_marine()
 
     tables = load_tables(province)
 
@@ -1286,8 +1203,8 @@ def extract_all_data(
     frames += extract_truck_mvkm(province, tables)
     frames += extract_rail_ktkm(province, tables, can_params)
     frames += extract_air_ktkm(province, tables, can_params)
-    frames += extract_marine_ktkm(province, can_params, ipcc_marine)
-    frames += extract_offroad_ktkm(province, ipcc_offroad)
+    frames += extract_marine_ktkm(province, tables)
+    frames += extract_offroad_ktkm(province, tables)
     frames += extract_lm_fuel_shares(province, tables)
 
     if not frames:
@@ -1295,6 +1212,8 @@ def extract_all_data(
 
     df = pl.concat(frames, how='diagonal_relaxed')
     df = apply_extensions(df, province, projection_params, tables)
+    df = pl.concat([df] + marine_fuel_shares(province, tables) + air_intensity(province, can_params),
+                   how='diagonal_relaxed')
 
     # Strip intermediate variables from final output
     df = df.filter(pl.col('parameter') != 'intermediate')
@@ -1374,107 +1293,98 @@ def _load_bct_population_shares(
     return shares_full
 
 
+# Model freight mode -> CER mode (cer_territory_transport._cer_mode).
+FREIGHT_MODE_TO_CER = {
+    'LM': 'freight_light_medium', 'HT': 'freight_heavy_truck', 'Rail': 'freight_rail',
+    'Marine': 'freight_marine', 'Air': 'freight_air', 'OffRoad': 'off_road',
+}
+
+
+def _territory_marine_shares(bct_df: pl.DataFrame, prov: str) -> dict[tuple[str, str], pd.Series]:
+    """
+    A territory's own marine tonne-km split by fuel, from CER marine energy by
+    fuel / base tech intensity (as _marine_fuel_ktkm does for CEUD Table 19),
+    for the years BCT has 'Marine' shares. Years outside the CER data take the
+    nearest CER year; a territory with no CER marine keeps the BCT split.
+    """
+    energy = {y: e for y, e in marine_fuel_energy(prov).items() if sum(e.values()) > 0}
+    if not energy:
+        return {}
+    have = sorted(energy)
+    years = sorted(int(y) for y in bct_df.filter(pl.col('variable') == 'Marine')['year'].unique().to_list())
+    out: dict[tuple[str, str], dict[int, float]] = {('Marine', f): {} for f in MARINE_MJ_PER_TKM}
+    for y in years:
+        e = energy[min(have, key=lambda h: (abs(h - y), h < y))]
+        tkm = {f: e.get(f, 0.0) / mj for f, mj in MARINE_MJ_PER_TKM.items()}
+        tot = sum(tkm.values())
+        for f in MARINE_MJ_PER_TKM:
+            out[('Marine', f)][y] = tkm[f] / tot
+    return {k: pd.Series(v, dtype=float) for k, v in out.items()}
+
+
 def _split_bct(bct_df: pl.DataFrame,
                shares: dict[str, pd.Series]) -> dict[str, pl.DataFrame]:
     """
     Split a BCT-combined DataFrame into separate BC, YT, NT, NU DataFrames.
-    Absolute quantities (unit 'k*tkm') are scaled by population share.
-    Fractions and market shares are copied unchanged.
 
-    Territories (YT, NT, NU) have no marine freight.  After the population-share
-    split, their marine share is zeroed, total_ktkm is reduced by the marine
-    component, and the remaining mode shares are renormalized to sum to 1.
+    BCT tkm is split mode by mode (Light Medium, heavy trucks, rail, marine,
+    air, off-road): each territory gets its share of the BC + territories CER
+    transport demand for that mode (cer_territory_transport), and BC the rest.
+    Each region's total_ktkm and its mode shares (Freight.Land / Marine / Air /
+    Off-Road, Land.Light Medium / Heavy, Heavy Rail / Trucks) are rebuilt from
+    its mode tkm. `shares` (population) is the fallback for a mode with no CER
+    demand. Territories also get their own marine fuel split from CER
+    (_territory_marine_shares). Everything else (technology mix, intensities, per-vehicle output) is
+    copied unchanged.
     """
-    # Per-vehicle output rows (parameter='output') must NOT be pop-scaled —
-    # they are a rate (k*tkm/vehicle), not a total.
-    scale_mask = pl.col('unit').is_in(['k*tkm']) & (pl.col('parameter') != 'output')
-    _RENORM_VARS = ('Freight.Land', 'Freight.Air')
-    _TERRITORY_REGIONS = ('YT', 'NT', 'NU')
+    def _ser(variable: str, category: str = '') -> pd.Series:
+        sub = bct_df.filter((pl.col('variable') == variable)
+                            & (pl.col('category').fill_null('') == category)
+                            & pl.col('parameter').is_in(['service_request', 'market_share_total']))
+        return pd.Series(sub['value'].to_list(), index=[int(y) for y in sub['year'].to_list()], dtype=float)
 
-    # BCT marine share per year — needed to correct territory totals/shares
-    marine_share_df = (
-        bct_df
-        .filter(pl.col('variable') == 'Freight.Marine')
-        .select(['year', 'value'])
-        .rename({'value': 'marine_share'})
-    )
-    has_marine = len(marine_share_df) > 0
+    total = _ser('total_ktkm')
+    years = list(total.index)
 
-    def _share_frame(prov: str) -> pl.DataFrame:
-        s = shares[prov]
-        return pl.DataFrame({
-            'year':      [int(y) for y in s.index],
-            'pop_share': s.values.tolist(),
-        }).with_columns(pl.col('year').cast(pl.Int32))
+    def _g(variable: str, category: str = '') -> pd.Series:
+        return _ser(variable, category).reindex(years).ffill().bfill().fillna(0.0)
+
+    land = total * _g('Freight.Land')
+    heavy = land * _g('Freight.Land.Heavy')
+    bct_mode = {
+        'LM':      land * _g('Freight.Land.Light Medium'),
+        'HT':      heavy * _g('Freight.Land.Heavy', 'Trucks'),
+        'Rail':    heavy * _g('Freight.Land.Heavy', 'Rail'),
+        'Marine':  total * _g('Freight.Marine'),
+        'Air':     total * _g('Freight.Air'),
+        'OffRoad': total * _g('Freight.Off-Road'),
+    }
+    cer = territory_mode_shares(years, shares)
+    split = split_mode_activity(bct_mode, FREIGHT_MODE_TO_CER, cer)
+
+    def _div(num: pd.Series, den: pd.Series, fallback: pd.Series) -> pd.Series:
+        return (num / den.where(den > 0)).fillna(fallback)
 
     results: dict[str, pl.DataFrame] = {}
     for prov in BCT_REGIONS:
-        share_pl = _share_frame(prov)
-
-        activity_df = (
-            bct_df.filter(scale_mask)
-            .join(share_pl, on='year', how='left')
-            .with_columns(
-                (pl.col('value') * pl.col('pop_share').fill_null(0.0)).alias('value'),
-                pl.lit(prov).alias('province'),
-            )
-            .drop('pop_share')
-        )
-
-        non_activity_df = (
-            bct_df.filter(~scale_mask)
-            .with_columns(pl.lit(prov).alias('province'))
-        )
-
-        combined = pl.concat(
-            [activity_df, non_activity_df], how='diagonal_relaxed'
-        )
-
-        if prov in _TERRITORY_REGIONS and has_marine:
-            # non_marine_frac = 1 - BCT_marine_share  (per year)
-            correction = marine_share_df.with_columns(
-                (1.0 - pl.col('marine_share')).alias('non_marine_frac')
-            ).select(['year', 'non_marine_frac'])
-
-            # total_ktkm: remove marine component (value × non_marine_frac)
-            tkm_fixed = (
-                combined.filter(pl.col('variable') == 'total_ktkm')
-                .join(correction, on='year', how='left')
-                .with_columns(
-                    (pl.col('value') * pl.col('non_marine_frac').fill_null(1.0)).alias('value')
-                )
-                .drop('non_marine_frac')
-            )
-
-            # Freight.Marine: set to 0
-            marine_zeroed = (
-                combined.filter(pl.col('variable') == 'Freight.Marine')
-                .with_columns(pl.lit(0.0).alias('value'))
-            )
-
-            # Remaining mode shares: renormalize by dividing by non_marine_frac
-            # so that Land + Air + Off-Road sum to 1 after marine is removed
-            shares_renormed = (
-                combined.filter(pl.col('variable').is_in(list(_RENORM_VARS)))
-                .join(correction, on='year', how='left')
-                .with_columns(
-                    (pl.col('value') / pl.col('non_marine_frac').fill_null(1.0)).alias('value')
-                )
-                .drop('non_marine_frac')
-            )
-
-            other = combined.filter(
-                ~pl.col('variable').is_in(
-                    ['total_ktkm', 'Freight.Marine'] + list(_RENORM_VARS)
-                )
-            )
-
-            combined = pl.concat(
-                [tkm_fixed, marine_zeroed, shares_renormed, other],
-                how='diagonal_relaxed',
-            )
-
-        results[prov] = combined.sort(['variable', 'category', 'year'])
+        m = split[prov]
+        r_land = m['LM'] + m['HT'] + m['Rail']
+        r_heavy = m['HT'] + m['Rail']
+        r_total = r_land + m['Marine'] + m['Air'] + m['OffRoad']
+        values = {
+            ('total_ktkm', ''):                 r_total,
+            ('Freight.Land', ''):               _div(r_land, r_total, _g('Freight.Land')),
+            ('Freight.Marine', ''):             _div(m['Marine'], r_total, _g('Freight.Marine')),
+            ('Freight.Air', ''):                _div(m['Air'], r_total, _g('Freight.Air')),
+            ('Freight.Off-Road', ''):           _div(m['OffRoad'], r_total, _g('Freight.Off-Road')),
+            ('Freight.Land.Light Medium', ''):  _div(m['LM'], r_land, _g('Freight.Land.Light Medium')),
+            ('Freight.Land.Heavy', ''):         _div(r_heavy, r_land, _g('Freight.Land.Heavy')),
+            ('Freight.Land.Heavy', 'Trucks'):   _div(m['HT'], r_heavy, _g('Freight.Land.Heavy', 'Trucks')),
+            ('Freight.Land.Heavy', 'Rail'):     _div(m['Rail'], r_heavy, _g('Freight.Land.Heavy', 'Rail')),
+        }
+        if prov != 'BC':
+            values.update(_territory_marine_shares(bct_df, prov))
+        results[prov] = rebuild_rows(bct_df, prov, values).sort(['variable', 'category', 'year'])
 
     return results
 
@@ -1489,7 +1399,7 @@ def extract_all_provinces(
 ) -> dict[str, pl.DataFrame]:
     """
     Extract freight data for all provinces, then split BC (BCT) into
-    BC, YT, NT, NU using population shares.
+    BC, YT, NT, NU by CER transport demand shares for each mode.
 
     Returns dict keyed by province code: AB BC MB NB NL NS ON PE QC SK YT NT NU.
     """
@@ -1498,18 +1408,16 @@ def extract_all_provinces(
 
     can_params   = load_can_freight_params()
     proj_params  = load_projection_params()
-    ipcc_offroad = load_ipcc_offroad()
-    ipcc_marine  = load_ipcc_domestic_marine()
     results      = {}
     failed       = []
 
     for prov in province_codes:
         try:
-            results[prov] = extract_all_data(prov, can_params, proj_params, ipcc_offroad, ipcc_marine)
+            results[prov] = extract_all_data(prov, can_params, proj_params)
         except Exception as exc:
             failed.append((prov, str(exc)))
 
-    # Split BC (BCT) into BC + YT + NT + NU via population proxy
+    # Split BC (BCT) into BC + YT + NT + NU by CER mode shares (population fallback)
     if 'BC' in results:
         try:
             bct_shares = _load_bct_population_shares()

@@ -46,6 +46,7 @@ Context, Sub_Context, Target, Source, Unit, Year, Value
 
 from pathlib import Path
 
+import numpy as np
 import polars as pl
 import pandas as pd
 
@@ -69,9 +70,11 @@ from CIMS.data_processing.utils.calibration_helpers import (
     empty_df,
 )
 from CIMS.data_processing.utils.output_builder import write_per_region_csvs
+from CIMS.data_processing.utils.estimated_shares import estimated_share_rows
 
 # ── configuration ─────────────────────────────────────────────────────────────
 OUTPUT_DIR = paths.CALIBRATION_TARGETS / 'transportation-passenger'
+ESTIMATED_DIR = paths.CALIBRATION_ESTIMATED / 'transportation-passenger'
 
 SECTOR_NAME = 'Transportation Passenger'
 
@@ -472,7 +475,64 @@ def _expand_efficiency_technologies(
     return pd.concat([unsplit, split], ignore_index=True)
 
 
-def _build_statcan_vehicle_motor_shares() -> pl.DataFrame:
+def _diesel_to_gasoline_intensity() -> float:
+    """Diesel / gasoline Passenger Vehicle Motors fuel use per vkm in the fixed data
+    (same ratio for every efficiency class and region: 0.85)."""
+    ratios = []
+    for path in sorted(FIXED_INPUT_DIR.glob('transportation_passenger_*.csv')):
+        f = pd.read_csv(path, dtype=str, keep_default_na=False)
+        f = f[(f['Parameter'] == 'service_request') & f['Branch'].str.endswith('Passenger Vehicle Motors')]
+        v = f.set_index('Technology')['2000'].replace('', np.nan).astype(float)
+        for cls in ('Low', 'Medium', 'High'):
+            d, g = v.get(f'Diesel_{cls} Efficiency'), v.get(f'Gasoline_{cls} Efficiency')
+            if d is not None and g and g > 0:
+                ratios.append(d / g)
+    return float(np.mean(ratios)) if ratios else 1.0
+
+
+def _ceud_diesel_before_statcan(market_shares: pd.DataFrame, tp: pl.DataFrame) -> pd.DataFrame:
+    """Diesel's share of new sales before StatCan sales-by-fuel data starts, from CEUD.
+
+    StatCan data starts in FIRST_OBSERVED_YEAR (2017); earlier years are a backcast at each
+    fuel's 2017-2025 growth rate, which shrinks diesel toward 2000 (and with it the 2000
+    base stock, which is read from these 2000 shares). CEUD's diesel share of LDV
+    liquid-fuel energy is roughly flat, so before 2017 diesel's share of gasoline + diesel
+    sales is set to CEUD's diesel share in vkm terms (energy / the diesel:gasoline
+    intensity ratio). Gasoline + diesel keep their total; the Low/Medium/High split
+    within each fuel is unchanged.
+    """
+    ceud = (tp.filter(pl.col('variable') == 'ldv_diesel_energy_share')
+              .select(['province', 'year', 'value']).to_pandas())
+    if ceud.empty:
+        return market_shares
+    e = ceud.set_index(['province', 'year'])['value'].astype(float)
+    k = _diesel_to_gasoline_intensity()
+    vkm_share = (e / k) / (e / k + (1 - e))
+    first = _statcan_tp_mod.FIRST_OBSERVED_YEAR
+    out = market_shares.copy()
+    out['_abbr'] = out['region'].map(lambda r: _region_abbr(str(r)))
+    is_d = out['fuel_type'].str.startswith('Diesel_')
+    is_g = out['fuel_type'].str.startswith('Gasoline_')
+    n = 0
+    for (abbr, year), idx in out[out['year'] < first].groupby(['_abbr', 'year']).groups.items():
+        target = vkm_share.get((abbr, int(year)))
+        if target is None or pd.isna(target):
+            continue
+        rows = out.loc[idx]
+        d_rows, g_rows = rows[is_d.loc[idx]], rows[is_g.loc[idx]]
+        d, g = d_rows['market_share'].sum(), g_rows['market_share'].sum()
+        if d <= 0 or g <= 0:
+            continue
+        new_d = target * (d + g)
+        out.loc[d_rows.index, 'market_share'] *= new_d / d
+        out.loc[g_rows.index, 'market_share'] *= (d + g - new_d) / g
+        n += 1
+    print(f'  Diesel sales shares before {first} set from CEUD for {n} region-years '
+          f'(diesel:gasoline intensity {k:.3f})')
+    return out.drop(columns='_abbr')
+
+
+def _build_statcan_vehicle_motor_shares(tp: pl.DataFrame | None = None) -> pl.DataFrame:
     """Build Passenger Vehicle Motors market shares from StatCan and EPA data.
 
     EPA engine packages determine gasoline Low/Medium/High efficiency shares.
@@ -509,6 +569,8 @@ def _build_statcan_vehicle_motor_shares() -> pl.DataFrame:
     ].copy()
     if market_shares.empty:
         return empty_df()
+    if tp is not None:
+        market_shares = _ceud_diesel_before_statcan(market_shares, tp)
 
     rows: list[dict] = []
     for r in market_shares.to_dict('records'):
@@ -646,7 +708,7 @@ def main() -> pl.DataFrame:
     print(f'  CEUD tech share total: {len(tech_rows):,} rows')
 
     print('Building StatCan/EPA Passenger Vehicle Motors market share rows...')
-    statcan_market_share_rows = _build_statcan_vehicle_motor_shares()
+    statcan_market_share_rows = _build_statcan_vehicle_motor_shares(tp)
     print(f'  StatCan/EPA Passenger Vehicle Motors: {len(statcan_market_share_rows):,} rows')
     # Passenger Vehicle Motors targets come only from StatCan/EPA (not in
     # _TECH_SHARE_SERVICES), so the two sets never overlap.
@@ -686,6 +748,14 @@ def main() -> pl.DataFrame:
     )
 
     regions = write_per_region_csvs(output, OUTPUT_DIR, 'transportation-passenger', skip_if_all_zero=True)
+
+    # Judged Aircraft (Efficient share) mix: config/activity-share/transportation-passenger-estimated-share.csv
+    # (transportation_passenger_model_inputs.py nets the air load-factor index at the same mix, so change both together).
+    estimated = estimated_share_rows('transportation-passenger', SECTOR_NAME, range(2000, _tp_mod.LAST_HIST_YEAR + 1))
+    if allowed_regions:
+        estimated = estimated.filter(pl.col('Region').is_in(list(allowed_regions)))
+    write_per_region_csvs(estimated, ESTIMATED_DIR, 'transportation-passenger')
+    print(f'  Estimated shares: {estimated.height:,} rows -> {ESTIMATED_DIR}')
 
     print(f'\n✅ Transportation Passenger calibration complete')
     print(f'   Total rows:  {len(output):,}')

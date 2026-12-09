@@ -1,0 +1,105 @@
+node,technology,region,2000,2010,2013,2016,2020,2023,grade,basis
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,AB,,,,,,,remainder,The rest of the fleet.
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,AB,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,"Judged low on purpose: 0 until 2010, then up to 10% of the fleet by the last CEUD year (2023). The load-factor index is divided by (1 - share x the Efficient fuel saving), so CEUD's intensity decline isn't counted twice; a higher share means a higher air request."
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,AB,0,,,,,,judgement,None in the history.
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,AB,0,,,,,,judgement,None in the history.
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,BC,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,BC,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,BC,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,BC,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,MB,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,MB,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,MB,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,MB,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,NB,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,NB,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,NB,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,NB,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,NL,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,NL,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,NL,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,NL,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,NS,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,NS,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,NS,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,NS,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,NT,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,NT,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,NT,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,NT,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,NU,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,NU,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,NU,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,NU,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,ON,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,ON,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,ON,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,ON,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,PE,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,PE,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,PE,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,PE,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,QC,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,QC,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,QC,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,QC,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,SK,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,SK,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,SK,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,SK,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity,YT,,,,,,,remainder,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Efficient,YT,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Electric,YT,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.Intercity Air.Aircraft,Air Intercity Hydrogen,YT,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,AB,,,,,,,remainder,The rest of the fleet.
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,AB,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,"Judged low on purpose: 0 until 2010, then up to 10% of the fleet by the last CEUD year (2023). The load-factor index is divided by (1 - share x the Efficient fuel saving), so CEUD's intensity decline isn't counted twice; a higher share means a higher air request."
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,AB,0,,,,,,judgement,None in the history.
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,AB,0,,,,,,judgement,None in the history.
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,BC,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,BC,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,BC,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,BC,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,MB,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,MB,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,MB,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,MB,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,NB,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,NB,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,NB,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,NB,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,NL,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,NL,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,NL,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,NL,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,NS,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,NS,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,NS,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,NS,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,NT,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,NT,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,NT,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,NT,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,NU,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,NU,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,NU,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,NU,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,ON,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,ON,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,ON,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,ON,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,PE,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,PE,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,PE,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,PE,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,QC,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,QC,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,QC,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,QC,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,SK,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,SK,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,SK,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,SK,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity,YT,,,,,,,remainder,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Efficient,YT,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Electric,YT,0,,,,,,judgement,as AB
+Transportation Passenger.Mode.International Air.Aircraft,Air Intercity Hydrogen,YT,0,,,,,,judgement,as AB

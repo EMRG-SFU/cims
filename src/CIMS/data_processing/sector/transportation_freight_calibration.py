@@ -17,6 +17,11 @@ Technology market shares  (calibration_market_share_total)
     transportation_freight.py     → CEUD-derived market shares (2000–last CEUD year):
                                       Light Medium service: fuel-based tech shares
                                       Heavy service: Trucks vs Rail shares
+                                      Marine: tonne-km split by fuel (territories: CER),
+                                        heavy fuel oil on Fuel Oil Existing, diesel on
+                                        Marine Diesel, the other marine techs 0; years
+                                        without marine energy take the nearest year that
+                                        has it (later year first)
 
 Output columns
 --------------
@@ -36,8 +41,11 @@ import CIMS.data_processing.source.eccc.nir.nir_crosswalk_tables_cims as _crossw
 import CIMS.data_processing.source.eccc.nir.nir_to_cims as _nir_mod
 import CIMS.data_processing.source.cer.cer_resd_demand as _cer_mod
 import CIMS.data_processing.source.nrcan.ceud.transportation_freight.transportation_freight as _tf_mod
+from CIMS.data_processing.sector.transportation_freight_model_inputs import (
+    FIXED_INPUT_DIR, FIXED_TEMPLATE, marine_tech_shares)
+from CIMS.data_processing.utils.flatten_fixed_data import read_fixed_data_file
 from CIMS.data_processing.common import paths
-from CIMS.data_processing.utils.controls_conversions import load_sector_regions, filter_excluded_branches
+from CIMS.data_processing.utils.controls_conversions import DATA_START, load_sector_regions, filter_excluded_branches
 from CIMS.data_processing.utils.calibration_helpers import (
     OUTPUT_COLS,
     branch_meta,
@@ -47,9 +55,11 @@ from CIMS.data_processing.utils.calibration_helpers import (
     empty_df,
 )
 from CIMS.data_processing.utils.output_builder import write_per_region_csvs
+from CIMS.data_processing.utils.estimated_shares import estimated_share_rows
 
 # ── configuration ─────────────────────────────────────────────────────────────
 OUTPUT_DIR = paths.CALIBRATION_TARGETS / 'transportation-freight'
+ESTIMATED_DIR = paths.CALIBRATION_ESTIMATED / 'transportation-freight'
 
 SECTOR_NAME = 'Transportation Freight'
 
@@ -199,6 +209,36 @@ def _build_tf_tech_shares(
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS})
 
 
+def _marine_techs(region: str) -> list[str]:
+    """The Freight.Marine technologies in the region's legacy fixed data."""
+    fixed = read_fixed_data_file(FIXED_INPUT_DIR / f'transportation_freight_{FIXED_TEMPLATE[region].lower()}.csv')
+    t = fixed.filter(pl.col('Branch').str.ends_with('.Transportation Freight.Freight.Marine')
+                     & (pl.col('Parameter') == 'technology'))
+    return list(dict.fromkeys(t['Technology'].to_list()))
+
+
+def _build_marine_shares(tf: pl.DataFrame) -> pl.DataFrame:
+    """calibration_market_share_total at Freight.Marine: the CEUD tonne-km split by fuel
+    (marine_tech_shares) for every year to the last CEUD year, in regions with marine."""
+    rows: list[dict] = []
+    for region in sorted(FIXED_TEMPLATE):
+        marine = marine_tech_shares(tf, region)
+        if not marine:
+            continue
+        have = sorted(marine)
+        branch = f'CIMS.CAN.{region}.Transportation Freight.Freight.Marine'
+        techs = _marine_techs(region)
+        for year in range(DATA_START, _tf_mod.LAST_HIST_YEAR + 1):
+            src_year = year if year in marine else min(have, key=lambda y: (abs(y - year), y < year))
+            for tech in techs:
+                rows.append({'Branch': branch, 'Type': 'Service', 'Region': region,
+                             'Sector': 'Transportation Freight', 'Service': 'Marine', 'Technology': tech,
+                             'Parameter': 'calibration_market_share_total', 'Context': '', 'Sub_Context': '',
+                             'Target': '', 'Source': 'CEUD Table 19 tonne-km by fuel (territories: CER)',
+                             'Unit': '%', 'Year': str(year), 'Value': str(marine[src_year].get(tech, 0.0))})
+    return pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS}) if rows else empty_df()
+
+
 # ── main ──────────────────────────────────────────────────────────────────────
 
 def main() -> pl.DataFrame:
@@ -243,6 +283,9 @@ def main() -> pl.DataFrame:
         frame = _build_tf_tech_shares(tf, variable, service_name, branch_suffix, cat_to_tech, year_max)
         tech_frames.append(frame)
         print(f'  {service_name}: {len(frame):,} rows')
+    marine_rows = _build_marine_shares(tf)
+    print(f'  Marine: {len(marine_rows):,} rows')
+    tech_frames.append(marine_rows)
     tech_rows = pl.concat(tech_frames, how='diagonal_relaxed') if tech_frames else empty_df()
     print(f'  Tech share total: {len(tech_rows):,} rows')
 
@@ -266,6 +309,14 @@ def main() -> pl.DataFrame:
     written_regions = write_per_region_csvs(
         output, OUTPUT_DIR, 'transportation-freight', skip_if_all_zero=True, report_written=True
     )
+
+    # Judged Air Aircraft (Efficient share) mix: config/activity-share/transportation-freight-estimated-share.csv
+    # (transportation_freight_model_inputs.py nets the air load-factor index at the same mix, so change both together).
+    estimated = estimated_share_rows('transportation-freight', SECTOR_NAME, range(2000, _tf_mod.LAST_HIST_YEAR + 1))
+    if allowed_regions:
+        estimated = estimated.filter(pl.col('Region').is_in(list(allowed_regions)))
+    write_per_region_csvs(estimated, ESTIMATED_DIR, 'transportation-freight')
+    print(f'  Estimated shares: {estimated.height:,} rows -> {ESTIMATED_DIR}')
 
     print(f'\n Transportation Freight calibration complete')
     print(f'   Total rows:  {len(output):,}')
