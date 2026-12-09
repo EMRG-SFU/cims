@@ -258,12 +258,12 @@ def _(model_path, update_files):
         ]
 
 
-    ### Policy files: one folder per policy under data/model/policy-built/
-    # (<policy>/<policy>_<region>.csv): the build's copy of the hand-made data/model/policy/,
-    # with branch names translated for sectors built from the hierarchy
-    # (sector/policy_model_inputs.py). Entries are applied in list order, so the
+    ### Policy files: one folder per policy under data/model/policy/
+    # (<policy>/<policy>_<region>.csv): the build's copy of the policy records in
+    # data/extracted/policy/, with branch names translated for sectors built from the
+    # hierarchy (sector/policy_model_inputs.py). Entries are applied in list order, so the
     # reference policies come first, then turn-off files, then scenario files.
-    policy_path = str(paths.POLICIES_BUILT)
+    policy_path = str(paths.POLICIES)
 
     ### Reference scenario policies (always included as the base model
     # specification, but they can be excluded if appropriate for your scenario)
