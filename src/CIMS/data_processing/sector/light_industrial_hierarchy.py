@@ -250,6 +250,35 @@ def product_weights(region: str, node_template: str) -> dict[str, float]:
     return {k: v / tot for k, v in w.items()} if tot > 0 else {}
 
 
+PRODUCT_ENERGY_FILE = paths.CONFIG / 'activity-share' / 'light-industrial-product-energy.csv'
+
+
+@lru_cache(maxsize=None)
+def product_fuel_shares(region: str, product: str) -> dict[tuple[int, str], float]:
+    """{(year, fuel): the product's share of the sector's use of that fuel}: CEUD intensity
+    (light-industrial-product-energy.csv) x the product's GDP that year, over all products,
+    as for the product energy targets (IA32)."""
+    e = pd.read_csv(PRODUCT_ENERGY_FILE, encoding='utf-8-sig')
+    e = e[e['region'] == region]
+    a = activity()
+    tot = a[(a['Variable'] == 'Light Industrial') & (a['Region'] == region)].set_index('Year')['Value']
+    gdp = {}
+    for prod in MECS_SECTOR:
+        old = [c['old-branch'] for c in st.crosswalk() if c['new-branch'] == f'{NAME}.product.{prod}'][0]
+        sh = a[(a['Variable'] == old) & (a['Region'] == region)].set_index('Year')['Value']
+        gdp[prod] = {int(y): float(tot[y]) * float(sh[y]) for y in tot.index
+                     if y in sh.index and pd.notna(sh[y]) and pd.notna(tot[y])}
+    out = {}
+    for y in sorted({y for g in gdp.values() for y in g}):
+        q = e.assign(q=e['value'] * e['product'].map(lambda p_: gdp.get(p_, {}).get(y, 0.0)))
+        by = q.groupby('fuel')['q'].sum()
+        mine = q[q['product'] == product].set_index('fuel')['q']
+        for f, v in mine.items():
+            if by.get(f, 0.0) > 0:
+                out[(y, f)] = float(v / by[f])
+    return out
+
+
 @lru_cache(maxsize=None)
 def product_gdp(region: str) -> dict[str, float]:
     """2018-22 mean GDP by product (million 2017 CAD), from the ratio file's provincial rows."""

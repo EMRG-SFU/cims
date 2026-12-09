@@ -98,6 +98,15 @@ BIOMASS_FIRST_SECTORS = {'.Pulp and Paper', '.Light Industrial'}
 # fuel is added to the Steam node in full (IA36).
 MECS_UNCOVERED = {'.Light Industrial': {'wood-products'}}
 
+# Subsectors outside the MECS proxy whose steam is sized from their own requests, not the
+# MECS share (IA39). Their energy is taken out of the total the MECS share applies to, and
+# their steam fuel is what their steam-heated technologies request: BIOMASS_STEAM_SHARE of
+# their wood waste less generation wood (lumber kilns, IA33) plus the generation wood
+# (cogeneration, IA37). Their energy by fuel is the sector target x their share of each
+# fuel (light_industrial_hierarchy.product_fuel_shares, as the product targets, IA32).
+OWN_STEAM_PRODUCT = {'.Light Industrial': 'wood-products'}
+OWN_STEAM_FUEL = 'Solid Biomass'
+
 # Sectors whose steam is split by their own (StatCan refinery) boiler-fuel mix,
 # with still gas sent to the Still Gas nodes (the main .Steam node cannot burn it).
 STILL_GAS_SECTORS = {'.Petroleum Refining'}
@@ -269,7 +278,21 @@ def build_mecs_steam_rows(sector_node: str) -> pd.DataFrame:
             continue
         gen = gen_all.get((region, int(year)), {})
         gen_fuel = {f: v for f, v in gen.items() if f != 'Electricity' and v > 0}
-        total = total - sum(gen_fuel.values())
+        own = OWN_STEAM_PRODUCT.get(sector_node)
+        if own:
+            # IA39: the product's energy leaves the MECS basis; its own steam goes on below
+            from CIMS.data_processing.sector import light_industrial_hierarchy as _h
+            fs = _h.product_fuel_shares(region, own)
+            by_fuel = sector[(sector['Region'] == region) & (sector['Year'] == year)].groupby('Variable')['Value'].sum()
+            own_e = sum(v * fs.get((int(year), f), 0.0) for f, v in by_fuel.items())
+            own_wood = by_fuel.get(OWN_STEAM_FUEL, 0.0) * fs.get((int(year), OWN_STEAM_FUEL), 0.0)
+            g_wood = gen_fuel.pop(OWN_STEAM_FUEL, 0.0)
+            own_steam = _bio_steam_share(sector_node, region) * max(own_wood - g_wood, 0.0) + min(g_wood, own_wood)
+            if own_steam > 0:
+                rows.append((region, OWN_STEAM_FUEL, year, own_steam))
+            total = total - own_e
+        else:
+            total = total - sum(gen_fuel.values())
         s_fuel = float(shares.at[year, 'steam_share_fuel'])
         s_elec = float(shares.at[year, 'steam_share_electricity'])
         target = s_fuel * total
@@ -283,7 +306,8 @@ def build_mecs_steam_rows(sector_node: str) -> pd.DataFrame:
             target = max(target - liq, 0.0)
 
         # Biomass first (BIOMASS_FIRST_SECTORS): CER biomass, up to the target
-        if bio_first:
+        # (not where the biomass user sizes its own steam, IA39)
+        if bio_first and not own:
             bio = (bio_all[(bio_all['Region'] == region) & (bio_all['Year'] == year)]
                    .groupby('Variable')['Value'].sum())
             for f, v in gen_fuel.items():       # generation wood goes to the CHP, below
