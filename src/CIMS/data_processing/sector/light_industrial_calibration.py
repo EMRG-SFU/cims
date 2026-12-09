@@ -231,6 +231,15 @@ def main() -> pl.DataFrame:
             pl.lit('estimated_market_share_total').alias('Parameter'))
         output = output.filter(~is_steam_ms)
         print(f'  Steam node shares moved to estimated: {steam_est.height:,} rows')
+        # IA53: no steam fuel quantity targets. Steam is sized by the services' requests (x k),
+        # and the FICs choose technologies only, so the fits cannot reach the MECS-sized total
+        # (13% above the services in 2019); the shares above carry the mix. The steam fuel
+        # table (processed/steam/steam-fuel-targets.csv) still feeds the shares and CHP split.
+        is_steam_q = (pl.col('Branch').str.ends_with('.service.steam')
+                      & (pl.col('Parameter') == 'calibration_quantity_requested'))
+        n_q = output.filter(is_steam_q).height
+        output = output.filter(~is_steam_q)
+        print(f'  Steam node fuel quantity targets dropped: {n_q:,} rows')
 
     regions = write_per_region_csvs(output, OUTPUT_DIR, 'light-industrial', skip_if_all_zero=True)
 
