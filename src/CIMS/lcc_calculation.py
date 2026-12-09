@@ -112,21 +112,28 @@ def lcc_calculation(sub_graph, node, year, model, **kwargs):
             curr_lcc = model.get_param(PARAM.lcc_financial, node, year, tech=tech)
             weighted_lccs += ms_total * curr_lcc
 
+        # A node that supplied something in an earlier year but supplies nothing now is priced at
+        # what new supply would cost: its technologies' LCCs weighted by their new market shares.
+        # (GL Issue #110 set its LCC to 0, which made an unused service look free to the nodes
+        # that could choose it, so they switched to it and away again every iteration: Ontario
+        # metal smelting steam, 2030 to 2045, MMCF TF2.)
+        if int(year) != model.base_year and (
+                weighted_lccs == 0 or general_utils.provides_nothing(model, node, year)) and \
+                general_utils.prev_stock_existed(model, node, year):
+            shares = general_utils.reentry_shares(model, node, year, node_techs)
+            if shares:
+                weighted_lccs = sum(s * model.get_param(PARAM.lcc_financial, node, year, tech=t)
+                                    for t, s in shares.items())
+
         # Maintain LCC for nodes where all techs have zero stock (and therefore no market share)
         # This issue affects endogenous supply_nodes that are not used until later years (like hydrogen) and some sub-trees of demand_nodes
+        # Uses the latest earlier year whose LCC is not 0.
         if weighted_lccs == 0 and int(year) != model.base_year:
-            prev_year = str(int(year) - model.step)
-            weighted_lccs = model.get_param(PARAM.lcc_financial, node, prev_year)
+            weighted_lccs = general_utils.previous_nonzero_lcc(model, node, year)
 
         # Subtract Recycled Revenues
         revenue_recycled = calc_recycled_revenues(model, node, year)
         lcc = weighted_lccs - revenue_recycled
-
-        # Check that stock isn't 0 (GL Issue #110)
-        pq, src = model.get_param(PARAM.provided_quantities, node, year, return_source=True)
-        if general_utils.prev_stock_existed(model, node, year) and (pq is not None) and (
-                src == 'calculation') and (pq.sum_provided_by_total() <= 0):
-            lcc = 0
 
         sub_graph.nodes[node][year][PARAM.lcc_financial] = construction.create_value_dict(lcc, param_source='calculation')
 
@@ -144,11 +151,9 @@ def lcc_calculation(sub_graph, node, year, model, **kwargs):
                                                   return_source=True, do_calc=True)
         revenue_recycled = calc_recycled_revenues(model, node, year)
         fixed_cost_rate = model.get_param(PARAM.fixed_cost_rate, node, year, do_calc=True)
+        # A node that supplies nothing keeps this cost: it is what a new unit would cost
+        # (GL Issue #110 set it to 0; see the competing-technology branch above).
         lcc = service_cost + fixed_cost_rate - revenue_recycled
-
-        pq, src = model.get_param(PARAM.provided_quantities, node, year, return_source=True)
-        if general_utils.prev_stock_existed(model, node, year) and (pq is not None) and (src == 'calculation') and (pq.sum_provided_by_total() <= 0):
-            lcc = 0
 
         sub_graph.nodes[node][year][PARAM.lcc_financial] = construction.create_value_dict(lcc, param_source=sc_source)
 
