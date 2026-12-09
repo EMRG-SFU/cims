@@ -538,6 +538,37 @@ def steam_heat_share(region: str, node_t: str) -> dict[str, float]:
     return {a: v for a, v in out.items() if v > 0}
 
 
+def steam_by_product(region: str, year: int) -> dict[str, float]:
+    """GJ of steam each product's requests call for at that year's GDP, before k (IA50):
+    direct requests to the steam node plus steam-delivered heat at its steam-heated
+    archetype's steam use (the products' own archetypes, not the node average)."""
+    from CIMS.data_processing.sector import light_industrial_level as lv
+    s = service_shares()
+    s = s[s['region'] == region]
+    g = lv.gdp(region)
+    gy = g[g['year'] == year].set_index('product')['gdp']
+    steam_node = f'{HEAD_T}.service.steam'
+    out: dict[str, float] = {}
+    for r in s.itertuples():
+        p = r.branch.rsplit('.', 1)[-1]
+        q = float(r.value) * float(gy.get(p, 0.0))
+        if q == 0:
+            continue
+        if r.target == steam_node:
+            e = 1.0
+        elif r.request.startswith(STEAM_TAG):
+            node_rel = rel(r.target).removeprefix('service.')
+            a = STEAM_HEATED_BY_PRODUCT.get((node_rel, p), STEAM_HEATED.get(node_rel))
+            if a is None:
+                continue
+            k, _ = tx.unit_factor(a, r.target)
+            e = tx.sec_by_carrier(a).get('steam', 0.0) / k
+        else:
+            continue
+        out[p] = out.get(p, 0.0) + q * e
+    return out
+
+
 CLASS_CARRIERS = {'gas': {'natural-gas'}, 'biomass': {'biomass', 'biomass-solid'},
                   'coke': {'coke', 'coal', 'petroleum-coke'}, 'electricity': {'electricity'}}
 

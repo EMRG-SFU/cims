@@ -13,11 +13,11 @@ sets the level, province by province and year by year:
   2. k = RESD energy (less feedstock) / (services + the ratio file's residual), so the
      ratio file's split between services and the energy no service represents holds;
   3. the product service requests are scaled by k;
-  4. the leftover by fuel is recalculated after scaling: RESD by fuel less the scaled
-     services' use of it (none where the services already use more, and the other fuels'
-     leftovers scaled down so the sector total still equals RESD), split among the
-     products by each one's share of that fuel (light-industrial-product-energy.csv,
-     as IA32), and requested per million dollars of the product's GDP.
+  4. the leftover (k x the ratio residual) is split by fuel at RESD's mix that year
+     (IA51: no clipping; single fuels can sit above or below RESD, the total equals it),
+     split among the products by each one's share of that fuel
+     (light-industrial-product-energy.csv, as IA32), and requested per million dollars
+     of the product's GDP.
 
 RESD by fuel is smoothed first (3-year centred mean through 2024), and steps 1-4 close
 each year exactly to the smoothed values at that year's GDP and shares. GDP is not
@@ -267,19 +267,19 @@ def level(region: str) -> tuple[dict[int, float], dict[int, dict[str, float]], l
         else:
             k = _k(target, services, residual)
         k_raw[y] = k
-        diff = {f: float(v) - k * services.get(f, 0.0) for f, v in target.items()}
-        for f, d_ in diff.items():
-            if d_ < 0:
-                notes.append((region, f'{y} {f}: scaled services use {k * services.get(f, 0):,.0f} GJ, more than '
-                                      f'RESD {target[f]:,.0f}; no leftover (the share fits correct the mix)'))
-        # clipping those at zero would put the total above RESD: the positive gaps are
-        # scaled so the leftover total is k x the ratio residual (provinces: RESD less the scaled services)
-        pos = {f: d_ for f, d_ in diff.items() if d_ > 0}
-        if not pos:   # every fuel over: the leftover at RESD's mix
-            pos = {f: float(v) for f, v in target.items() if v > 0}
+        # IA51: the leftover (k x the ratio residual) at RESD's fuel mix that year. No fuel
+        # is clipped: the sector total equals RESD, and each fuel is over or under RESD by
+        # k x (the services' use of it less their total at RESD's mix); the share fits
+        # correct the mix.
+        pos = {f: float(v) for f, v in target.items() if v > 0}
         room = k * residual
-        f_ = room / sum(pos.values()) if pos else 0.0
-        left_raw[y] = {f: d_ * f_ / gtot for f, d_ in pos.items()}
+        tot = sum(pos.values())
+        left_raw[y] = {f: room * v / tot / gtot for f, v in pos.items()} if tot > 0 else {}
+        for f, v in target.items():
+            used = k * services.get(f, 0.0) + room * max(float(v), 0.0) / tot if tot > 0 else 0.0
+            if v > 0 and abs(used / float(v) - 1) > 0.25:
+                notes.append((region, f'{y} {f}: modelled {used:,.0f} GJ vs RESD {float(v):,.0f} '
+                                      f'({used / float(v) - 1:+.0%}); left to the share fits'))
     if terr:
         notes.append((region, f'k = national k x territory markup {mk:.3f} (IA34)'))
     ks, lefts = {}, {}

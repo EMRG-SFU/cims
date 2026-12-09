@@ -97,6 +97,12 @@ W4. If wood products would exceed a region's total, it is capped at the
     total and the excess is given to the other regions in proportion to
     their wood products, so national wood products always matches [S2]. This
     happens once: NL/NS in 2022 (243 TJ).
+W6. Level (IA49): wood products and pulp and paper are then each scaled, year by year,
+    to CEEDC's all-fuels-in wood for NAICS 321 and 322 (CEEDC NAICS 2025, sheet
+    GJ_offsite: fuel burned to generate electricity counted as fuel). 25-10-0031 sets
+    only the provincial pattern: its Canada total is 20-35% below CEEDC's all-fuels-in
+    wood (it appears to leave out part of the generation wood), so provinces no longer
+    add up to 25-10-0031. CEEDC_ALL_IN = False restores the 25-10-0031 level.
 W5. NL/NS: wood products split by NL vs NS sawmill output [S3]; pulp and
     paper split by the number of mills operating each year (MILLS below).
     The mill-count split assumes each mill burns the same amount of wood.
@@ -229,6 +235,8 @@ SAWMILL_GEO = {
 }
 SAWMILL_INDUSTRY = "Sawmills and wood preservation [BS321100]"
 HOLD_FROM, HOLD_YEARS = 2020, (2016, 2019)   # W3: shares held from 2020 at the 2016-2019 mean
+CEEDC_ALL_IN = True   # W6 (IA49): wood level from CEEDC all-fuels-in wood, not 25-10-0031
+CEEDC_NAICS = {"Light Industrial": "321", "Pulp and Paper": "322"}   # W6: CEEDC NAICS by CIMS sector
 
 # W5: pulp and paper mills burning their own wood, (region, first year, last year)
 MILLS = {
@@ -380,6 +388,37 @@ def split_sectors(wood: dict, wp_share: dict, saw: dict) -> tuple[dict, dict, di
     return wp, pp, flag
 
 
+def read_ceedc_all_in_wood() -> dict[int, dict[str, float]]:
+    """W6. CEEDC all-fuels-in wood (TJ) by year and NAICS (321, 322), Canada."""
+    from CIMS.data_processing.common import paths
+    c = pl.read_csv(paths.EXTRACTED / "ceedc" / "naics-2025" / "manufacturing_energy-and-generation.csv",
+                    infer_schema_length=0)
+    c = c.filter((pl.col("sheet") == "GJ_offsite") & (pl.col("fuel") == "Wood")
+                 & pl.col("naics").is_in(list(CEEDC_NAICS.values())))
+    out: dict[int, dict[str, float]] = {}
+    for r in c.iter_rows(named=True):
+        out.setdefault(int(r["year"]), {})[r["naics"]] = float(r["value"]) / 1000.0
+    return out
+
+
+def scale_to_ceedc(wp: dict, pp: dict, method: dict) -> dict[int, tuple[float, float]]:
+    """W6. Scale each sector's provinces to CEEDC's all-fuels-in Canada wood, in place."""
+    ce = read_ceedc_all_in_wood()
+    factors = {}
+    for y in YEAR_LIST:
+        f = []
+        for d, sec in ((wp, "Light Industrial"), (pp, "Pulp and Paper")):
+            tot = sum(d[r][y] for r in d)
+            f.append(ce[y][CEEDC_NAICS[sec]] / tot if tot > 0 else 1.0)
+            for r in d:
+                d[r][y] *= f[-1]
+        factors[y] = tuple(f)
+        for r in method:
+            method[r][y] += (f"; level x {f[0]:.3f} (wood products) and x {f[1]:.3f} (pulp and paper) "
+                             f"to CEEDC all-fuels-in wood (IA49)")
+    return factors
+
+
 def mill_count_share(year: int) -> float:
     """W5. NL share of NL+NS pulp and paper mills operating in `year`."""
     n = {"NL": 0, "NS": 0}
@@ -494,6 +533,8 @@ def build(statcan_path: str, ceedc_path: str, sawmill_path: str) -> pl.DataFrame
         adjust_2000_2003(wood, wmethod, PROVS)
     wp, pp, flag = split_sectors(wood, wp_share, saw)
     split_nl_ns(wp, pp, flag, wmethod, saw)
+    if CEEDC_ALL_IN:
+        scale_to_ceedc(wp, pp, wmethod)
 
     # SPL
     spl, smethod = fill_spl(raw["SPL"])
@@ -522,6 +563,8 @@ def check(out: pl.DataFrame, raw: dict, wp_share: dict, tol: float = 2.0) -> Non
     if out["tj"].is_null().any() or (out["tj"] < -tol).any():
         raise ValueError("missing or negative values in biomass table")
     for fuel, key in (("Solid wood waste", "Wood"), ("Spent pulping liquor", "SPL")):
+        if key == "Wood" and CEEDC_ALL_IN:
+            continue
         tot = out.filter(pl.col("statcan_fuel") == fuel).group_by("year").agg(pl.col("tj").sum())
         can = raw[key]["CAN"]
         for y, v in tot.iter_rows():
@@ -529,13 +572,21 @@ def check(out: pl.DataFrame, raw: dict, wp_share: dict, tol: float = 2.0) -> Non
                 if abs(v - can[y]) > tol:
                     raise ValueError(f"{fuel} {y}: provinces {v:,.1f} != Canada {can[y]:,.1f}")
     lw = out.filter((pl.col("statcan_fuel") == "Solid wood waste")).group_by("year", "cims_sector").agg(pl.col("tj").sum())
+    ce = read_ceedc_all_in_wood() if CEEDC_ALL_IN else {}
     for y in YEAR_LIST:
         w = {s: v for yy, s, v in lw.iter_rows() if yy == y}
+        if CEEDC_ALL_IN:
+            for sec, n in CEEDC_NAICS.items():
+                if abs(w[sec] - ce[y][n]) > tol:
+                    raise ValueError(f"wood {sec} {y}: {w[sec]:,.1f} != CEEDC all-in {ce[y][n]:,.1f}")
+            continue
         share = w["Light Industrial"] / (w["Light Industrial"] + w["Pulp and Paper"])
         if abs(share - wp_share[y]) > 1e-6:
             raise ValueError(f"wood products share {y}: {share:.6f} != CEEDC {wp_share[y]:.6f}")
     # published provincial values are unchanged (2004 onward, or all years if not adjusted)
     for key, fuel in (("Wood", "Solid wood waste"), ("SPL", "Spent pulping liquor")):
+        if key == "Wood" and CEEDC_ALL_IN:
+            continue
         tot = out.filter(pl.col("statcan_fuel") == fuel).group_by("region", "year").agg(pl.col("tj").sum())
         got = {(r, y): v for r, y, v in tot.iter_rows()}
         for reg in PROVS:

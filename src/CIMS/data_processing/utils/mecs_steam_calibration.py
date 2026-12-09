@@ -106,6 +106,12 @@ MECS_UNCOVERED = {'.Light Industrial': {'wood-products'}}
 # fuel (light_industrial_hierarchy.product_fuel_shares, as the product targets, IA32).
 OWN_STEAM_PRODUCT = {'.Light Industrial': 'wood-products'}
 OWN_STEAM_FUEL = 'Solid Biomass'
+# IA50: the other products' steam fuel is then rescaled so the steam node's mix matches
+# what the products request: (others' steam) / (own steam) = the other products' steam
+# requests / the own product's (light_industrial_hierarchy.steam_by_product). The node is
+# shared, so each product draws the average mix; light industry's steam fuel is right
+# overall, wood products' steam carries some fossil fuel and the others' some wood.
+REBALANCE_OWN_STEAM = True
 
 # Sectors whose steam is split by their own (StatCan refinery) boiler-fuel mix,
 # with still gas sent to the Still Gas nodes (the main .Steam node cannot burn it).
@@ -219,6 +225,40 @@ def _load_basis() -> pd.DataFrame:
     return _cer_mod.replace_with_resd(basis)
 
 
+def _fuel_per_steam(fuel: str) -> float:
+    """GJ of fuel per GJ of steam in the fuel's stock boiler (techdb_steam)."""
+    from CIMS.data_processing.utils import techdb_steam as ts
+    key = next((k for k, v in ts.FUELS.items() if fuel in v['calib']), None)
+    try:
+        if key == 'electricity':
+            return ts.tech_spec('boiler_electric', 'electricity')['electricity']
+        if key in ('biomass', 'coal', 'petroleum-coke'):
+            return ts.tech_spec('boiler_solid-fuel', key)['fuel']
+        if key:
+            return ts.tech_spec('boiler_fuel-fired', key)['fuel']
+    except Exception:
+        pass
+    return 1.2
+
+
+def _rebalance_own(rows: list, start: int, region: str, year: int, own: str) -> float | None:
+    """IA50: rescale rows[start + 1:] (the other products' steam fuel) in place so their
+    steam over rows[start] (the own product's) equals their steam requests over its."""
+    from CIMS.data_processing.sector import light_industrial_hierarchy as _h
+    req = _h.steam_by_product(region, year)
+    r_w = req.get(own, 0.0)
+    r_o = sum(v for p, v in req.items() if p != own)
+    s_w = rows[start][3] / _fuel_per_steam(rows[start][1])
+    s_o = sum(v / _fuel_per_steam(f) for _, f, _, v in rows[start + 1:])
+    if r_w <= 0 or s_o <= 0:
+        return None
+    f = s_w * r_o / r_w / s_o
+    for i in range(start + 1, len(rows)):
+        reg, fu, y, v = rows[i]
+        rows[i] = (reg, fu, y, v * f)
+    return f
+
+
 def build_mecs_steam_rows(sector_node: str) -> pd.DataFrame:
     """MECS-based Steam node rows for one sector, in cer_resd_demand format."""
     steam_node = f'{sector_node}.Steam'
@@ -273,9 +313,12 @@ def build_mecs_steam_rows(sector_node: str) -> pd.DataFrame:
         source += '; plus generation fuel of subsectors outside the MECS proxy (CHP, IA36)'
 
     rows, capped, fallback, all_bio, liq_over = [], [], [], [], []
+    rebal = []
     for (region, year), total in totals.items():
         if total <= 0 or year not in shares.index:
             continue
+        start = len(rows)
+        own_steam = 0.0
         gen = gen_all.get((region, int(year)), {})
         gen_fuel = {f: v for f, v in gen.items() if f != 'Electricity' and v > 0}
         own = OWN_STEAM_PRODUCT.get(sector_node)
@@ -354,7 +397,14 @@ def build_mecs_steam_rows(sector_node: str) -> pd.DataFrame:
             rows.append((region, 'Electricity', year, s_elec * total))
         for f, v in gen_fuel.items():
             rows.append((region, f, year, v))
+        if own and own_steam > 0 and REBALANCE_OWN_STEAM:
+            rebal.append((region, int(year), _rebalance_own(rows, start, region, int(year), own)))
 
+    if rebal:
+        fs_ = [f for *_, f in rebal if f is not None]
+        if fs_:
+            print(f'  {steam_node}: other products\' steam fuel rescaled to the products\' steam '
+                  f'requests (IA50): x {min(fs_):.2f} to x {max(fs_):.2f}')
     if fallback:
         regions = sorted({r for r, _ in fallback})
         print(f'  Note: {steam_node} has no RESD fuel mix for {", ".join(regions)}; '
