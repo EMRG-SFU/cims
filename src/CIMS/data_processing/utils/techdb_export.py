@@ -201,7 +201,11 @@ def unit_factor(archetype: str, node_template: str) -> tuple[float, str]:
         return 1.0, ''
     f = o['factor'].iloc[0]
     if f != 'process-heat':
-        return float(f), f'archetype-service.csv factor {f}'
+        try:
+            return float(f), f'archetype-service.csv factor {f}'
+        except ValueError:      # a conversion-factor.csv id or expression (e.g. cf-useful-per-shaft_*)
+            from CIMS.data_processing.technology_database.pipeline.bands import factor_value
+            return factor_value(f), f'archetype-service.csv factor {f} ({factor_value(f):.4g})'
     host, judged = _phe_efficiency(archetype)
     sec = param(host, 'specific-energy-consumption')
     eff = param(host, 'efficiency') or judged

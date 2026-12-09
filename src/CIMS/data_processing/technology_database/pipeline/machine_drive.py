@@ -65,7 +65,9 @@ The rule:
     split from (full check F020).
   * Only nodes the hierarchy has are asked for; the share of a missing node stays
     in the archetype's electricity. Light industry has one machine-drive node,
-    asked for all of it as shaft work.
+    asked for all of it as useful output on the MECS basis (electricity x motor
+    efficiency x cf-useful-per-shaft_machine-drive-light-industrial, IA40), the
+    unit its motors are restated in.
 """
 from __future__ import annotations
 
@@ -156,6 +158,10 @@ def apply(psum, rec, hier_nodes) -> list[dict]:
     motor = (fnum((by.get("motor_induction-standard", {}).get(("efficiency", "")) or {}).get("central"))
              or DEFAULT_EFF["motor"]) / 100
     pu = {a["archetype"]: a.get("product-unit", "") for a in rec.archetypes}
+    # a single-node sector restated on useful output (IA40): its motors' factor, by sector
+    cf_single = {r["factor-id"].removeprefix("cf-useful-per-shaft_machine-drive-"): fnum(r["factor"])
+                 for r in read(REFERENCE / "conversion-factor.csv")
+                 if r["factor-id"].startswith("cf-useful-per-shaft_machine-drive-")}
 
     def nodes_of(sec):
         """(light, parts with a node) for a sector's machine-drive nodes."""
@@ -243,10 +249,14 @@ def apply(psum, rec, hier_nodes) -> list[dict]:
             single = f"<sector>.{sec}.service.machine-drive"
             for at in (branches if many else [""]):
                 if light:
-                    q = tot * motor
+                    cf = cf_single.get(sec)
+                    q = tot * motor * (cf or 1.0)
                     out.append(_row(k, "machine drive", single, at, q, q * rl, q * rh, src_of[fp],
-                                    f"GJ shaft work per {pu.get(k, '')}", tot, rule, fp,
-                                    f"electricity {tot:.4g} GJ x motor efficiency {motor:.3g}", req_grade, m_share))
+                                    (f"GJ useful output per {pu.get(k, '')}" if cf else f"GJ shaft work per {pu.get(k, '')}"),
+                                    tot, rule, fp,
+                                    f"electricity {tot:.4g} GJ x motor efficiency {motor:.3g}"
+                                    + (f" x cf-useful-per-shaft_machine-drive-{sec} {cf:.4g} (MECS useful output, IA40)" if cf else ""),
+                                    req_grade, m_share))
                     continue
                 for p, name, sysk in PARTS:
                     if p not in asked:
