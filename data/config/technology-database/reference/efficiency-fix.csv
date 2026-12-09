@@ -33,3 +33,5 @@ fracturing-fleet_dual-fuel,sec-identity,,Energy use = 100 / efficiency (2 source
 fracturing-fleet_electric,sec-identity,,"Energy use = 100 / efficiency, as for the other fracturing fleets; carriers scaled.",Brad 2026-12-01 (full check F025)
 reciprocating-engine_gasoline-propane,sec-identity,,"Energy use = 100 / efficiency: the efficiency is estimated, the energy use a guess; carriers scaled.",Brad 2026-12-01 (full check F025)
 electrolyzer_low-temperature,eff-identity,,Efficiency = 100 / (energy use + feed): the energy use is the median of 31 sourced values against 22 efficiencies.,Brad 2026-12-01 (full check F025)
+chiller_hvac-legacy,eff-identity,,"Efficiency = 100 / energy use (COP 3.0): an active host passes chiller_hvac's 380% to the variant, so set it from the judged energy use (IA41).",Brad 2026-12-09
+chiller_vapour-compression-legacy,eff-identity,,"Efficiency = 100 / energy use (COP 2.5): an active host passes chiller_vapour-compression's 410% to the variant, so set it from the judged energy use (IA41).",Brad 2026-12-09

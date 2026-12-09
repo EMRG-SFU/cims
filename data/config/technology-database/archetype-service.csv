@@ -64,7 +64,9 @@ caster_strip,<sector>.iron-and-steel.product.continuous-cast.casting,casting,,,,
 chiller_absorption,<sector>.light-industrial.service.refrigeration,refrigeration,,,,food-and-beverage/refrigeration: every leaf of the end use
 chiller_high-efficiency,<sector>.light-industrial.service.refrigeration,refrigeration,,,,food-and-beverage/refrigeration: every leaf of the end use
 chiller_hvac,<sector>.*.service.hvac.cooling,hvac-cooling,,,,every sector's hvac cooling node (naming and end-use split 2026-10-23 (modeller)) Moved to chiller_hvac 2026-10-28 (S164).
+chiller_hvac-legacy,<sector>.light-industrial.service.hvac.cooling,hvac-cooling,,,,light industry only; older stock of chiller_hvac (IA41)
 chiller_vapour-compression,<sector>.light-industrial.service.refrigeration,refrigeration,,,,"food-and-beverage/refrigeration: every leaf of the end use (product override dropped 2026-10-28, S164: the archetype's own product is cooling)"
+chiller_vapour-compression-legacy,<sector>.light-industrial.service.refrigeration,refrigeration,,,,light industry only; older stock of chiller_vapour-compression (IA41)
 cleaning-system,<sector>.light-industrial.service.heat.process-heating,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv) | moved from heat.cleaning when cleaning merged into process heating (Brad 2026-12-03)
 cleaning-system_efficiency-strong,<sector>.light-industrial.service.heat.process-heating,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv) | moved from heat.cleaning when cleaning merged into process heating (Brad 2026-12-03)
 coating-line_electrolytic,<sector>.iron-and-steel.product.continuous-cast.annealing-and-coating.coating,annealing-and-coating,,,,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)

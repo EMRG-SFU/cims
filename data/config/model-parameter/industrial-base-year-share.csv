@@ -1,12 +1,14 @@
 ﻿sector,branch,region,archetype,value,grade,source-to-find,note
-light-industrial,<sector>.light-industrial.service.machine-drive,all,motor_induction-standard,0.8,judgement,Canadian industrial motor stock by efficiency class around 2000 (NRCan motor regulations impact studies),"assumed competition (L4): Brad sets the targets in the estimated-share notebook"
+light-industrial,<sector>.light-industrial.service.machine-drive,all,motor_induction-standard,0.8,judgement,Canadian industrial motor stock by efficiency class around 2000 (NRCan motor regulations impact studies),assumed competition (L4): Brad sets the targets in the estimated-share notebook
 light-industrial,<sector>.light-industrial.service.machine-drive,all,motor_premium-efficiency,0.2,judgement,as above,
-light-industrial,<sector>.light-industrial.service.lighting,all,lighting_fluorescent-t12,0.4,judgement,Industrial lighting stock by lamp type around 2000 (NRCan or US DOE lighting market characterization 2001),"assumed competition (L4)"
+light-industrial,<sector>.light-industrial.service.lighting,all,lighting_fluorescent-t12,0.4,judgement,Industrial lighting stock by lamp type around 2000 (NRCan or US DOE lighting market characterization 2001),assumed competition (L4)
 light-industrial,<sector>.light-industrial.service.lighting,all,lighting_fluorescent-t8,0.3,judgement,as above,
 light-industrial,<sector>.light-industrial.service.lighting,all,lighting_hid,0.3,judgement,as above,
-light-industrial,<sector>.light-industrial.service.refrigeration,all,chiller_vapour-compression,1,judgement,Industrial refrigeration stock by type (food processing),"assumed competition (L4)"
-light-industrial,<sector>.light-industrial.service.hvac.cooling,all,chiller_hvac,1,judgement,Industrial HVAC cooling stock by type,"assumed competition (L4)"
-light-industrial,<sector>.light-industrial.service.heat.forming-pressing,all,press_hot-platen,1,judgement,Panel press heating by fuel (wood panel mills),"assumed competition (L4); both archetypes are judgements"
+light-industrial,<sector>.light-industrial.service.refrigeration,all,chiller_vapour-compression,0.3,judgement,Industrial refrigeration stock by type (food processing),"assumed competition (L4); 0.3 standard, 0.7 older stock (IA41)"
+light-industrial,<sector>.light-industrial.service.refrigeration,all,chiller_vapour-compression-legacy,0.7,judgement,Industrial refrigeration stock by type (food processing),"older-stock variant, COP 2.5 (IA41)"
+light-industrial,<sector>.light-industrial.service.hvac.cooling,all,chiller_hvac,0.3,judgement,Industrial HVAC cooling stock by type,"assumed competition (L4); 0.3 standard, 0.7 older stock (IA41)"
+light-industrial,<sector>.light-industrial.service.hvac.cooling,all,chiller_hvac-legacy,0.7,judgement,Industrial HVAC cooling stock by type,"older-stock variant, COP 3.0 (IA41)"
+light-industrial,<sector>.light-industrial.service.heat.forming-pressing,all,press_hot-platen,1,judgement,Panel press heating by fuel (wood panel mills),assumed competition (L4); both archetypes are judgements
 coal-mining,<sector>.coal-mining.product.raw-product.extraction,BC,mine_open-pit-coal-excavation,0.98,judgement,"Canadian coal mines by type around 2000 (NRCan Canadian Minerals Yearbook, coal chapter; BC and AB mine lists)",Quinsam the only underground mine (about 0.5 Mt of 26 Mt)
 coal-mining,<sector>.coal-mining.product.raw-product.extraction,BC,mine_underground-coal-cutting,0.02,judgement,as above,
 coal-mining,<sector>.coal-mining.product.raw-product.extraction,AB,mine_open-pit-coal-excavation,0.95,judgement,"Canadian coal mines by type around 2000 (NRCan Canadian Minerals Yearbook, coal chapter; BC and AB mine lists)",Grande Cache underground (about 1.5 Mt of 31 Mt)
@@ -17,7 +19,7 @@ coal-mining,<sector>.coal-mining.product.simplified-extraction,NS,mine_undergrou
 coal-mining,<sector>.coal-mining.product.raw-product.mine-methane,all,no-abatement_coal-mine-methane,1.0,judgement,NIR coal-mine methane recovery (none reported for Canada around 2000),C3: base year all no abatement
 coal-mining,<sector>.coal-mining.product.size-reduced-product.crushing,all,crusher_mining,1.0,judgement,Coal preparation plant equipment (crushers and screens; ore sorting is not used for coal),
 coal-mining,<sector>.coal-mining.product.coal-preparation.washing,all,separator_dense-medium-coal,1.0,judgement,the only archetype,
-coal-mining,<sector>.coal-mining.product.coal-preparation.drying,all,dryer_fluid-bed-coal_natural-gas,1.0,derived,,"the build splits the dryers between their coal and gas variants by CEEDC coal / (coal + natural gas) in 2000 (C8); this row is the fallback"
+coal-mining,<sector>.coal-mining.product.coal-preparation.drying,all,dryer_fluid-bed-coal_natural-gas,1.0,derived,,the build splits the dryers between their coal and gas variants by CEEDC coal / (coal + natural gas) in 2000 (C8); this row is the fallback
 coal-mining,<sector>.coal-mining.product.coal-preparation.tailings-disposal,all,separator_thickening-filtration,1.0,judgement,Coal tailings practice around 2000 (thickeners and ponds; dry stacking later),
 coal-mining,<sector>.coal-mining.service.mine-haulage,all,haul-truck_diesel,1.0,derived,,the build splits haulage between diesel trucks (open pit) and hoists (underground) by each region's extraction shares; this row is the fallback
 coal-mining,<sector>.coal-mining.service.off-road-transport,all,mobile-equipment_diesel,1.0,judgement,Mine support fleet by fuel (CEUD has no coal-mining split),

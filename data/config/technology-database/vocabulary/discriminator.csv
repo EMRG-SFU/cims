@@ -269,6 +269,7 @@ hot-platen,Hot press with thermal-oil heater,no
 hot-water,Heat pump for hot water and clean-in-place,no
 hpgr,HPGR-based grinding circuit,no
 hvac,HVAC heat pump; Electric resistance HVAC heating,no
+hvac-legacy,HVAC chiller bought to the pre-2001 ASHRAE 90.1 minimums; existing stock only,no
 hybrid-electric,Furnace melting with a large share of electric boosting alongside fuel firing,yes
 hybrid-majority-electric,Hybrid glass furnace melting mostly (60-80%) with electrodes,no
 hydrogen,Hydrogen liquefaction and road transport; Autothermal reforming to hydrogen,no
@@ -511,6 +512,7 @@ urea-synthesis,Urea synthesis from ammonia and CO2,no
 urea-total-recycle,Total-recycle urea process without stripping,no
 vam-oxidiser,Ventilation-air methane oxidiser,no
 vapour-compression,Vapour-compression chiller or refrigeration plant,no
+vapour-compression-legacy,Process refrigeration plant of the pre-2000s stock (fixed-speed compressors); existing stock only,no
 vapour-recovery,Vapour recovery unit,no
 variable-speed,Variable-speed drive; Variable-speed fans; Variable-speed pump drives,no
 veneer-strand,Direct-fired veneer and strand dryer,no
