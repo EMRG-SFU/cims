@@ -288,6 +288,7 @@ to be compared. Per-year solver output goes to `logFile`, not to the console;
 """
 
 import os
+import warnings
 
 import numpy as np
 import scipy.optimize as SO
@@ -618,6 +619,87 @@ def _analytic_seed(model, node, year, all_techs, targets, free_idx, apply):
     return seed
 
 
+class PolicyDrivenShareWarning(UserWarning):
+    """A fitted FIC looks like it is standing in for a policy (see `_policy_driven`)."""
+
+
+class FitResult(dict):
+    """
+    What `optimize_total_market_share_fic` returns: a dict keyed by year, as
+    before, with the policy-driven technology check attached as
+    `.policy_driven` (a list of dicts, empty when nothing was flagged or the
+    check was off).
+    """
+    policy_driven = ()
+
+
+def _policy_driven(model, node, fit, share_max, fic_ratio):
+    """
+    Technologies whose fitted FIC looks like it stands in for a policy.
+
+    A technology is flagged when both hold:
+      (a) in some fitted year its FIC lowers its competition LCC by more than
+          `fic_ratio` times its own annualized capital cost
+          (`financial_cost_upfront`, or its financial LCC where that cannot be
+          read): a FIC that large, of the sign that buys share, and
+      (b) its counterfactual share is under `share_max` in every fitted year.
+
+    Hydrogen buses are the case this was written for: demonstration fleets at
+    0.02 to 0.04% of sales, with financial costs 3 to 4 times diesel. The fit
+    reproduces those shares with FICs of about -400,000 a bus a year; carried
+    forward, they make the competition cost negative and the buses take every
+    new sale from 2040. A share like that comes from a policy or a program, not
+    from costs, so it should not be fitted from costs.
+    """
+    years = [y for y, r in fit.items() if r['free'] or r['held_from']]
+    if not years:
+        return []
+    techs = list(fit[years[0]]['targets'])
+    flagged = []
+    for tech in techs:
+        targets = [fit[y]['targets'][tech] for y in years]
+        if max(targets) >= share_max:
+            continue
+        worst = None
+        for y in years:
+            per_output = fit[y]['fics_per_output'][tech]
+            if per_output >= 0:
+                continue
+            cost, basis = _own_cost(model, node, y, tech)
+            if cost is None:
+                continue
+            ratio = -per_output / cost
+            if ratio > fic_ratio and (worst is None or ratio > worst['ratio']):
+                worst = {'year': y, 'ratio': float(ratio), 'fic_per_output': float(per_output),
+                         'cost': float(cost), 'cost_basis': basis}
+        if worst:
+            flagged.append({'node': node, 'tech': tech, 'max_share': float(max(targets)), **worst})
+    return flagged
+
+
+def _own_cost(model, node, year, tech):
+    """A technology's annualized capital cost, or its financial LCC where that
+    cannot be read: (value, which one), or (None, None)."""
+    for param, basis in ((PARAM.financial_cost_upfront, 'annualized capital cost'),
+                         (PARAM.lcc_financial, 'financial LCC')):
+        try:
+            value = model.get_param(param, node, year, tech=tech)
+        except Exception:
+            value = None
+        if value is not None and value > 0:
+            return float(value), basis
+    return None, None
+
+
+def _policy_driven_message(row):
+    return (f"{row['node']}: {row['tech']} holds at most {row['max_share']:.3%} of the "
+            f"node in any fitted year, and its fitted FIC lowers its "
+            f"competition LCC by {row['ratio']:.1f} times its {row['cost_basis']} "
+            f"({row['year']}: {row['fic_per_output']:,.0f} against {row['cost']:,.0f}). "
+            f"Consider whether its historical market shares should be set by a policy, "
+            f"to avoid including it in the FIC fit.")
+
+
 def optimize_total_market_share_fic(
         model,
         nodeName,
@@ -650,7 +732,10 @@ def optimize_total_market_share_fic(
         objective_estimate=PARAM.market_share_total,
         scale_by_output=False,
         travel_mode_nodes=TRAVEL_MODE_NODES,
-        pandemic_years=PANDEMIC_YEARS):
+        pandemic_years=PANDEMIC_YEARS,
+        policy_warning=True,
+        policy_share_max=0.001,
+        policy_fic_ratio=1.0):
     """
     Calibrate FICs so modelled market shares match the calibration counterfactual.
 
@@ -767,10 +852,22 @@ def optimize_total_market_share_fic(
         Years not fitted at a travel-mode node: each holds the FICs of the year
         before it (the raw FICs, carried from 2019 through 2020 and 2021 by
         default), then runs and is scored as usual. `()` fits every year.
+    policy_warning : bool
+        After the fit, warn (`PolicyDrivenShareWarning`, and a line in
+        `logFile`) about technologies whose share looks set by a policy rather
+        than by costs: a historical share under `policy_share_max` (0.1%) in
+        every fitted year, and in some year a fitted FIC that lowers its
+        competition LCC by more than `policy_fic_ratio` (1) times its own
+        annualized capital cost (`financial_cost_upfront`). The warning asks the user to consider whether its historical
+        market shares should be set by a policy, to avoid including it in the
+        FIC fit. Default True.
+    policy_share_max, policy_fic_ratio : float
+        The two thresholds above.
 
     Returns
     -------
-    dict : keyed by year, each entry holding
+    FitResult : a dict keyed by year, with the technologies the policy check
+    flagged as `.policy_driven`. Each year's entry holds
         'start'   – L1 market-share error before optimization
         'end'     – L1 market-share error after optimization
         'fics'    – {tech: fic} applied to the model
@@ -1109,6 +1206,17 @@ def optimize_total_market_share_fic(
                               for i in range(n_all)},
                 'result': best,
             }
+
+    out = FitResult(out)
+    if policy_warning:
+        out.policy_driven = _policy_driven(model, nodeName, out, policy_share_max,
+                                           policy_fic_ratio)
+        if out.policy_driven:
+            with open(logFile, 'a') as fh:
+                for row in out.policy_driven:
+                    fh.write(f"WARNING {_policy_driven_message(row)}\n")
+        for row in out.policy_driven:
+            warnings.warn(_policy_driven_message(row), PolicyDrivenShareWarning, stacklevel=2)
 
     if verbose:
         print(f"{'year':<6}{'start L1':>10}{'end L1':>10}{'free':>6}")
@@ -1623,7 +1731,9 @@ def optimize_total_market_share_fic_lifetime(
     technology in the competition with its overshoot, whether it was nominated
     and why not, as `verbose` prints them), 'figures' (every plotly figure made
     when `plot` is on, in render order), 'roster' (the first of those tables, the
-    ranking against the untouched model) and 'candidates' (its eligible subset).
+    ranking against the untouched model), 'candidates' (its eligible subset) and
+    'policy_driven' (technologies the policy check flagged in the final fit; see
+    `optimize_total_market_share_fic`). Only the final fit runs that check.
     """
     import pickle as _pickle
 
@@ -1645,13 +1755,16 @@ def optimize_total_market_share_fic_lifetime(
     same_settings = search_kwargs == fit_kwargs
     figures = []
 
-    def fit_with(lifetimes, target_model=None, kwargs=None, label=None):
+    def fit_with(lifetimes, target_model=None, kwargs=None, label=None, final=False):
         m = target_model if target_model is not None else _pickle.loads(snapshot)
         for tech, value in lifetimes.items():
             if value is not None and value != original[tech]:
                 _set_lifetime(m, nodeName, tech, value, all_years)
-        result = optimize_total_market_share_fic(m, nodeName, verbose=False,
-                                         **(search_kwargs if kwargs is None else kwargs))
+        settings = dict(search_kwargs if kwargs is None else kwargs)
+        if not final:
+            # The policy check speaks once, about the fit that is kept.
+            settings['policy_warning'] = False
+        result = optimize_total_market_share_fic(m, nodeName, verbose=False, **settings)
         if plot and label:
             # `m` is the fitted model for this step, so the plot shows exactly
             # what the number beside it was computed from.
@@ -1778,7 +1891,7 @@ def optimize_total_market_share_fic_lifetime(
         print(f"\nfinal fit with the arguments you passed: {fit_kwargs}"
               f"   ({len(accepted)} lifetime change(s))...")
     final, final_fit = fit_with(accepted, target_model=model, kwargs=fit_kwargs,
-                                label='AFTER: fitted lifetimes, final settings')
+                                label='AFTER: fitted lifetimes, final settings', final=True)
 
     if verbose:
         print(f"final fit L1 = {final:.4f}  (baseline {final_baseline:.4f}, "
@@ -1789,7 +1902,7 @@ def optimize_total_market_share_fic_lifetime(
     return {'lifetimes': lifetimes, 'changed': accepted, 'baseline': baseline,
             'final_baseline': final_baseline, 'final': final, 'fit': final_fit,
             'trials': trials, 'roster': roster, 'rosters': rosters,
-            'figures': figures,
+            'figures': figures, 'policy_driven': list(final_fit.policy_driven),
             'candidates': [r for r in roster if r['eligible']]}
 
 
@@ -2167,6 +2280,8 @@ def run_stage1_nodes_parallel(model, nodeNames, calibration_output_dir, fit_kwar
                 if verbose:
                     short = node.split('.Residential.')[-1] if '.Residential.' in node else node
                     if status == 'ok':
+                        for row in payload.get('policy_driven', ()):
+                            print(f"      WARNING {_policy_driven_message(row)}")
                         if mode == 'total':
                             print(f"[{k}/{len(nodeNames)}] {elapsed:7.1f}s  "
                                   f"L1 {payload['final_baseline']:.4f} -> {payload['final']:.4f}  "

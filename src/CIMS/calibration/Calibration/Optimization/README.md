@@ -170,6 +170,7 @@ Shared by all the FIC fitters (`**fit_kwargs`):
 | `smooth`, `smooth_passes` | `0.0`, `1` | Penalty on year-to-year movement. |
 | `anchor` | `True` | Rescale each year's FICs so the anchor tech's FIC is 0 (see above). Also `anchor_window`, `anchor_guard`, `anchor_polish_tol`. |
 | `pandemic_years`, `travel_mode_nodes` | `(2020, 2021)`, mode and bus nodes | Years held at the year before's FICs at travel-mode nodes. |
+| `policy_warning` | `True` | Warns (`PolicyDrivenShareWarning`, and a line in the log) about a tech with a share under `policy_share_max` (0.1%) in every fitted year whose fitted FIC lowers its competition LCC by more than `policy_fic_ratio` (1×) its annualized capital cost. Hydrogen demonstration buses are the example. The warning asks you to consider whether its historical market shares should be set by a policy, to avoid including it in the FIC fit. Flagged techs are on `result.policy_driven`. |
 | `zero_targets` | `'freeze'` | For techs with a target of 0. `'freeze'` suppresses them once to `suppress_floor` and holds them fixed. `'free'` optimizes them like other techs, which chases infinity and is slow. `'drop'` leaves their FIC at 0. |
 | `skip_retrofits` | `'auto'` | Skips `calc_retrofits` (~40% of an evaluation) only when `retrofit_existing_max` is 0 everywhere, so the result is unchanged. |
 | `scale_by_output` | `False` | Turn this on at nodes with large `output` (e.g. Mode.Urban, ~20,000). Without it, the FICs needed are around 1e7 and the solver stalls at the clipped seed. |
