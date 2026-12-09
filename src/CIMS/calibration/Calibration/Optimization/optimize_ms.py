@@ -176,6 +176,20 @@ better final error in a third of the time. Nodes are independent of each
 other: `run_stage1_nodes_parallel` fits several at once, one subprocess each.
 
 
+Pandemic years at travel-mode nodes
+-----------------------------------
+
+Passenger travel fell so far in 2020 and 2021 that at travel-mode nodes (mode
+choice, and the bus nodes below transit) the fit has little or nothing to work
+with: where no technology needs new stock, no FIC moves the competition, and
+the year came out with FICs of exactly 0 between large values either side
+(Ontario urban transit: 22 million, 0, 43 million). At those nodes the fit
+holds the FICs of the year before 2020 through 2020 and 2021 instead of fitting
+them (`pandemic_years`, `travel_mode_nodes`; see `Calibration/pandemic_years.py`).
+The held years are still run and scored, so stock carries through them and
+their L1 error is reported as usual.
+
+
 What a FIC cannot fix
 ---------------------
 
@@ -234,6 +248,8 @@ from CIMS.utils.parameter import list as PARAM
 import CIMS.calibration.Calibration.Data.node_info as node_info
 from CIMS.calibration.Calibration.Optimization._objectiveFunctions import make_objective_localNode
 from CIMS.calibration.Calibration.CIMS_Functions.set_param_calibration import set_param_calibration
+from CIMS.calibration.Calibration.pandemic_years import (
+    PANDEMIC_YEARS, TRAVEL_MODE_NODES, pandemic_years_for)
 
 DEAD_TECH_PROBE = 10.0      # FIC perturbation used to detect non-responding techs
 DEAD_TECH_TOL = 1e-12       # objective change below this counts as no response
@@ -457,7 +473,9 @@ def optimize_total_market_share_fic(
         verbose=True,
         objective_counterFactual='calibration_market_share_total',
         objective_estimate=PARAM.market_share_total,
-        scale_by_output=False):
+        scale_by_output=False,
+        travel_mode_nodes=TRAVEL_MODE_NODES,
+        pandemic_years=PANDEMIC_YEARS):
     """
     Calibrate FICs so modelled market shares match the calibration counterfactual.
 
@@ -557,6 +575,14 @@ def optimize_total_market_share_fic(
         `fic_min`, `ridge` and `smooth` are all in cost units too. FICs applied to
         the model, and reported under 'fics', are still raw FICs. Identical to
         the default wherever every output is 1.
+    travel_mode_nodes : str
+        Regular expression matched against `nodeName`; see `pandemic_years`.
+        Default `pandemic_years.TRAVEL_MODE_NODES` (mode choice and the bus
+        nodes). '' turns the exception off.
+    pandemic_years : sequence of int
+        Years not fitted at a travel-mode node: each holds the FICs of the year
+        before it (the raw FICs, carried from 2019 through 2020 and 2021 by
+        default), then runs and is scored as usual. `()` fits every year.
 
     Returns
     -------
@@ -567,6 +593,8 @@ def optimize_total_market_share_fic(
         'fics_per_output' – {tech: fic / output}, the FIC's effect on
                     competition cost per unit of service
         'free'    – technologies that were optimized in that year
+        'held_from' – the year whose FICs a pandemic year held (None when the
+                    year was fitted)
         'result'  – the scipy OptimizeResult, normalised across solvers:
                     `fun` is the minimised sum of squares (penalties included),
                     `nfev` the number of objective evaluations the solve
@@ -591,6 +619,7 @@ def optimize_total_market_share_fic(
 
     fit_years = [y for y in all_years
                  if not (skip_base_year and int(y) == model.base_year)]
+    held_years = pandemic_years_for(nodeName, travel_mode_nodes, pandemic_years)
     # FIC path being solved for, {year: full-length FIC vector}. Used as the
     # anchor for the temporal smoothness penalty.
     path = {y: np.zeros(n_all) for y in fit_years}
@@ -641,6 +670,31 @@ def optimize_total_market_share_fic(
                 return sum(abs(a - b) for a, b in zip(targets, d['y_est']))
 
             start_l1 = l1(zeros)
+
+            # ---- pandemic years at travel-mode nodes --------------------------
+            # Not fitted: hold the raw FICs of the year before (see the module
+            # docstring), then run the year so stock carries through it.
+            y_pos = fit_years.index(year)
+            if int(year) in held_years and y_pos > 0 and fit_years[y_pos - 1] in out:
+                prev = fit_years[y_pos - 1]
+                raw = np.array([out[prev]['fics'][t] for t in all_techs])
+                vec = raw / unit
+                end_detail = apply(vec)
+                end_l1 = sum(abs(a - b) for a, b in zip(targets, end_detail['y_est']))
+                out[year] = {'start': start_l1, 'end': end_l1,
+                             'fics': {all_techs[i]: float(raw[i]) for i in range(n_all)},
+                             'fics_per_output': {all_techs[i]: float(raw[i] / outputs[i])
+                                                 for i in range(n_all)},
+                             'free': [],
+                             'held_from': out[prev].get('held_from') or prev,
+                             'targets': {all_techs[i]: float(targets[i])
+                                         for i in range(n_all)},
+                             'estimates': {all_techs[i]: float(end_detail['y_est'][i])
+                                           for i in range(n_all)},
+                             'result': None}
+                path[year] = vec
+                solved.add(year)
+                continue
 
             # ---- choose the free variables ------------------------------------
             # Which technologies can move the objective at all. Cached: this costs
@@ -715,6 +769,7 @@ def optimize_total_market_share_fic(
                              'fics_per_output': {all_techs[i]: float(fixed[i] * unit[i] / outputs[i])
                                                  for i in range(n_all)},
                              'free': [],
+                             'held_from': None,
                              'targets': {all_techs[i]: float(targets[i])
                                          for i in range(n_all)},
                              'estimates': {all_techs[i]: float(end_detail['y_est'][i])
@@ -728,7 +783,6 @@ def optimize_total_market_share_fic(
             # Neighbouring years' FICs, in scaled units. The previous year is
             # available from this sweep; the following year only once a sweep has
             # already solved it.
-            y_pos = fit_years.index(year)
             anchors = []
             if smooth:
                 for nb in (y_pos - 1, y_pos + 1):
@@ -817,6 +871,7 @@ def optimize_total_market_share_fic(
                 'fics_per_output': {all_techs[i]: float(vec[i] * unit[i] / outputs[i])
                                     for i in range(n_all)},
                 'free': [all_techs[i] for i in free_idx],
+                'held_from': None,
                 'targets': {all_techs[i]: float(targets[i]) for i in range(n_all)},
                 'estimates': {all_techs[i]: float(end_detail['y_est'][i])
                               for i in range(n_all)},
