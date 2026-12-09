@@ -1,0 +1,4 @@
+industry,naics,wood_share,heat_per_output,grade,basis
+Sawmills and wood preservation [BS321100],3211,0.95,1.00,judgement,"Lumber kilns and log conditioning, fired almost entirely by the mill's own bark, sawdust, and shavings; some propane or gas at small mills (IA48)."
+"Veneer, plywood and engineered wood product manufacturing [BS321200]",3212,0.80,1.00,judgement,"OSB, plywood, and veneer dryers and press heat, mostly from wood-fired thermal-oil or hot-gas systems burning bark and fines; gas for start-up, trim, and some dryers (IA48)."
+Other wood product manufacturing [BS321900],3219,0.30,0.25,judgement,"Millwork, trusses, prefab buildings, pallets, and wood preservation: mostly space heat and small dryers on gas or propane, little drying per dollar of output; some shops burn their own offcuts (IA48)."

@@ -12,10 +12,12 @@ fuel group, province by province, against StatCan RESD on the all-fuels-in basis
   1. Wood products' heat services (drying, forming-pressing, process heating, HVAC heating,
      steam, steam-heated drying; not the cogeneration kiln rows, IA37, sized from the
      generation fuel directly) are scaled so wood products' heat energy equals the
-     province's wood-products wood waste (StatCan 25-10-0031, biomass-demand.csv) over
-     NAICS 321's wood share of its heat fuels (CEEDC GJ_offsite, all fuels in, 2018-22).
-     CEEDC's provincial sheets do not break out NAICS 321, so the wood waste is the only
-     provincial measure of wood products' heat.
+     province's wood-products wood waste (biomass-demand.csv: the province's 25-10-0031
+     total, with Canada's wood-products part from CEEDC allocated by wood-weighted
+     sub-industry output, IA48) over the province's NAICS 321 wood share of heat fuels
+     (Canada's from CEEDC GJ_offsite, all fuels in, 2018-22, split by sub-industry mix,
+     IA48). CEEDC's provincial sheets do not break out NAICS 321, so this is the only
+     provincial handle on wood products' heat.
   2. The other heat services (all products but wood products' heat, off-road transport
      included) are scaled to the province's fuels left after wood products' heat and the
      residual's fuels:          f_t = fuels left / their fuel use
@@ -60,6 +62,23 @@ def _wood_heat_share() -> float:
     return float(heat.get('Wood', 0.0) / heat.sum())
 
 
+def _provincial_wood_share(national: float) -> dict[str, float]:
+    """IA48: each province's NAICS 321 wood share of heat fuels, from its sub-industry mix
+    (36-10-0488 output, 2016-19 mean, before the 2020-22 price spike) and the judged wood
+    share and heat per dollar of each sub-industry, scaled so Canada's equals `national`."""
+    from CIMS.data_processing.source.stats_can import biomass_demand as bd
+    w = pd.read_csv(paths.CONFIG / 'activity-share' / 'wood-products-subindustry.csv')
+    o = pd.read_csv(paths.EXTRACTED / 'gov-can' / 'statcan' / 'activity' / '36100488.csv',
+                    usecols=['REF_DATE', 'GEO', 'Industry', 'VALUE'])
+    o = o[o['Industry'].isin(w['industry']) & o['REF_DATE'].between(*bd.HOLD_YEARS)]
+    o = o.groupby(['GEO', 'Industry'])['VALUE'].mean().unstack()
+    heat = o.mul(w.set_index('industry')['heat_per_output'])
+    wood = heat.mul(w.set_index('industry')['wood_share'])
+    s = wood.sum(axis=1) / heat.sum(axis=1)
+    c = national / s['Canada']
+    return {bd.SAWMILL_GEO[g]: c * v for g, v in s.items() if g in bd.SAWMILL_GEO}
+
+
 def _wood_waste() -> dict[str, float]:
     from CIMS.data_processing.source.stats_can.biomass_demand import load_biomass_demand
     b = load_biomass_demand()
@@ -86,9 +105,11 @@ def main() -> int:
     is_cogen = d['request'] == COGEN
     is_wood_heat = (d['product'] == WOOD) & ~is_res & ~is_elec & ~is_cogen & (d['node'] != 'off-road-transport')
     is_other_heat = ~is_res & ~is_elec & ~is_cogen & ~is_wood_heat
-    w_share = _wood_heat_share()
+    w_nat = _wood_heat_share()
+    w_prov = _provincial_wood_share(w_nat)
     wood = _wood_waste()
-    print(f'NAICS 321 wood share of heat fuels (CEEDC, all fuels in, 2018-22): {w_share:.3f}')
+    print(f'NAICS 321 wood share of heat fuels (CEEDC, all fuels in, 2018-22): {w_nat:.3f}; by province (IA48): '
+          + ', '.join(f'{r} {v:.3f}' for r, v in w_prov.items()))
     factors = {}
     for region in lv.PROVINCES:
         x = d[d['region'] == region]
@@ -120,6 +141,7 @@ def main() -> int:
         he, hf = e.get('heat', [0.0, 0.0])
         ee, _ = e.get('elec', [0.0, 0.0])
         # 1. wood products' heat to the province's wood waste
+        w_share = w_prov.get(region, w_nat)
         w_tgt = wood.get(region, 0.0) / w_share if w_share > 0 else 0.0
         f_w = _clip((w_tgt - ce - cf) / (we + wf)) if (we + wf) > 0 and w_tgt > 0 else 1.0
         # 2. other heat to the fuels left; 3. electric services to the electricity left

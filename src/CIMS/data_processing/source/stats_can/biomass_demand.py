@@ -70,9 +70,14 @@ DATA SOURCES
      'Wood' column, GJ). National share of wood waste burned by wood products:
      NAICS 321 / (NAICS 321 + NAICS 322).
 [S3] Statistics Canada. Table 36-10-0488-01, Output by industry, provinces and
-     territories, 'Sawmills and wood preservation [BS321100]'. Provincial
-     proxy for wood products wood waste and for the NL vs NS wood products
-     split. Ends in 2022; 2023-2024 use the 2022 shares.
+     territories: sawmills [BS321100], veneer, plywood and engineered wood
+     [BS321200], and other wood products [BS321900]. Weighted by judged heat
+     per dollar of output and wood share of heat (config/activity-share/
+     wood-products-subindustry.csv, IA48), it is the provincial proxy for
+     wood products wood waste and for the NL vs NS wood products split.
+     Yearly through 2019; from 2020 the 2016-2019 mean, as the 2020-2022
+     lumber and OSB price spike distorts dollar output (OSB-heavy SK would
+     otherwise take nearly all its wood waste).
 
 
 WOOD WASTE METHOD
@@ -85,7 +90,7 @@ W2. 2000-2003: each region gets its own 2004-minus-2003 step added, removing
     suggested by Brad, as the 2000-2003 values looked low compared with 2004
     onward when the series was plotted.
 W3. Sector split: wood products = Canada total x national wood products
-    share [S2] x the region's share of sawmill output [S3] (shares taken over
+    share [S2] x the region's share of wood-weighted output [S3] (shares taken over
     the eight StatCan regions, NL and NS combined). Pulp and paper is the
     remainder.
 W4. If wood products would exceed a region's total, it is capped at the
@@ -223,6 +228,7 @@ SAWMILL_GEO = {
     "Saskatchewan": "SK", "Alberta": "AB", "British Columbia": "BC",
 }
 SAWMILL_INDUSTRY = "Sawmills and wood preservation [BS321100]"
+HOLD_FROM, HOLD_YEARS = 2020, (2016, 2019)   # W3: shares held from 2020 at the 2016-2019 mean
 
 # W5: pulp and paper mills burning their own wood, (region, first year, last year)
 MILLS = {
@@ -275,22 +281,37 @@ def read_ceedc_wp_share(path: str) -> dict[int, float]:
     return {r["Year"]: r["321"] / (r["321"] + r["322"]) for r in wide.iter_rows(named=True)}
 
 
+def _subindustry_weights() -> dict[str, float]:
+    """IA48: heat per dollar of output x wood share of heat, by 36-10-0488 industry."""
+    from CIMS.data_processing.common import paths
+    w = pl.read_csv(paths.CONFIG / "activity-share" / "wood-products-subindustry.csv")
+    return {r["industry"]: r["wood_share"] * r["heat_per_output"] for r in w.iter_rows(named=True)}
+
+
 def read_sawmill_output(path: str) -> dict[int, dict[str, float]]:
-    """[S3] Sawmill output ($M) by region code and year."""
+    """[S3] Wood-weighted wood products output ($M) by region code and year (IA48):
+    the sum over the three NAICS 321 sub-industries of output x heat per dollar x
+    wood share. From HOLD_FROM on, each region's share of the total is held at its
+    HOLD_YEARS mean (the total keeps moving; only shares matter downstream)."""
+    wt = _subindustry_weights()
     df = pl.read_csv(path, infer_schema_length=0)
     df = (
-        df.filter((pl.col("Industry") == SAWMILL_INDUSTRY) & pl.col("GEO").is_in(list(SAWMILL_GEO)))
+        df.filter(pl.col("Industry").is_in(list(wt)) & pl.col("GEO").is_in(list(SAWMILL_GEO)))
         .select(pl.col("REF_DATE").cast(pl.Int32).alias("year"),
                 pl.col("GEO").replace_strict(SAWMILL_GEO).alias("region"),
-                pl.col("VALUE").cast(pl.Float64).alias("value"))
+                (pl.col("VALUE").cast(pl.Float64) * pl.col("Industry").replace_strict(wt, return_dtype=pl.Float64)).alias("value"))
+        .group_by("year", "region").agg(pl.col("value").sum())
     )
     out: dict[int, dict[str, float]] = {}
     for r in df.iter_rows(named=True):
         out.setdefault(r["year"], {})[r["region"]] = r["value"]
-    last = max(out)
-    for y in YEAR_LIST:  # 2023-2024: hold the last year's output
-        if y not in out:
-            out[y] = dict(out[last])
+    hold = [out[y] for y in range(HOLD_YEARS[0], HOLD_YEARS[1] + 1)]
+    mean = {g: sum(h[g] for h in hold) / len(hold) for g in hold[0]}
+    share = {g: v / sum(mean.values()) for g, v in mean.items()}
+    for y in YEAR_LIST:
+        if y >= HOLD_FROM:
+            tot = sum(out.get(y, out[max(out)]).values())
+            out[y] = {g: tot * share[g] for g in share}
     return out
 
 
@@ -377,7 +398,7 @@ def split_nl_ns(wp: dict, pp: dict, flag: dict, method: dict, saw: dict) -> None
         pp_nl = mill_count_share(y)
         wp["NL"][y], wp["NS"][y] = wp["NL/NS"][y] * wp_nl, wp["NL/NS"][y] * (1 - wp_nl)
         pp["NL"][y], pp["NS"][y] = pp["NL/NS"][y] * pp_nl, pp["NL/NS"][y] * (1 - pp_nl)
-        note = (f"; NL/NS split, NL share: wood products {wp_nl:.3f} (sawmill output), "
+        note = (f"; NL/NS split, NL share: wood products {wp_nl:.3f} (wood-weighted output), "
                 f"pulp and paper {pp_nl:.3f} (mill count)")
         for r in ("NL", "NS"):
             flag[r][y] = flag["NL/NS"][y]
