@@ -125,9 +125,12 @@ def load(sector: str) -> pd.DataFrame:
     return out.groupby(['Region', 'Year', 'Variable', 'product'], as_index=False)[['fuel_gj', 'elec_gj']].sum()
 
 
-def by_region_year(sector: str) -> dict[tuple[str, int], dict[str, float]]:
-    """{(region, year): {fuel: generation fuel GJ, 'Electricity': self-generated GJ}}."""
+def by_region_year(sector: str, products: set | None = None) -> dict[tuple[str, int], dict[str, float]]:
+    """{(region, year): {fuel: generation fuel GJ, 'Electricity': self-generated GJ}},
+    for all the sector's generating products or only those named."""
     d = load(sector)
+    if products is not None:
+        d = d[d['product'].isin(products)]
     out: dict[tuple[str, int], dict[str, float]] = {}
     for r in d.itertuples():
         x = out.setdefault((r.Region, int(r.Year)), {})

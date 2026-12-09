@@ -93,6 +93,11 @@ RESD_MIX_SECTORS = {'.Chemical Products', '.Iron and Steel', '.Metal Smelting', 
 # mix. Mills burn essentially all their wood and black liquor in boilers.
 BIOMASS_FIRST_SECTORS = {'.Pulp and Paper', '.Light Industrial'}
 
+# Subsectors (onsite_generation products) whose on-site generation is outside the
+# sector's MECS steam-share proxy (mecs_steam_shares.CIMS_TO_MECS), so their generation
+# fuel is added to the Steam node in full (IA36).
+MECS_UNCOVERED = {'.Light Industrial': {'wood-products'}}
+
 # Sectors whose steam is split by their own (StatCan refinery) boiler-fuel mix,
 # with still gas sent to the Still Gas nodes (the main .Steam node cannot burn it).
 STILL_GAS_SECTORS = {'.Petroleum Refining'}
@@ -248,13 +253,15 @@ def build_mecs_steam_rows(sector_node: str) -> pd.DataFrame:
         print(f'  {steam_node}: biomass fuels found: {names if names else "NONE - check BIOMASS_KEYWORDS"}')
 
     # All-fuels-in basis (IA36): the sector total includes fuel burned to generate
-    # electricity on site, less the electricity made. MECS's steam shares apply to the
-    # final-demand basis, so take that out first; the generation fuel then goes onto the
-    # Steam node on top, as fuel for the CHP there.
+    # electricity on site. MECS's steam share (boilers + CHP fuel over all fuel) is on
+    # that basis too, so it already covers the generation of the subsectors in its proxy.
+    # Generation by subsectors outside the proxy (light industry's sawmills: MECS forest
+    # products is mapped to pulp and paper) is taken out of the total the share applies
+    # to and goes onto the Steam node in full, as CHP fuel.
     from CIMS.data_processing.source.ceedc import onsite_generation as _og
-    gen_all = _og.by_region_year(sector_node.lstrip('.'))
+    gen_all = _og.by_region_year(sector_node.lstrip('.'), products=MECS_UNCOVERED.get(sector_node, set()))
     if gen_all:
-        source += '; plus on-site generation fuel (CHP, IA36)'
+        source += '; plus generation fuel of subsectors outside the MECS proxy (CHP, IA36)'
 
     rows, capped, fallback, all_bio, liq_over = [], [], [], [], []
     for (region, year), total in totals.items():
@@ -262,7 +269,7 @@ def build_mecs_steam_rows(sector_node: str) -> pd.DataFrame:
             continue
         gen = gen_all.get((region, int(year)), {})
         gen_fuel = {f: v for f, v in gen.items() if f != 'Electricity' and v > 0}
-        total = total - sum(gen_fuel.values()) + gen.get('Electricity', 0.0)
+        total = total - sum(gen_fuel.values())
         s_fuel = float(shares.at[year, 'steam_share_fuel'])
         s_elec = float(shares.at[year, 'steam_share_electricity'])
         target = s_fuel * total

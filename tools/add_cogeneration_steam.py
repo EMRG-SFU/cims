@@ -14,11 +14,14 @@ recovers out, so nothing requested that steam. This adds it:
                       Gas Turbine CHP - Natural Gas for gas, the light-fuel-oil boiler
                       for oil
 
-Where the steam goes:
+Only for products outside the MECS steam-share proxy (utils/mecs_steam_calibration.py,
+MECS_UNCOVERED): light industry's wood products. For the others (food and beverage) the
+ratio files' steam already counts steam from CHP (MECS steam used by all end uses), and
+the MECS steam share already counts their CHP fuel.
+
     wood products     drying at lumber kilns (sawmill cogeneration heats the kilns):
                       'process heat from steam: drying (cogeneration)' at heat.drying,
                       GJ of heat = steam / kiln_lumber-steam's steam per GJ of heat
-    food, beverage    'steam from cogeneration' at service.steam
 
 Rewrites config/activity-share/light-industrial-service-share.csv in place; replaces any
 rows it wrote before.
@@ -54,7 +57,8 @@ def main() -> int:
     d = pd.read_csv(SHARE, encoding='utf-8-sig', dtype=str)
     d = d[~d['request'].isin([WOOD_REQ, STEAM_REQ])]
     g = og.load('Light Industrial')
-    g = g[g['Year'].isin(YEARS)].groupby(['Region', 'product', 'Variable'])['fuel_gj'].sum() / len(YEARS)
+    from CIMS.data_processing.utils.mecs_steam_calibration import MECS_UNCOVERED
+    g = g[g['Year'].isin(YEARS) & g['product'].isin(MECS_UNCOVERED['.Light Industrial'])].groupby(['Region', 'product', 'Variable'])['fuel_gj'].sum() / len(YEARS)
     fuel_per_steam = {f: ts.tech_spec(a, k)['fuel'] for f, (a, k) in CHP.items()}
     kiln_steam_per_heat = tx.sec_by_carrier(KILN)['steam'] / tx.unit_factor(KILN, DRYING)[0]
     rows = []
