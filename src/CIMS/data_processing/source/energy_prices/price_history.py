@@ -92,7 +92,7 @@ EF = {'gasoline': 2.21e-3 / (C['motor gasoline'] / 1000),
       'lfo': 2.682e-3 / (C['diesel'] / 1000)}
 
 # Consumer carbon price, nominal C$/t, calendar-year average of the rates in force. Used ONLY to take the carbon
-# charge out of observed retail prices: carbon pricing is a policy (model/policy/reference/ref_carbon_tax),
+# charge out of observed retail prices: carbon pricing is a policy (model/policy/carbon-tax_ref),
 # so the prices built here carry no carbon.
 # Approximate history (federal backstop schedule from April 2019; provincial systems
 # as noted). Quebec/Ontario cap-and-trade = approximate allowance prices.

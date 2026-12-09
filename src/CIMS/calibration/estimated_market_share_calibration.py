@@ -14,6 +14,7 @@ with app.setup:
     from CIMS.data_processing.common import paths
 
     from CIMS.calibration.Calibration.Optimization.optimize_ms import (
+        optimize_new_market_share_fic,
         optimize_total_market_share_fic,
         optimize_total_market_share_fic_lifetime,
         optimize_on_slice,
@@ -90,8 +91,13 @@ def _():
 @app.cell
 def _():
     # The target series every section below compares against and fits to.
+    # estimated_market_share_new (new/sales shares, e.g. Transportation Passenger
+    # Mode.Urban) is fit with optimize_new_market_share_fic and scored on
+    # market_share_new; for Mode.Urban set fit_kwargs pin_reference to
+    # "Passenger Vehicle Urban SOV" so every LCC stays positive.
     target_key = "estimated_market_share_total"
-    return (target_key,)
+    score_key = "market_share_new" if target_key.endswith("_new") else "market_share_total"
+    return score_key, target_key
 
 
 @app.cell
@@ -208,12 +214,12 @@ def _():
 
 
 @app.cell
-def _(calibration_output_root, fit_nodes, model, target_key):
+def _(calibration_output_root, fit_nodes, model, score_key, target_key):
     _recorded = last_recorded_fits(calibration_output_root, fit_nodes)
     _rows = []
     for _node in fit_nodes:
         _last = _recorded.get(_node, {})
-        _now = market_share_l1(model, _node, target_key)
+        _now = market_share_l1(model, _node, target_key, score_key)
         _fit = _last.get("L1_after")
         _rows.append({
             "node": _node,
@@ -294,11 +300,16 @@ def _(
     fit_nodes,
     fit_run,
     model,
+    score_key,
     target_key,
 ):
     mo.stop(not fit_run.value, mo.md("_press **Run fit** to fit_"))
     fit_lifetimes = fit_mode.value == "fics + lifetimes"
-    _fit = optimize_total_market_share_fic_lifetime if fit_lifetimes else optimize_total_market_share_fic
+    if score_key == "market_share_new":
+        mo.stop(fit_lifetimes, mo.md("_new-share targets: fit fics only_"))
+        _fit = optimize_new_market_share_fic
+    else:
+        _fit = optimize_total_market_share_fic_lifetime if fit_lifetimes else optimize_total_market_share_fic
     _stage = "estimated_fic_lifetime" if fit_lifetimes else "estimated_fic"
 
     fit_results = {}
@@ -307,7 +318,7 @@ def _(
         _kwargs.setdefault("logFile", log_file_for(calibration_output_root, _n, _stage))
         _start = time.time()
         try:
-            _before = market_share_l1(model, _n, target_key)
+            _before = market_share_l1(model, _n, target_key, score_key)
             _result = optimize_on_slice(
                 model, _n, fit=_fit, objective_counterFactual=target_key,
                 verbose=False, **_kwargs)

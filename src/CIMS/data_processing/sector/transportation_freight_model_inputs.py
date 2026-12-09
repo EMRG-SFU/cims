@@ -49,6 +49,29 @@ Trucks tech output  (all years)
 Rail / Marine / Air / Off Road outputs
     Already present in fixed data — not modified.
 
+Off Road technologies  (fixed data edited in code)
+    CEUD Table 1 and the CER target book off-road energy as motor gasoline, but the
+    JCIMS techs burn diesel. The Diesel Std / Medium / High techs are renamed Gasoline
+    and request Fuel Blends.Gasoline_Transportation, with every request scaled so the
+    base tech equals OFFROAD_MJ_PER_TKM (the intensity that turned CEUD energy into
+    activity), keeping the JCIMS ratios between techs.
+
+Marine base fleet
+    Marine activity is CEUD Table 19 energy by fuel / base tech intensity (source
+    pipeline). The base-year Fuel Oil Existing / Marine Diesel shares are the CEUD
+    tonne-km split by fuel (marine_tech_shares); the same split for every CEUD year is a
+    calibration target (calibration_market_share_total, transportation_freight_calibration.py),
+    all heavy fuel oil on Fuel Oil Existing, the tech the activity was computed with.
+
+Air: load-factor node
+    Freight.Air becomes a Fixed Ratio k*tkm node requesting a new '.Aircraft' Tech
+    Compete child (all the air techs) at the index I(y)/I(2000) of the CAN freight-air
+    intensity (held after the last CEUD year), as in passenger air. Tech requests are
+    scaled so Existing equals the CEUD 2000 intensity (JCIMS ratios kept). The index is
+    net of an estimated Efficient share (a judgement in
+    config/activity-share/transportation-freight-estimated-share.csv, also the FIC fit
+    target), so air energy equals CEUD when the fleet follows that share.
+
 Output columns
 --------------
 Branch, Type, Region, Sector, Service, Technology, Parameter,
@@ -69,6 +92,7 @@ import CIMS.data_processing.source.energy_prices.load as _energy_price_mod
 import CIMS.data_processing.source.cer.cer_resd_demand as _cer_resd_mod
 
 from CIMS.data_processing.common import paths
+from CIMS.data_processing.utils import estimated_shares
 from CIMS.data_processing.utils.currency import write_model_csv
 from CIMS.data_processing.utils.collapse_constant_years import collapse_constant_years
 from CIMS.data_processing.utils.feedstock_demand import build_feedstock_rows
@@ -101,6 +125,44 @@ LM_CAT_TO_TECH: dict[str, str] = {
     'Gasoline': 'Gasoline_Low Efficiency',
     'Propane':  'Propane',
 }
+
+DATA_START = 2000
+
+# No hydrogen freight vehicles before this year (none in the historical record; the
+# JCIMS fixed data makes them available from 2020). Same rule as passenger Fuel Cell.
+HYDROGEN_TECH = 'Hydrogen'
+HYDROGEN_AVAILABLE = 2025
+
+
+# Off Road: JCIMS diesel techs -> gasoline (see module docstring).
+OFFROAD_RENAME: dict[str, str] = {
+    'Diesel Std':               'Gasoline Std',
+    'Diesel Medium Efficiency': 'Gasoline Medium Efficiency',
+    'Diesel High Efficiency':   'Gasoline High Efficiency',
+}
+OFFROAD_BASE_TECH = 'Diesel Std'
+
+# Marine: CEUD fuel -> tech carrying its estimated share (all others 0).
+MARINE_FUEL_TO_TECH: dict[str, str] = {
+    'Heavy Fuel Oil':  'Fuel Oil Existing',
+    'Diesel Fuel Oil': 'Marine Diesel',
+}
+
+# Air: load-factor node (see module docstring). Estimated fleet share of Efficient: a
+# judgement in config/activity-share/transportation-freight-estimated-share.csv (same low
+# estimate as passenger air), also the FIC fit target (written by
+# transportation_freight_calibration.py). Change the shares -> rebuild both.
+AIR_BASE_TECH = 'Existing'
+AIR_EFFICIENT_TECH = 'Efficient'
+AIRCRAFT_SUFFIX = '.Aircraft'
+AIRCRAFT_SERVICE = 'Air Aircraft'
+AIRCRAFT_UNIT = 'k*tkm (2000 load factor)'
+
+
+def air_efficient_share(region: str, year: int) -> float:
+    """Estimated fleet share of the Efficient air tech at Freight.Air.Aircraft (config)."""
+    node = f'Transportation Freight.Freight.Air{AIRCRAFT_SUFFIX}'
+    return estimated_shares.shares('transportation-freight', region, node, year).get(AIR_EFFICIENT_TECH, 0.0)
 
 
 # ── helpers ────────────────────────────────────────────────────────────────────
@@ -588,6 +650,146 @@ def _build_feedstock_rows(
     )
 
 
+# ── fixed-data edits: off-road fuel, marine base fleet, air load-factor node ───
+
+def _base_request(fixed: pl.DataFrame, branch: str, tech: str) -> float:
+    """A tech's base-year service_request (the undated row, else the DATA_START row)."""
+    r = fixed.filter((pl.col('Branch') == branch) & (pl.col('Technology') == tech)
+                     & (pl.col('Parameter') == 'service_request'))
+    undated = r.filter(pl.col('Year').fill_null('') == '')
+    r = undated if len(undated) else r.filter(pl.col('Year') == str(DATA_START))
+    if len(r) != 1:
+        raise ValueError(f'{branch}: expected one base {tech} service_request, got {len(r)}.')
+    return float(r['Value'][0])
+
+
+def _hydrogen_from(fixed: pl.DataFrame) -> pl.DataFrame:
+    """Hydrogen techs not available before HYDROGEN_AVAILABLE (later JCIMS years kept)."""
+    row = ((pl.col('Technology') == HYDROGEN_TECH) & (pl.col('Parameter') == 'available')
+           & (pl.col('Value').cast(pl.Float64, strict=False) < HYDROGEN_AVAILABLE))
+    return fixed.with_columns(
+        pl.when(row).then(pl.lit(str(HYDROGEN_AVAILABLE))).otherwise(pl.col('Value')).alias('Value'),
+        pl.when(row).then(pl.lit(f'JCIMS (available {HYDROGEN_AVAILABLE}: no historical hydrogen freight)'))
+        .otherwise(pl.col('Source')).alias('Source'),
+    )
+
+
+def _offroad_to_gasoline(fixed: pl.DataFrame, region: str) -> pl.DataFrame:
+    """Off Road diesel techs -> gasoline techs at OFFROAD_MJ_PER_TKM (module docstring)."""
+    branch = f'CIMS.CAN.{region}.Transportation Freight.Off Road'
+    factor = _tf_mod.OFFROAD_MJ_PER_TKM / _base_request(fixed, branch, OFFROAD_BASE_TECH)
+    at = (pl.col('Branch') == branch) & pl.col('Technology').is_in(list(OFFROAD_RENAME))
+    req = at & (pl.col('Parameter') == 'service_request')
+    return fixed.with_columns(
+        pl.when(req).then((pl.col('Value').cast(pl.Float64) * factor).cast(pl.Utf8))
+        .otherwise(pl.col('Value')).alias('Value'),
+        pl.when(req).then(pl.lit(f'CIMS.CAN.{region}.Fuel Blends.Gasoline_Transportation'))
+        .otherwise(pl.col('Target')).alias('Target'),
+        pl.when(req).then(pl.lit('JCIMS diesel ratios, gasoline at CEUD off-road intensity'))
+        .otherwise(pl.col('Source')).alias('Source'),
+        pl.when(at).then(pl.col('Technology').replace(OFFROAD_RENAME))
+        .otherwise(pl.col('Technology')).alias('Technology'),
+    )
+
+
+def marine_tech_shares(tf: pl.DataFrame, region: str) -> dict[int, dict[str, float]]:
+    """CEUD marine tonne-km shares {year: {tech: share}}; empty when the region has no marine."""
+    has_marine = tf.filter((pl.col('province') == region) & (pl.col('variable') == 'Freight.Marine')
+                           & (pl.col('value') > 0))
+    if has_marine.is_empty():
+        return {}
+    rows = tf.filter((pl.col('province') == region) & (pl.col('variable') == 'Marine')
+                     & (pl.col('parameter') == 'market_share_total')
+                     & (pl.col('year') <= _tf_mod.LAST_HIST_YEAR))
+    out: dict[int, dict[str, float]] = {}
+    for cat, year, value in rows.select('category', 'year', 'value').iter_rows():
+        if cat in MARINE_FUEL_TO_TECH:
+            out.setdefault(int(year), {})[MARINE_FUEL_TO_TECH[cat]] = float(value)
+    return out
+
+
+def _apply_marine_base_shares(fixed: pl.DataFrame, tf: pl.DataFrame, region: str) -> pl.DataFrame:
+    """Base-year marine market_share_total = CEUD tonne-km split (Fuel Oil Existing / Marine Diesel)."""
+    base = marine_tech_shares(tf, region).get(DATA_START)
+    if not base:
+        return fixed
+    branch = f'CIMS.CAN.{region}.Transportation Freight.Freight.Marine'
+    mst = ((pl.col('Branch') == branch) & (pl.col('Parameter') == 'market_share_total')
+           & (pl.col('Year') == str(DATA_START)))
+    tech = pl.col('Technology')
+    value = pl.lit('0.0')
+    for t, v in base.items():
+        value = pl.when(tech == t).then(pl.lit(str(v))).otherwise(value)
+    return fixed.with_columns(
+        pl.when(mst).then(value).otherwise(pl.col('Value')).alias('Value'),
+        pl.when(mst).then(pl.lit('CEUD Table 19 tonne-km split by fuel (territories: CER marine demand by fuel)'))
+        .otherwise(pl.col('Source')).alias('Source'),
+    )
+
+
+def _split_air_node(fixed: pl.DataFrame, tf: pl.DataFrame, region: str) -> pl.DataFrame:
+    """Freight.Air -> Fixed Ratio k*tkm node + '.Aircraft' Tech Compete child (module docstring)."""
+    parent = f'CIMS.CAN.{region}.Transportation Freight.Freight.Air'
+    child = parent + AIRCRAFT_SUFFIX
+    at_parent = pl.col('Branch') == parent
+    if fixed.filter(at_parent).is_empty():
+        return fixed
+    s = tf.filter((pl.col('province') == region) & (pl.col('variable') == 'air_intensity'))
+    s = pd.Series(s['value'].to_list(), index=s['year'].to_list(), dtype=float).sort_index()
+    if DATA_START not in s.index:
+        raise ValueError(f'{region}: no {DATA_START} freight-air intensity.')
+    i0 = float(s[DATA_START])
+    last = _tf_mod.LAST_HIST_YEAR
+    years = list(range(DATA_START, _tf_mod.PROJ_HORIZON + 1))
+    s = s.reindex(years).ffill()
+
+    is_tech = pl.col('Technology').fill_null('') != ''
+    param = pl.col('Parameter').fill_null('')
+    stays = at_parent & ~is_tech & param.is_in(['service_provide', 'competition'])
+    jcims_base = _base_request(fixed, parent, AIR_BASE_TECH)
+    eff_saving = 1.0 - _base_request(fixed, parent, AIR_EFFICIENT_TECH) / jcims_base
+
+    fixed = fixed.with_columns(pl.col('_order').cast(pl.Float64))
+    provide = fixed.filter(at_parent & (param == 'service_provide'))
+    competition = fixed.filter(at_parent & (param == 'competition'))
+    o_comp = float(competition['_order'][0])
+
+    child_header = pl.concat([
+        provide.with_columns(pl.lit(AIRCRAFT_UNIT).alias('Unit')),
+        competition.with_columns(pl.lit('Tech Compete').alias('Value')),
+    ]).with_columns(
+        pl.lit(child).alias('Branch'), pl.lit(AIRCRAFT_SERVICE).alias('Service'),
+        pl.Series('_order', [o_comp + 0.5, o_comp + 0.6]),
+    )
+    req = is_tech & (param == 'service_request')
+    moved = fixed.filter(at_parent & ~stays).with_columns(
+        pl.lit(child).alias('Branch'), pl.lit(AIRCRAFT_SERVICE).alias('Service'),
+        pl.when(req).then((pl.col('Value').cast(pl.Float64) * i0 / jcims_base).cast(pl.Utf8))
+        .otherwise(pl.col('Value')).alias('Value'),
+        pl.when(req).then(pl.lit(f'CEUD {DATA_START} intensity x JCIMS ratio'))
+        .otherwise(pl.col('Source')).alias('Source'),
+    )
+    parent_rows = fixed.filter(stays).with_columns(
+        pl.when(param == 'competition').then(pl.lit('Fixed Ratio')).otherwise(pl.col('Value')).alias('Value'),
+    )
+    index = [float(s[y]) / i0 / (1.0 - air_efficient_share(region, min(y, last)) * eff_saving) for y in years]
+    request = pl.DataFrame({
+        'Branch': parent, 'Type': 'Service', 'Region': region,
+        'Sector': 'Transportation Freight', 'Service': 'Air', 'Technology': '',
+        'Parameter': 'service_request', 'Context': '', 'Sub_Context': '', 'Target': child,
+        'Source': ['CEUD' if y <= last else 'Assumptions' for y in years],
+        'Unit': f'{AIRCRAFT_UNIT} per k*tkm',
+        'Year': [str(y) for y in years],
+        'Value': [str(v) for v in index],
+        '_order': [o_comp + 0.1 + i * 1e-5 for i in range(len(years))],
+    })
+    return pl.concat([
+        fixed.filter(~at_parent), parent_rows,
+        request.select(fixed.columns).cast(parent_rows.schema),
+        child_header.select(fixed.columns).cast(parent_rows.schema), moved,
+    ]).sort('_order')
+
+
 # ── region assembler ───────────────────────────────────────────────────────────
 
 def _assemble_region(
@@ -761,6 +963,10 @@ def main() -> dict[str, pl.DataFrame]:
             print(f'\n{region}:')
             print('  Flattening fixed data...')
             fixed = read_fixed_data_file(fixed_path).with_row_index('_order')
+            fixed = _hydrogen_from(fixed)
+            fixed = _offroad_to_gasoline(fixed, region)
+            fixed = _apply_marine_base_shares(fixed, tf, region)
+            fixed = _split_air_node(fixed, tf, region)
 
             print('  Assembling...')
             output = _assemble_region(

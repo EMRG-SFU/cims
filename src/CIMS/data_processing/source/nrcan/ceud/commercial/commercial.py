@@ -50,6 +50,7 @@ from CIMS.data_processing.utils.data_extensions import (
     extend_cagr_periods,
 )
 from CIMS.data_processing.common import paths
+from CIMS.data_processing.utils import estimated_shares
 from CIMS.data_processing.utils.controls_conversions import DATA_START, PROJECTION_END
 from CIMS.data_processing.utils.controls_conversions import load_control_config
 
@@ -165,52 +166,23 @@ def cooking_fuel_service(cooking_gj: float, gas_gj: float, propane_gj: float) ->
     return {t: e / COOKING_TECH_GJ_PER_UNIT[t] for t, e in energy.items()}
 
 # Lighting: estimated technology mix.
-# CEUD doesn't survey commercial lighting by technology, so the Lighting
-# node's Incandescent and CFL / Fluorescent / LED mix is an estimate (one
-# national curve; every region has the same Lighting technologies and the same
-# 2000 base mix). It is used twice, so the two always agree:
-#   1. As the fit target: write_estimated_market_shares() writes it as
-#      estimated_market_share_total to LIGHTING_ESTIMATED_DIR, which
-#      src/CIMS/calibration/estimated_market_share_calibration.py fits FICs to.
-#   2. To turn CEUD lighting energy into Buildings -> Lighting service:
-#      GJ per unit = sum(share x technology GJ/unit) for that year
-#      (_lighting_gj_per_unit). Once the FICs reproduce the mix, modelled
-#      lighting energy equals CEUD's in every year.
-# This replaces a hand-set LIGHTING_GJ_PER_M2 path (0.165 in 2000 to 0.120 from
-# 2020), which wasn't consistent with the base mix (0.75 x 0.201 + 0.25 x 0.117
-# = 0.180 GJ/unit), so the model started ~9% above CEUD.
-#
-# Shape (2000 = the fixed-data base mix, kept as is):
-#   LED: zero until LED_START, then a logistic rising to LED_MAX, half-way at
-#        LED_MID, rescaled so it starts from zero at LED_START.
-#   Incandescent and CFL: declines LIGHTING_INC_DECLINE a year from 2000, plus
-#        LIGHTING_INC_DECLINE_LED a year once LED is available.
-#   Fluorescent: the rest, so it rises, peaks around 2015 and falls as LED takes
-#        over.
-# Evidence is thin: no Canadian lamp-type survey was found (CIBEUS 2000 reports
-# only lighting conservation features); U.S. CBECS has standard fluorescent in
-# over 70% of lit commercial floor space since 1995. The 75% Incandescent and
-# CFL base mix is likely high but is kept to match the base-year inputs.
-LIGHTING_ESTIMATED_DIR = paths.CALIBRATION_ESTIMATED / 'commercial'
-LIGHTING_TECHS = ('Incandescent and CFL', 'Fluorescent', 'LED')
-LIGHTING_BASE_MIX = {'Incandescent and CFL': 0.75, 'Fluorescent': 0.25, 'LED': 0.0}
-LIGHTING_ESTIMATE_YEARS = (2000, 2024)   # years written as fit targets
-LED_START, LED_MID, LED_WIDTH, LED_MAX = 2008, 2020.0, 2.6, 0.80
-LIGHTING_INC_DECLINE, LIGHTING_INC_DECLINE_LED = 0.035, 0.09
-
-
-def estimated_lighting_shares(year: int) -> dict[str, float]:
-    """Estimated Lighting technology mix in `year` (held at the last estimate year after it)."""
-    y = min(max(year, LIGHTING_ESTIMATE_YEARS[0]), LIGHTING_ESTIMATE_YEARS[1])
-    t0 = LIGHTING_ESTIMATE_YEARS[0]
-    g = lambda t: 1.0 / (1.0 + np.exp(-(t - LED_MID) / LED_WIDTH))
-    led = 0.0 if y <= LED_START else LED_MAX * (g(y) - g(LED_START)) / (1.0 - g(LED_START))
-    inc = (LIGHTING_BASE_MIX['Incandescent and CFL']
-           * np.exp(-LIGHTING_INC_DECLINE * (y - t0))
-           * np.exp(-LIGHTING_INC_DECLINE_LED * max(0, y - LED_START)))
-    shares = {'Incandescent and CFL': float(inc), 'LED': float(led)}
-    shares['Fluorescent'] = 1.0 - shares['Incandescent and CFL'] - shares['LED']
-    return {t: shares[t] for t in LIGHTING_TECHS}
+# CEUD reports lighting ELECTRICITY only (Table 2; Table 31's GJ/m2 is the same
+# number over floor space). CIMS's Lighting service is lit floor area: Buildings
+# requests lit m2 per m2 of floor space, and each technology uses GJ per lit m2
+# (Incandescent and CFL 0.201, Fluorescent 0.117, LED 0.050). Backing the
+# request out of CEUD's energy needs the technology mix, which no survey gives,
+# so the mix is a judgement in config/activity-share/commercial-estimated-share.csv
+# (Commercial.Buildings.Lighting). The same file is used twice, so the two agree:
+#   1. Here, to turn CEUD lighting energy into Buildings -> Lighting service:
+#      GJ per lit m2 = sum(share x technology GJ per lit m2) for that year
+#      (_lighting_gj_per_unit).
+#   2. By commercial_calibration.py, which writes the mix as
+#      estimated_market_share_total for the FIC fit.
+# Once the FICs reproduce the mix, modelled lighting energy equals CEUD's. The
+# request is therefore a judgement that follows from the shares, not data: the
+# faster LED comes in, the more light the same CEUD energy implies, and that
+# trend carries into the forecast. Change the shares -> rebuild both.
+LIGHTING_NODE = 'Commercial.Buildings.Lighting'
 
 
 def _lighting_tech_gj(region: str) -> dict[str, float]:
@@ -228,12 +200,13 @@ def _lighting_tech_gj(region: str) -> dict[str, float]:
 
 
 def _lighting_gj_per_unit(region: str, year: int) -> float:
-    """GJ per unit of Lighting service in `year` for the estimated technology mix."""
+    """GJ per unit of Lighting service in `year` at the estimated technology mix (config)."""
     gj = _lighting_tech_gj(region)
-    missing = [t for t in LIGHTING_TECHS if t not in gj]
+    mix = estimated_shares.shares('commercial', region, LIGHTING_NODE, year)
+    missing = [t for t in mix if t not in gj]
     if missing:
         raise KeyError(f"{region}: no fixed-data Lighting service_request for {missing}")
-    return sum(s * gj[t] for t, s in estimated_lighting_shares(year).items())
+    return sum(s * gj[t] for t, s in mix.items())
 
 
 # Motive Power (CEUD Auxiliary Motors: fans and pumps).
@@ -293,7 +266,7 @@ def _motive_power_service(energy: pd.Series, region: str) -> dict[int, float]:
     return out
 
 
-# --- Estimated LEED shell shares (FIC fit target) ----------------------------
+# --- LEED shell shares (calibration target) -----------------------------------
 # Buildings -> Shell -> <activity> competes Std, LEED Silver (available 2010)
 # and LEED Platinum (2015). Left to cost competition, LEED takes ~50% of new
 # floor space from 2010 (~20% of all floor space by 2022), several times all
@@ -327,7 +300,7 @@ LEED_NEW_COMMERCIAL_FRACTION = 0.75
 LEED_PLATINUM_FRACTION = 0.08
 LEED_AVAILABLE = {'LEED Silver': 2010, 'LEED Platinum': 2015}
 SHELL_TECHS = ('Std', 'LEED Silver', 'LEED Platinum')
-SHELL_ESTIMATE_YEARS = (2000, LEED_CERTIFIED_YEARS[1])
+SHELL_YEARS = (2000, LEED_CERTIFIED_YEARS[1])
 
 
 def leed_certified_area() -> dict[int, float]:
@@ -352,15 +325,15 @@ def leed_certified_area() -> dict[int, float]:
     return dict(zip(years, fit.tolist()))
 
 
-def estimated_shell_shares(national_floorspace: dict[int, float]) -> dict[int, dict[str, float]]:
-    """Estimated Std / LEED Silver / LEED Platinum share of all floor space, by year.
+def shell_shares(national_floorspace: dict[int, float]) -> dict[int, dict[str, float]]:
+    """Std / LEED Silver / LEED Platinum share of all floor space, by year (from LEED data).
 
     national_floorspace: total CEUD commercial floor space (m2) by year.
     """
     certified = leed_certified_area()
     silver = platinum = 0.0
     out = {}
-    for y in range(SHELL_ESTIMATE_YEARS[0], SHELL_ESTIMATE_YEARS[1] + 1):
+    for y in range(SHELL_YEARS[0], SHELL_YEARS[1] + 1):
         area = certified.get(y, 0.0) * 1e6 * LEED_NEW_COMMERCIAL_FRACTION
         if y >= LEED_AVAILABLE['LEED Platinum']:
             platinum += area * LEED_PLATINUM_FRACTION
@@ -373,37 +346,25 @@ def estimated_shell_shares(national_floorspace: dict[int, float]) -> dict[int, d
     return out
 
 
-# --- Estimated refrigeration mix (FIC fit target) ----------------------------
+# --- Estimated refrigeration mix ----------------------------------------------
 # Buildings -> Refrigeration competes Existing (1.818 GJ/unit), New (1.538),
-# Super Eff (1.176) and Retrofit existing to Super Eff. Left alone, the model
-# retires Existing by ~2015 (it used to be unavailable after 2001), a one-time
-# ~15% efficiency step. No Canadian survey of commercial refrigeration
-# efficiency by vintage was found, so the mix is an assumption: Existing stays
-# in stock much longer (exponential decline, REFRIG_EXISTING_TAU years), Super
-# Eff rises to about what the model chooses on cost (~7-8%), and New is the
-# rest, so it ramps up later than before.
-REFRIG_TECHS = ('Existing', 'New', 'Super Eff', 'Retrofit existing to Super Eff')
-REFRIG_ESTIMATE_YEARS = (2000, 2024)
-REFRIG_EXISTING_TAU = 12.0
-REFRIG_SUPER_MAX, REFRIG_SUPER_TAU = 0.075, 7.0
-
-
-def estimated_refrigeration_shares(year: int) -> dict[str, float]:
-    """Estimated Refrigeration technology mix in `year` (held at the last estimate year after it)."""
-    t = min(max(year, REFRIG_ESTIMATE_YEARS[0]), REFRIG_ESTIMATE_YEARS[1]) - REFRIG_ESTIMATE_YEARS[0]
-    existing = float(np.exp(-t / REFRIG_EXISTING_TAU))
-    super_eff = float(REFRIG_SUPER_MAX * (1.0 - np.exp(-t / REFRIG_SUPER_TAU)))
-    return {'Existing': existing, 'New': 1.0 - existing - super_eff, 'Super Eff': super_eff,
-            'Retrofit existing to Super Eff': 0.0}
+# Super Eff (1.176) and Retrofit existing to Super Eff. CEUD doesn't report
+# refrigeration (it is a fixed share of Auxiliary Equipment, _aux_energy_shares)
+# and no Canadian survey of commercial refrigeration efficiency by vintage was
+# found, so the mix is a judgement in config/activity-share/commercial-estimated-share.csv
+# (Commercial.Buildings.Refrigeration), used like the lighting mix: here for the
+# Refrigeration request, and by commercial_calibration.py as the FIC fit target.
+REFRIGERATION_NODE = 'Commercial.Buildings.Refrigeration'
 
 
 def _refrigeration_gj_per_unit(region: str, year: int) -> float:
-    """GJ per unit of Refrigeration service at the estimated mix in `year`."""
+    """GJ per unit of Refrigeration service at the estimated mix (config) in `year`."""
     rate = _tech_fuel_per_unit(region, '.Buildings.Refrigeration')
-    return sum(share * rate[tech] for tech, share in estimated_refrigeration_shares(year).items())
+    mix = estimated_shares.shares('commercial', region, REFRIGERATION_NODE, year)
+    return sum(share * rate[tech] for tech, share in mix.items())
 
 
-def _shell_activity_nodes(region: str) -> list[str]:
+def shell_activity_nodes(region: str) -> list[str]:
     """The region's Shell -> <activity> nodes (those competing LEED shells)."""
     rows = read_dict_rows(FIXED_DATA_DIR / f'commercial_{region.lower()}.csv')
     return sorted({r['Branch'] for r in rows
@@ -420,41 +381,21 @@ def _national_floorspace(results) -> dict[int, float]:
     return total
 
 
-def _estimate_row(branch, region, service, tech, source, year, share):
-    return {'Branch': branch, 'Type': 'Service', 'Region': region, 'Sector': 'Commercial',
-            'Service': service, 'Technology': tech,
-            'Parameter': 'estimated_market_share_total', 'Context': '', 'Sub_Context': '',
-            'Target': '', 'Source': source, 'Unit': '%', 'Year': year, 'Value': share}
-
-
-def write_estimated_market_shares(results) -> Path:
-    """Write the estimated Lighting, Refrigeration and Shell mixes as
-    estimated_market_share_total, one file per region."""
-    LIGHTING_ESTIMATED_DIR.mkdir(parents=True, exist_ok=True)
-    first, last = LIGHTING_ESTIMATE_YEARS
-    shell = estimated_shell_shares(_national_floorspace(results))
-    shell_source = 'Estimate: LEED-certified floor area, CaGBC/USGBC (commercial.py)'
+def _shell_share_rows(results) -> dict[str, pl.DataFrame]:
+    """Processed 'shell_share' rows (category = shell tech, parameter market_share_total)
+    per region: the national LEED shares (shell_shares), alike in every region.
+    commercial_calibration.py writes them as calibration_market_share_total at every
+    Shell -> <activity> node."""
+    shares = shell_shares(_national_floorspace(results))
+    out = {}
     for region in results:
-        rows = [
-            _estimate_row(f'CIMS.CAN.{region}.Commercial.Buildings.Lighting', region, 'Lighting',
-                          tech, 'Estimate: commercial lighting mix (commercial.py)', year, share)
-            for year in range(first, last + 1)
-            for tech, share in estimated_lighting_shares(year).items()
-        ]
-        rows += [
-            _estimate_row(f'CIMS.CAN.{region}.Commercial.Buildings.Refrigeration', region,
-                          'Refrigeration', tech,
-                          'Estimate: commercial refrigeration mix (commercial.py)', year, share)
-            for year in range(REFRIG_ESTIMATE_YEARS[0], REFRIG_ESTIMATE_YEARS[1] + 1)
-            for tech, share in estimated_refrigeration_shares(year).items()
-        ]
-        for node in _shell_activity_nodes(region):
-            rows += [_estimate_row(node, region, node.rsplit('.', 1)[-1], tech, shell_source,
-                                   year, shares[tech])
-                     for year, shares in shell.items() for tech in SHELL_TECHS]
-        pd.DataFrame(rows).to_csv(
-            LIGHTING_ESTIMATED_DIR / f'commercial_{paths.region_file_code(region)}.csv', index=False)
-    return LIGHTING_ESTIMATED_DIR
+        out[region] = pl.concat([
+            _long(region, 'shell_share', tech, 'market_share_total', '%',
+                  pd.Series({y: v[tech] for y, v in shares.items()}),
+                  source='CaGBC / USGBC LEED-certified floor area')
+            for tech in SHELL_TECHS])
+    return out
+
 
 # National split of "Auxiliary Equipment" energy across Refrigeration /
 # Cooking / Plug Load. Backed out from the ratios previously applied
@@ -2222,10 +2163,9 @@ def main(
         hvac_rows = compute_hvac_intensity(region_df, region)
         results[region] = pl.concat([region_df, enduse_rows, hvac_rows], how='diagonal_relaxed')
 
-    # FIC fit targets: the lighting and refrigeration mixes used for the
-    # conversions above, and the LEED shell shares from certification data.
-    out = write_estimated_market_shares(results)
-    print(f"   Estimated lighting and shell mixes:  {out}")
+    # LEED shell shares (from certification data; calibration targets).
+    for region, rows in _shell_share_rows(results).items():
+        results[region] = pl.concat([results[region], rows], how='diagonal_relaxed')
 
     all_frames = list(results.values())
 

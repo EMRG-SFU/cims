@@ -20,6 +20,21 @@ Energy demand  (calibration_quantity_requested)
                                     Heating data carries no climate-zone
                                     split and duplicates into both
 
+Estimated Lighting and Refrigeration mixes  (estimated_market_share_total)
+    config/activity-share/commercial-estimated-share.csv
+                                  → judged anchors, PCHIP between them
+                                    (utils/estimated_shares.py); written to
+                                    model/calibration/estimated/commercial/
+                                    commercial_{region}.csv for the FIC fit.
+                                    commercial.py backs the Lighting and
+                                    Refrigeration requests out of CEUD at the
+                                    same mix, so change both together.
+
+LEED shell shares  (calibration_market_share_total)
+    commercial.py shell_share     → Std / LEED Silver / LEED Platinum share of floor
+                                    space from CaGBC / USGBC certified area, national,
+                                    at every Shell -> <activity> node
+
 Hot water, cooking and HVAC technologies  (calibration_market_share_total)
     commercial.py                 → CEUD-derived market shares with projections;
                                     one DataFrame per region/province/territory;
@@ -42,6 +57,7 @@ import CIMS.data_processing.source.eccc.nir.nir_crosswalk_tables_cims as _crossw
 import CIMS.data_processing.source.eccc.nir.nir_to_cims as _nir_mod
 import CIMS.data_processing.source.cer.cer_resd_demand as _cer_mod
 from CIMS.data_processing.source.nrcan.ceud.commercial.commercial import main as _ceud_main
+from CIMS.data_processing.source.nrcan.ceud.commercial.commercial import SHELL_YEARS, shell_activity_nodes
 from CIMS.data_processing.common import paths
 from CIMS.data_processing.utils.controls_conversions import load_sector_regions, filter_excluded_branches
 from CIMS.data_processing.utils.calibration_helpers import (
@@ -52,9 +68,12 @@ from CIMS.data_processing.utils.calibration_helpers import (
     empty_df,
 )
 from CIMS.data_processing.utils.output_builder import write_per_region_csvs
+from CIMS.data_processing.utils.estimated_shares import estimated_share_rows
 
 # ── configuration ─────────────────────────────────────────────────────────────
 OUTPUT_DIR = paths.CALIBRATION_TARGETS / 'commercial'
+ESTIMATED_DIR = paths.CALIBRATION_ESTIMATED / 'commercial'
+ESTIMATED_YEARS = range(2000, 2025)   # years written as estimated_market_share_total
 
 SECTOR_NAME = 'Commercial'
 
@@ -104,6 +123,32 @@ def _get_categories(df: pl.DataFrame, variable: str) -> list[str]:
 
 
 # ── technology builders ───────────────────────────────────────────────────────
+
+def _build_shell_shares(ceud_results: dict[str, pl.DataFrame]) -> pl.DataFrame:
+    """LEED shell shares (commercial.py shell_share, from certification data) at every
+    Shell -> <activity> node, SHELL_YEARS."""
+    rows: list[dict] = []
+    for region_code, df in ceud_results.items():
+        region = region_code.upper()
+        techs = _get_categories(df, 'shell_share')
+        if not techs:
+            continue
+        for node in shell_activity_nodes(region):
+            for tech in techs:
+                for year, value in _get_series(df, 'shell_share', tech).items():
+                    if not SHELL_YEARS[0] <= int(year) <= SHELL_YEARS[1]:
+                        continue
+                    rows.append({
+                        'Branch': node, 'Type': 'Service', 'Region': region, 'Sector': 'Commercial',
+                        'Service': node.rsplit('.', 1)[-1], 'Technology': tech,
+                        'Parameter': 'calibration_market_share_total', 'Context': '', 'Sub_Context': '',
+                        'Target': '', 'Source': 'CaGBC / USGBC LEED-certified floor area',
+                        'Unit': '%', 'Year': str(year), 'Value': str(value),
+                    })
+    if not rows:
+        return empty_df()
+    return pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS})
+
 
 def _build_hot_water_techs(ceud_results: dict[str, pl.DataFrame]) -> pl.DataFrame:
     """Extract hot water technology market shares from CEUD data."""
@@ -250,9 +295,13 @@ def main() -> pl.DataFrame:
     hvac_rows = _build_hvac_techs(ceud_results)
     print(f'  Rows: {len(hvac_rows):,}')
 
+    print('Building LEED shell share rows...')
+    shell_rows = _build_shell_shares(ceud_results)
+    print(f'  Rows: {len(shell_rows):,}')
+
     print('Combining...')
     output = (
-        pl.concat([cer_rows, crosswalk_rows, nir_rows, hw_rows, cooking_rows, hvac_rows],
+        pl.concat([cer_rows, crosswalk_rows, nir_rows, hw_rows, cooking_rows, hvac_rows, shell_rows],
                   how='diagonal_relaxed')
         .select(OUTPUT_COLS)
     )
@@ -269,6 +318,14 @@ def main() -> pl.DataFrame:
     output = filter_excluded_branches(output)
 
     regions = write_per_region_csvs(output, OUTPUT_DIR, 'commercial', skip_if_all_zero=True)
+
+    # Judged Lighting and Refrigeration mixes: config/activity-share/commercial-estimated-share.csv
+    # (commercial.py backs the Lighting and Refrigeration requests out of CEUD at the same mix).
+    estimated = estimated_share_rows('commercial', SECTOR_NAME, ESTIMATED_YEARS)
+    if allowed_regions:
+        estimated = estimated.filter(pl.col('Region').is_in(list(allowed_regions)))
+    write_per_region_csvs(estimated, ESTIMATED_DIR, 'commercial')
+    print(f'  Estimated shares: {estimated.height:,} rows -> {ESTIMATED_DIR}')
 
     print(f'\n✅ Commercial calibration complete')
     print(f'   Total rows:  {len(output):,}')

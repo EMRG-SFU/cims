@@ -7,7 +7,8 @@ projects activity to 2100, and produces historical technology market shares.
 
 Key behavioural notes
 ---------------------
-- BC uses tran_bct_e.xls (BC + Territories combined in CEUD).
+- BC uses tran_bct_e.xls (BC + Territories combined in CEUD); YT, NT and NU are split
+  from it mode by mode using CER transport demand shares (source/cer/cer_territory_transport.py).
 - All output is in long format: (province, variable, category, parameter, unit, year, value)
 - Unit for all pkm variables: 'kpkm' (thousands of passenger-km).
   CEUD reports pkm in millions; values are multiplied by 1000 on output.
@@ -60,6 +61,8 @@ import numpy as np
 
 from CIMS.data_processing.utils.extractors.nrcan_ceud import row_to_series
 from CIMS.data_processing.common import paths
+from CIMS.data_processing.source.cer.cer_territory_transport import (
+    territory_mode_shares, split_mode_activity, rebuild_rows)
 from CIMS.data_processing.utils.controls_conversions import load_control_config
 
 CONTROLS = load_control_config()
@@ -80,8 +83,7 @@ CAN_TABLE_AIR  = 20  # contains "Energy Intensity1 (MJ/Pkm)"
 CAN_TABLE_RAIL = 25  # contains "Passenger Rail Transportation Energy Intensity (MJ/Pkm)"
 
 # BC uses the combined BC+Territories CEUD file (tran_bct_e.xls).
-# Territories (YT, NT, NU) are absorbed into BC; their activity is negligible
-# and was zero in the old code.
+# YT, NT and NU are split from it after extraction (_split_bct, CER mode shares).
 PROVINCES = {
     'AB': 'Alberta',
     'BC': 'British Columbia and Territories',
@@ -124,6 +126,11 @@ PROJ_HORIZON = 2100
 # LDV size split constants (applied to car / light-truck k*pkm fractions)
 LDV_SMALL_FRAC = 0.33
 LDV_LARGE_FRAC = 0.67
+
+# Passenger Vehicles vkm per pkm requested by the Mode.Urban / Mode.Intercity Land LDV
+# techs (their service_request in the legacy fixed model data). Used only to solve the
+# urban SOV/HOV split that reproduces CEUD vkm; keep in step with those rows.
+PV_VKM_PER_PKM = {'sov': 1.0, 'hov': 0.2, 'intercity': 0.612522442}
 
 # Fraction of urban transit electricity allocated to Rapid Transit (vs Public Bus).
 # BC = 0.67; all other provinces = 1.0 (all electric transit is rapid transit).
@@ -622,6 +629,20 @@ def load_projection_params(assumptions_csv: Path = ASSUMPTIONS_CSV,
             ).dropna()
             if not domestic_intensity.empty:
                 params['air_intensity_mj_per_kpkm'] = domestic_intensity
+        if p_share < 1:
+            # International intensity from the same national split: the rest of the
+            # energy over the rest of the pkm. Used for every province, so a province's
+            # international pkm = its international energy / this intensity (not
+            # total pkm - domestic pkm, which mixes the provincial energy split with
+            # the national pkm split and gives provincial intensities of ~1.0-1.9).
+            international_intensity = (
+                total_energy * (1 - e_share)
+                / total_pkm.reindex(total_energy.index).replace(0, np.nan)
+                / (1 - p_share)
+                * 1e3
+            ).dropna()
+            if not international_intensity.empty:
+                params['air_international_intensity_mj_per_kpkm'] = international_intensity
 
     # --- CAGR projection assumptions (k*pkm) ---
     # Mode sections are identified by col2='k*pkm' and col3=mode name.
@@ -911,6 +932,78 @@ def extract_kvkm(province: str, tables: dict) -> list[pl.DataFrame]:
     return frames
 
 
+def extract_ldv_onroad_intensity(province: str, tables: dict) -> list[pl.DataFrame]:
+    """
+    CEUD on-road LDV energy per vehicle-km (MJ/vkm), cars + passenger light trucks.
+
+    Energy: Table 20 (cars) + Table 25 (passenger light trucks), all fuels except
+    propane and natural gas (no model tech; left to the CER calibration residual).
+    vkm: Table 21 car stock x average distance + Table 37 passenger LT stock x distance.
+    Used for the constant on-road factor on Passenger Vehicle Motors fuel requests.
+    """
+    energy = None
+    for tbl in (TABLE_CAR_FUEL, TABLE_PASSENGER_TRUCK_FUEL):
+        t = tables[f"Table {tbl}"]
+        lab = t[t.columns[1]].cast(pl.Utf8).str.strip_chars()
+        e = pd.Series(dtype=float)
+        for fuel in ['Electricity', 'Motor Gasoline', 'Diesel Fuel Oil', 'Ethanol', 'Biodiesel Fuel']:
+            if fuel in lab.to_list():
+                f = _try_fuel_row(t, [fuel]).fillna(0)
+                e = e.add(f, fill_value=0)
+        energy = e if energy is None else energy.add(e, fill_value=0)
+    t21, t37 = tables[f"Table {TABLE_CAR_EXPLANATORY}"], tables[f"Table {TABLE_TRUCK_EXPLANATORY}"]
+    vkm = (row_to_series(t21, "Cars", match_n=1) * row_to_series(t21, "Cars", match_n=2)
+           + row_to_series(t37, "Passenger Light Trucks", match_n=2)
+           * row_to_series(t37, "Passenger Light Trucks", match_n=4))   # thousand veh x km
+    common = sorted(set(energy.dropna().index) & set(vkm.dropna().index))
+    mj_per_vkm = (energy.reindex(common) * 1e9 / (vkm.reindex(common) * 1e3)).replace(0, np.nan).dropna()
+    if mj_per_vkm.empty:
+        return []
+    return [_long(province, 'ldv_onroad_intensity', '', 'intensity', 'MJ/vkm', mj_per_vkm)]
+
+
+def extract_ldv_diesel_share(province: str, tables: dict) -> list[pl.DataFrame]:
+    """
+    Diesel's share of CEUD LDV liquid-fuel energy, cars + passenger light trucks:
+    (diesel + biodiesel) / (diesel + biodiesel + gasoline + ethanol), Tables 20 and 25.
+    Used for Passenger Vehicle Motors diesel sales shares before StatCan's sales-by-fuel
+    data starts (transportation_passenger_calibration).
+    """
+    fuel = {'diesel': ['Diesel Fuel Oil', 'Biodiesel Fuel'], 'gasoline': ['Motor Gasoline', 'Ethanol']}
+    tot = {k: pd.Series(dtype=float) for k in fuel}
+    for tbl in (TABLE_CAR_FUEL, TABLE_PASSENGER_TRUCK_FUEL):
+        t = tables[f"Table {tbl}"]
+        labels = t[t.columns[1]].cast(pl.Utf8).str.strip_chars().to_list()
+        for k, names in fuel.items():
+            for name in names:
+                if name in labels:
+                    tot[k] = tot[k].add(_try_fuel_row(t, [name]).fillna(0), fill_value=0)
+    share = (tot['diesel'] / (tot['diesel'] + tot['gasoline']).replace(0, np.nan)).dropna()
+    if share.empty:
+        return []
+    return [_long(province, 'ldv_diesel_energy_share', '', 'share', 'fraction', share)]
+
+
+def extract_transit_intensity(province: str, tables: dict) -> list[pl.DataFrame]:
+    """
+    CEUD transit energy per passenger-km (MJ/pkm), school bus + urban transit, all fuels.
+
+    Energy: Table 28 "School Bus Energy Use (PJ)" + Table 29 "Urban Transit Energy Use (PJ)".
+    pkm: the two tables' "Passenger-kilometres (millions)" (the model's Transit node serves
+    both). Used for the constant level factor on the Public Bus fuel requests.
+    """
+    energy = (row_to_series(tables[f"Table {TABLE_SCHOOL_BUS_FUEL}"], "School Bus Energy Use (PJ)")
+              .add(row_to_series(tables[f"Table {TABLE_URBAN_TRANSIT_FUEL}"], "Urban Transit Energy Use (PJ)"),
+                   fill_value=0))
+    pkm = (row_to_series(tables[f"Table {TABLE_SCHOOL_BUS_FUEL}"], "Passenger-kilometres (millions)")
+           .add(row_to_series(tables[f"Table {TABLE_URBAN_TRANSIT_FUEL}"], "Passenger-kilometres (millions)"),
+                fill_value=0))
+    mj_per_pkm = (energy * 1e3 / pkm.replace(0, np.nan)).dropna()   # PJ / Mpkm = 1e3 MJ/pkm
+    if mj_per_pkm.empty:
+        return []
+    return [_long(province, 'transit_intensity', '', 'intensity', 'MJ/pkm', mj_per_pkm)]
+
+
 # ==============================================================================
 # EXTRACTION -- RAIL PKM
 # ==============================================================================
@@ -986,13 +1079,13 @@ def extract_air_kpkm(province: str, tables: dict, params: dict) -> list[pl.DataF
     pkm = (energy_domestic * 1e6 / intensity.reindex(common)).dropna()
     frames = [_long(province, 'air_kpkm', '', 'output', 'kpkm', pkm)]
 
-    # International air pkm = total provincial air pkm (all aviation energy at the
-    # national total intensity) minus the domestic air pkm above.
-    total_intensity = params.get('air_total_intensity_mj_per_kpkm', pd.Series(dtype=float))
-    common_t = sorted(set(common) & set(total_intensity.index))
+    # International air pkm = the province's international energy (1 - domestic share)
+    # at the national international intensity.
+    intl_intensity = params.get('air_international_intensity_mj_per_kpkm', pd.Series(dtype=float))
+    common_t = sorted(set(energy.dropna().index) & set(intl_intensity.index))
     if common_t:
-        total_pkm = energy.reindex(common_t) * 1e6 / total_intensity.reindex(common_t)
-        intl_pkm = (total_pkm - pkm.reindex(common_t)).clip(lower=0).dropna()
+        intl_pkm = (energy.reindex(common_t) * (1 - dom_share) * 1e6
+                    / intl_intensity.reindex(common_t)).dropna()
         if not intl_pkm.empty:
             frames.append(_long(province, 'intl_air_kpkm', '', 'output', 'kpkm', intl_pkm))
     return frames
@@ -1285,9 +1378,26 @@ def apply_extensions(
     moto_hist = moto_s.reindex(urban_hist.index).fillna(0)
     wc_hist   = walk_cycle_s.reindex(urban_hist.index).fillna(0)
 
-    sov_share_hist = ((ldv_hist * sov_pct * urban_vehicle_share + moto_hist)
+    # SOV/HOV split of urban LDV pkm, solved per year so the vkm the model makes from
+    # these targets equals CEUD LDV vkm (car + light-truck stock x average distance =
+    # pkm / national occupancy). The model turns pkm into Passenger Vehicles vkm at
+    # fixed ratios (SOV 1.0, HOV 0.2, Intercity 0.6125 vkm/pkm; motorcycles ride on
+    # SOV), so a fixed split freezes occupancy while CEUD's rises (targets drifted to
+    # +2.8% vkm by 2023). Falls back to the fixed split if occupancy is missing.
+    sov_frac = pd.Series(sov_pct, index=urban_hist.index, dtype=float)
+    _c_occ = params.get('car_occupancy', pd.Series(dtype=float)).reindex(urban_hist.index).ffill().bfill()
+    _l_occ = params.get('lt_occupancy',  pd.Series(dtype=float)).reindex(urban_hist.index).ffill().bfill()
+    if _c_occ.notna().all() and _l_occ.notna().all() and len(_c_occ):
+        ceud_vkm = (car_s.reindex(urban_hist.index).fillna(0) / _c_occ
+                    + lt_s.reindex(urban_hist.index).fillna(0) / _l_occ)
+        urban_ldv = ldv_hist * urban_vehicle_share
+        intercity_vkm = ldv_hist * (1 - urban_vehicle_share) * PV_VKM_PER_PKM['intercity']
+        solved = ((ceud_vkm - moto_hist - intercity_vkm) / urban_ldv.replace(0, np.nan)
+                  - PV_VKM_PER_PKM['hov']) / (PV_VKM_PER_PKM['sov'] - PV_VKM_PER_PKM['hov'])
+        sov_frac = solved.clip(0, 1).fillna(sov_pct)
+    sov_share_hist = ((ldv_hist * sov_frac * urban_vehicle_share + moto_hist)
                       / urban_total_hist.replace(0, np.nan)).dropna()
-    hov_share_hist = (ldv_hist * hov_pct * urban_vehicle_share
+    hov_share_hist = (ldv_hist * (1 - sov_frac) * urban_vehicle_share
                       / urban_total_hist.replace(0, np.nan)).dropna()
     wc_share_hist  = (wc_hist / urban_total_hist.replace(0, np.nan)).dropna()
 
@@ -1326,9 +1436,19 @@ def apply_extensions(
     common_ldv  = sorted(set(car_hist_y.index) & set(lt_hist_y.index))
 
     if common_ldv:
-        ldv_total  = (car_hist_y.reindex(common_ldv) + lt_hist_y.reindex(common_ldv)).replace(0, np.nan)
-        car_frac   = (car_hist_y.reindex(common_ldv) / ldv_total).dropna()
-        lt_frac    = (lt_hist_y.reindex(common_ldv)  / ldv_total).dropna()
+        # Passenger Vehicles provides vkm, so its shares are shares of vkm: pkm over
+        # each type's national occupancy (= CEUD stock x average distance).
+        _car_occ = params.get('car_occupancy', pd.Series(dtype=float)).reindex(common_ldv).ffill().bfill()
+        _lt_occ  = params.get('lt_occupancy',  pd.Series(dtype=float)).reindex(common_ldv).ffill().bfill()
+        if _car_occ.notna().all() and _lt_occ.notna().all():
+            car_vkm_y = car_hist_y.reindex(common_ldv) / _car_occ
+            lt_vkm_y  = lt_hist_y.reindex(common_ldv) / _lt_occ
+        else:
+            car_vkm_y = car_hist_y.reindex(common_ldv)
+            lt_vkm_y  = lt_hist_y.reindex(common_ldv)
+        ldv_total  = (car_vkm_y + lt_vkm_y).replace(0, np.nan)
+        car_frac   = (car_vkm_y / ldv_total).dropna()
+        lt_frac    = (lt_vkm_y  / ldv_total).dropna()
         ldv_small = params.get('ldv_small_frac', LDV_SMALL_FRAC)
         ldv_large = params.get('ldv_large_frac', LDV_LARGE_FRAC)
         car_small  = (car_frac * ldv_small).dropna()
@@ -1613,6 +1733,11 @@ def apply_extensions(
                             'market_share_total', '%',
                             pd.Series(default_val, index=hist_years)))
 
+    # --- CEUD LDV on-road intensity (historical; passed through from extraction) ---
+    onroad = df.filter(pl.col('variable').is_in(['ldv_onroad_intensity', 'transit_intensity', 'ldv_diesel_energy_share']))
+    if len(onroad):
+        frames.append(onroad)
+
     if not frames:
         return df
 
@@ -1656,6 +1781,9 @@ def extract_all_data(
     frames += extract_bus_stock(province, tables)
     frames += extract_motorcycle_kpkm(province, tables)
     frames += extract_kvkm(province, tables)
+    frames += extract_ldv_onroad_intensity(province, tables)
+    frames += extract_transit_intensity(province, tables)
+    frames += extract_ldv_diesel_share(province, tables)
     frames += extract_rail_kpkm(province, tables, projection_params)
     frames += extract_air_kpkm(province, tables, projection_params)
 
@@ -1767,9 +1895,9 @@ def compute_derived_kpkm(df: pl.DataFrame, province: str, params: dict) -> list[
 
 
 # Territories (YT, NT, NU) have no separate CEUD file -- they are combined
-# with BC in tran_bct_e.xls.  We split the BCT data using population as a
-# proxy: each territory's share of BCT activity = its share of BCT population.
-# Market shares (technology mix) are assumed identical across the BCT region.
+# with BC in tran_bct_e.xls.  BCT pkm is split mode by mode using CER transport
+# demand shares (_split_bct); population is the fallback.  Market shares
+# (technology mix) are assumed identical across the BCT region.
 BCT_REGIONS = ('BC', 'YT', 'NT', 'NU')
 
 
@@ -1849,50 +1977,46 @@ def _load_bct_population_shares(
     return shares_full
 
 
+# Model passenger mode -> CER mode (cer_territory_transport._cer_mode).
+PASSENGER_MODE_TO_CER = {
+    'Mode.Urban': 'passenger_road', 'Mode.Intercity Land': 'passenger_road',
+    'Mode.Intercity Air': 'passenger_air', 'Mode.International Air': 'passenger_international_air',
+}
+
+
 def _split_bct(bct_df: pl.DataFrame,
                shares: dict[str, pd.Series]) -> dict[str, pl.DataFrame]:
     """
     Split a BCT-combined DataFrame into separate BC, YT, NT, NU DataFrames.
 
-    Rows with unit 'k*pkm' or 'k*vkm' are absolute quantities and are scaled
-    by each region's population share — except `output` rows, which are
-    per-vehicle averages (Passenger Vehicles avg km per vehicle, also in
-    'k*vkm').  All other rows (shares, fractions, averages) are copied
-    unchanged — the technology mix is assumed identical across the BCT region.
+    BCT pkm is split mode by mode (PASSENGER_MODE_TO_CER): each territory gets
+    its share of the BC + territories CER transport demand for that mode
+    (cer_territory_transport), and BC the rest; a mode with no CER demand uses
+    `shares` (population). Each region's total_kpkm and
+    Mode.* shares are rebuilt from its mode pkm. Everything else (technology
+    mix, intensities, per-vehicle output) is copied unchanged.
     """
-    # Scale absolute quantities; copy ratios / shares / averages unchanged.
-    scale_mask = pl.col('unit').is_in(['k*pkm', 'k*vkm']) & (pl.col('parameter') != 'output')
+    def _ser(variable: str) -> pd.Series:
+        sub = bct_df.filter((pl.col('variable') == variable)
+                            & (pl.col('category').fill_null('') == '')
+                            & (pl.col('parameter') == 'service_request'))
+        return pd.Series(sub['value'].to_list(), index=[int(y) for y in sub['year'].to_list()], dtype=float)
 
-    # Build a Polars share lookup for joining
-    def _share_frame(prov: str) -> pl.DataFrame:
-        s = shares[prov]
-        return pl.DataFrame({
-            'year':      [int(y) for y in s.index],
-            'pop_share': s.values.tolist(),
-        }).with_columns(pl.col('year').cast(pl.Int32))
+    total = _ser('total_kpkm')
+    years = list(total.index)
+    mode_share = {m: _ser(m).reindex(years).ffill().bfill().fillna(0.0) for m in PASSENGER_MODE_TO_CER}
+    bct_mode = {m: total * sh for m, sh in mode_share.items()}
+    cer = territory_mode_shares(years, shares)
+    split = split_mode_activity(bct_mode, PASSENGER_MODE_TO_CER, cer)
 
     results: dict[str, pl.DataFrame] = {}
     for prov in BCT_REGIONS:
-        share_pl = _share_frame(prov)
-
-        activity_df = (
-            bct_df.filter(scale_mask)
-            .join(share_pl, on='year', how='left')
-            .with_columns(
-                (pl.col('value') * pl.col('pop_share').fill_null(0.0)).alias('value'),
-                pl.lit(prov).alias('province'),
-            )
-            .drop('pop_share')
-        )
-
-        non_activity_df = (
-            bct_df.filter(~scale_mask)
-            .with_columns(pl.lit(prov).alias('province'))
-        )
-
-        results[prov] = pl.concat(
-            [activity_df, non_activity_df], how='diagonal_relaxed'
-        ).sort(['variable', 'category', 'year'])
+        m = split[prov]
+        r_total = sum(m.values())
+        values = {('total_kpkm', ''): r_total}
+        for mode, act in m.items():
+            values[(mode, '')] = (act / r_total.where(r_total > 0)).fillna(mode_share[mode])
+        results[prov] = rebuild_rows(bct_df, prov, values).sort(['variable', 'category', 'year'])
 
     return results
 
@@ -1903,7 +2027,7 @@ def extract_all_provinces(
 ) -> dict[str, pl.DataFrame]:
     """
     Extract data for all provinces and split BC (BCT) into BC + YT + NT + NU
-    using population shares.
+    by CER transport demand shares for each mode (population fallback).
 
     Returns dict keyed by province code: AB BC MB NB NL NS ON PE QC SK YT NT NU.
     BC in the output is BC-only (BCT minus territories).
@@ -1921,7 +2045,7 @@ def extract_all_provinces(
         except Exception as exc:
             failed.append((prov, str(exc)))
 
-    # --- Split BC (BCT) into BC + YT + NT + NU via population proxy ---
+    # --- Split BC (BCT) into BC + YT + NT + NU by CER mode shares ---
     if 'BC' in results:
         try:
             bct_shares = _load_bct_population_shares()

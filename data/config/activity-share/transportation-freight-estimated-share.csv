@@ -1,0 +1,53 @@
+node,technology,region,2000,2010,2013,2016,2020,2023,grade,basis
+Transportation Freight.Freight.Air.Aircraft,Existing,AB,,,,,,,remainder,The rest of the fleet.
+Transportation Freight.Freight.Air.Aircraft,Efficient,AB,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,"Judged low on purpose: 0 until 2010, then up to 10% of the fleet by the last CEUD year (2023). The load-factor index is divided by (1 - share x the Efficient fuel saving), so CEUD's intensity decline isn't counted twice; a higher share means a higher air request. Same estimate as passenger air."
+Transportation Freight.Freight.Air.Aircraft,Electric,AB,0,,,,,,judgement,None in the history.
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,AB,0,,,,,,judgement,None in the history.
+Transportation Freight.Freight.Air.Aircraft,Existing,BC,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,BC,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,BC,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,BC,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Existing,MB,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,MB,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,MB,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,MB,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Existing,NB,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,NB,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,NB,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,NB,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Existing,NL,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,NL,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,NL,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,NL,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Existing,NS,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,NS,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,NS,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,NS,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Existing,NT,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,NT,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,NT,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,NT,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Existing,NU,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,NU,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,NU,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,NU,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Existing,ON,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,ON,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,ON,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,ON,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Existing,PE,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,PE,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,PE,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,PE,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Existing,QC,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,QC,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,QC,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,QC,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Existing,SK,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,SK,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,SK,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,SK,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Existing,YT,,,,,,,remainder,as AB
+Transportation Freight.Freight.Air.Aircraft,Efficient,YT,0.0000,0.0000,0.0231,0.0462,0.0769,0.1000,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Electric,YT,0,,,,,,judgement,as AB
+Transportation Freight.Freight.Air.Aircraft,Hydrogen,YT,0,,,,,,judgement,as AB

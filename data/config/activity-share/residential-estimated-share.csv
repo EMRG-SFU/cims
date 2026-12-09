@@ -1,0 +1,92 @@
+node,technology,region,2000,2005,2010,2012,2013,2014,2015,2016,2018,2020,2022,2023,grade,basis
+Residential.Dwellings.Lighting,Incandescent,AB,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,"2000 = the fixed-data base mix (75.6% Incandescent / 24.4% CFL). Declines 3%/yr, plus 15%/yr from 2014 (Canada's 2014-2015 phase-out of standard incandescent lamps)."
+Residential.Dwellings.Lighting,CFL,AB,,,,,,,,,,,,,remainder,"The rest of the mix: rises, peaks in the mid-2010s, then gives way to LED."
+Residential.Dwellings.Lighting,LED,AB,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,"Logistic to 80%, half-way in 2020 (width 2.6 yr), from 2010 when the residential LED technology becomes available: ~39% of the stock in 2020, ~54% in 2022. Evidence: StatCan Households and the Environment Survey, households with at least one LED 7% (2009), 30% (2015), 53% (2021) - ownership, not stock share; US DOE LED 30% of the installed base in 2018, ~48% in 2020. Sets the trend in the lighting request (CEUD lighting energy / the mix's GJ per unit)."
+Residential.Dwellings.Lighting,Incandescent,BC,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,BC,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,BC,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Lighting,Incandescent,MB,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,MB,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,MB,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Lighting,Incandescent,NB,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,NB,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,NB,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Lighting,Incandescent,NL,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,NL,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,NL,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Lighting,Incandescent,NS,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,NS,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,NS,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Lighting,Incandescent,NT,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,NT,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,NT,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Lighting,Incandescent,NU,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,NU,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,NU,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Lighting,Incandescent,ON,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,ON,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,ON,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Lighting,Incandescent,PE,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,PE,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,PE,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Lighting,Incandescent,QC,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,QC,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,QC,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Lighting,Incandescent,SK,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,SK,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,SK,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Lighting,Incandescent,YT,0.7560,0.6507,0.5601,0.5274,0.5119,0.4275,0.3571,0.2983,0.2081,0.1452,0.1013,0.0846,judgement,as AB
+Residential.Dwellings.Lighting,CFL,YT,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Lighting,LED,YT,0.0000,0.0000,0.0000,0.0189,0.0347,0.0568,0.0871,0.1273,0.2416,0.3915,0.5413,0.6041,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,AB,,,,,,,,,,,,,remainder,"The rest of the mix: keeps most of the stock through the history. CEUD energy per device (Table 13 Other Appliances / Table 31 stock) is about flat 2000-2022, but the JCIMS replacements use more per unit (New 7.57, New 1W standby 6.61 vs Existing 5.04 GJ/unit); Existing stays purchasable (residential_model_inputs.py MINOR_EXISTING_UNAVAILABLE)."
+Residential.Dwellings.Minor Appliances,New,AB,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,"Non-Existing share rises as 15% x ((year - 2000) / 23)^2 (slow start), less New 1W standby's part."
+Residential.Dwellings.Minor Appliances,New 1W standby,AB,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,"60% of the non-Existing share, ramping in over 5 years from 2010 (availability)."
+Residential.Dwellings.Minor Appliances,New PV panels,AB,0,,,,,,,,,,,,judgement,None (a negative electricity request).
+Residential.Dwellings.Minor Appliances,Existing,BC,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,BC,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,BC,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,BC,0,,,,,,,,,,,,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,MB,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,MB,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,MB,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,MB,0,,,,,,,,,,,,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,NB,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,NB,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,NB,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,NB,0,,,,,,,,,,,,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,NL,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,NL,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,NL,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,NL,0,,,,,,,,,,,,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,NS,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,NS,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,NS,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,NS,0,,,,,,,,,,,,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,NT,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,NT,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,NT,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,NT,0,,,,,,,,,,,,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,NU,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,NU,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,NU,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,NU,0,,,,,,,,,,,,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,ON,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,ON,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,ON,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,ON,0,,,,,,,,,,,,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,PE,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,PE,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,PE,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,PE,0,,,,,,,,,,,,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,QC,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,QC,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,QC,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,QC,0,,,,,,,,,,,,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,SK,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,SK,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,SK,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,SK,0,,,,,,,,,,,,judgement,as AB
+Residential.Dwellings.Minor Appliances,Existing,YT,,,,,,,,,,,,,remainder,as AB
+Residential.Dwellings.Minor Appliances,New,YT,0.0000,0.0071,0.0250,,,,0.0255,,,0.0454,,0.0600,judgement,as AB
+Residential.Dwellings.Minor Appliances,New 1W standby,YT,0.0000,0.0000,0.0034,,,,0.0383,,,0.0681,,0.0900,judgement,as AB
+Residential.Dwellings.Minor Appliances,New PV panels,YT,0,,,,,,,,,,,,judgement,as AB

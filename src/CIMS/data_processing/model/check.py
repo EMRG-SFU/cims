@@ -47,7 +47,11 @@ def _defined_elsewhere() -> set[str]:
     for d in KNOWN_DIRS:
         files += list(d.rglob('*.csv'))
     for f in files:
-        if 'calibration' in f.parts or 'policy' in f.parts:
+        try:
+            parts = f.relative_to(paths.MODEL).parts   # not the repo's own location (e.g. C:\calibration\cims)
+        except ValueError:
+            parts = f.parts
+        if 'calibration' in parts or 'policy' in parts:
             continue
         try:
             out |= set(pl.read_csv(f, columns=['Branch'], infer_schema_length=0)['Branch'].drop_nulls())
