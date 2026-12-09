@@ -422,6 +422,7 @@ def target_shares(node_rel: str, region: str, year: int) -> dict[str, float]:
             or _stock_archetype(node_t, stock, 'gas', year)
         if a:
             shares[a] = shares.get(a, 0.0) + fuel_part * s / (tot or 1.0)
+    shares = _vintage_split(node_t, shares, year)
     # energy shares -> output shares: each archetype's energy over its energy per GJ of service
     for a in list(shares):
         k, _ = tx.unit_factor(a, node_t)
@@ -439,6 +440,54 @@ def target_shares(node_rel: str, region: str, year: int) -> dict[str, float]:
         for a, v in steam.items():
             shares[a] = shares.get(a, 0.0) + v
     return shares
+
+
+VINTAGE_FILE = paths.CONFIG / 'activity-share' / 'light-industrial-vintage.csv'
+
+
+@lru_cache(maxsize=1)
+def _vintage() -> pd.DataFrame:
+    return pd.read_csv(VINTAGE_FILE, encoding='utf-8-sig') if VINTAGE_FILE.exists() else pd.DataFrame()
+
+
+def vintage_shares(node_t: str, base: str, year: int) -> dict[str, float]:
+    """{variant: share of the base's class stock} in a year (anchors interpolated, held
+    outside 2000-2024), from light-industrial-vintage.csv (IA43)."""
+    v = _vintage()
+    if v.empty:
+        return {}
+    v = v[(v['node'] == node_t) & (v['base'] == base)]
+    if v.empty:
+        return {}
+    anchors = sorted(int(c) for c in v.columns if c.isdigit())
+    y = min(max(year, anchors[0]), anchors[-1])
+    lo = max(a for a in anchors if a <= y)
+    hi = min(a for a in anchors if a >= y)
+    w = 0.0 if hi == lo else (y - lo) / (hi - lo)
+    return {r['variant']: float(r[str(lo)]) * (1 - w) + float(r[str(hi)]) * w for _, r in v.iterrows()}
+
+
+def _vintage_split(node_t: str, energy: dict[str, float], year: int) -> dict[str, float]:
+    """Split each class stock's energy share among its base archetype and its vintage
+    variants (older stock, efficiency variants), so their OUTPUT shares within the class
+    follow light-industrial-vintage.csv; each takes energy in proportion to output x its
+    own energy per unit of service (IA43)."""
+    out = dict(energy)
+    for base, e in energy.items():
+        vs = vintage_shares(node_t, base, year)
+        if not vs or e <= 0:
+            continue
+        parts = {base: max(1.0 - sum(vs.values()), 0.0), **vs}
+        pu = {}
+        for a in parts:
+            k, _ = tx.unit_factor(a, node_t)
+            pu[a] = sum(tx.sec_by_carrier(a).values()) / k
+        den = sum(parts[a] * pu[a] for a in parts)
+        if den <= 0:
+            continue
+        for a in parts:
+            out[a] = e * parts[a] * pu[a] / den
+    return out
 
 
 # steam-heated archetype at each heat node; per-product exceptions in STEAM_HEATED_BY_PRODUCT

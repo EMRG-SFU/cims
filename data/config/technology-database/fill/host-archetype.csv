@@ -143,3 +143,6 @@ compressor_air-system_efficiency-strong,compressor_air-system,active,S194 (Brad 
 boiler_recovery_lignin-extraction,boiler_recovery,active,S198 (Brad 2026-11-26): the recovery boiler with part of its lignin extracted
 chiller_hvac-legacy,chiller_hvac,active,"IA41 (Brad 2026-12-09): older-stock variant; takes its host's costs, life, size and duty, with its own efficiency"
 chiller_vapour-compression-legacy,chiller_vapour-compression,active,"IA41 (Brad 2026-12-09): older-stock variant; takes its host's costs, life, size and duty, with its own efficiency"
+motor_induction-legacy,motor_induction-standard,active,"IA42 (Brad 2026-12-09): older-stock variant; takes its host's costs, life, size and duty, with its own efficiency"
+hvac-heater_fuel-fired-legacy,hvac-heater_fuel-fired,active,"IA42 (Brad 2026-12-09): older-stock variant; takes its host's costs, life, size and duty, with its own efficiency"
+oven_fuel-fired-legacy,oven_fuel-fired,active,"IA42 (Brad 2026-12-09): older-stock variant; takes its host's costs, life, size and duty, with its own efficiency"

@@ -1,0 +1,9 @@
+node,base,variant,2000,2010,2020,2024,grade,basis
+<sector>.light-industrial.service.hvac.heating,hvac-heater_fuel-fired,hvac-heater_fuel-fired-legacy,0.60,0.35,0.12,0.06,judgement,"Older gravity-vented unit heaters and make-up air units (72%), retiring at about 25 years; none bought after 2005 (IA42)."
+<sector>.light-industrial.service.hvac.heating,hvac-heater_fuel-fired,hvac-heater_fuel-fired_efficiency-moderate,0.00,0.10,0.25,0.30,judgement,"Power-vented and separated-combustion heaters (88%) replacing older units at end of life (IA43)."
+<sector>.light-industrial.service.hvac.heating,hvac-heater_fuel-fired,hvac-heater_fuel-fired_efficiency-strong,0.00,0.02,0.08,0.10,judgement,"Condensing heaters and make-up air units (97%): a small, growing share (IA43)."
+<sector>.light-industrial.service.heat.baking-frying-roasting,oven_fuel-fired,oven_fuel-fired-legacy,0.50,0.30,0.10,0.05,judgement,"Older ovens without heat recovery (22%), retiring at about 22 years; none bought after 2005 (IA42)."
+<sector>.light-industrial.service.heat.baking-frying-roasting,oven_fuel-fired,oven_fuel-fired_efficiency-moderate,0.00,0.05,0.15,0.20,judgement,"Ovens with heat recovery and burner controls (34%) replacing older units (IA43)."
+<sector>.light-industrial.service.heat.drying,dryer_direct-fired,dryer_direct-fired_efficiency-moderate,0.00,0.10,0.20,0.25,judgement,"Direct-fired dryers with exhaust recirculation and controls (83%) replacing standard units (IA43)."
+<sector>.light-industrial.service.heat.drying,dryer_direct-fired,dryer_direct-fired_efficiency-strong,0.00,0.00,0.05,0.08,judgement,"Best-practice dryers (heat recovery, humidity control): a small recent share (IA43)."
+<sector>.light-industrial.service.heat.process-heating,cleaning-system,cleaning-system_efficiency-strong,0.00,0.05,0.15,0.20,judgement,"CIP and washing systems with heat recovery and water reuse replacing standard systems (IA43)."

@@ -35,3 +35,5 @@ reciprocating-engine_gasoline-propane,sec-identity,,"Energy use = 100 / efficien
 electrolyzer_low-temperature,eff-identity,,Efficiency = 100 / (energy use + feed): the energy use is the median of 31 sourced values against 22 efficiencies.,Brad 2026-12-01 (full check F025)
 chiller_hvac-legacy,eff-identity,,"Efficiency = 100 / energy use (COP 3.0): an active host passes chiller_hvac's 380% to the variant, so set it from the judged energy use (IA41).",Brad 2026-12-09
 chiller_vapour-compression-legacy,eff-identity,,"Efficiency = 100 / energy use (COP 2.5): an active host passes chiller_vapour-compression's 410% to the variant, so set it from the judged energy use (IA41).",Brad 2026-12-09
+motor_induction-legacy,eff-identity,,"Efficiency = 100 / energy use: an active host passes its efficiency to the variant, so set it from the judged energy use (IA42).",Brad 2026-12-09
+hvac-heater_fuel-fired-legacy,eff-identity,,"Efficiency = 100 / energy use: an active host passes its efficiency to the variant, so set it from the judged energy use (IA42).",Brad 2026-12-09

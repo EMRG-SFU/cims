@@ -572,3 +572,5 @@ electric-heated,Heated by electric resistance in place of a fuel burner,no
 indirect-steam,"Dryer heated indirectly by steam through coils, jackets, or tubes (drum, belt, tray, rotary steam-tube)",no
 dense-medium-coal,Coal washing plant: dense-medium cyclones and gravity circuits,no
 fluid-bed-coal,Fluid-bed thermal dryer for washed coal,no
+induction-legacy,Induction motor bought before the 1997 EPAct / Canadian minimum-efficiency rules; existing stock only,no
+fuel-fired-legacy,"Fuel-fired heater or oven of the older stock (gravity-vented, standing pilot, no heat recovery); existing stock only",no

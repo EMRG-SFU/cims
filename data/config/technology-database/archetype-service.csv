@@ -312,6 +312,7 @@ heat-recovery-unit_waste-heat,<sector>.*.service.steam,heat-low-temp,,,,added 20
 hoist,<sector>.coal-mining.service.mine-haulage,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 hoist,<sector>.mining.service.mine-haulage.underground,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 hvac-heater_fuel-fired,<sector>.*.service.hvac.heating,hvac-heating,,,,cross-sector/space-heating: every leaf of the end use
+hvac-heater_fuel-fired-legacy,<sector>.light-industrial.service.hvac.heating,hvac-heating,,,,light industry only; older stock of hvac-heater_fuel-fired (IA42)
 hvac-heater_fuel-fired_efficiency-moderate,<sector>.*.service.hvac.heating,hvac-heating,,,,cross-sector/space-heating: every leaf of the end use
 hvac-heater_fuel-fired_efficiency-strong,<sector>.*.service.hvac.heating,hvac-heating,,,,cross-sector/space-heating: every leaf of the end use
 induction-heater_reheating,<sector>.iron-and-steel.service.reheating,reheating,,,,iron-and-steel/reheating: every leaf of the end use
@@ -485,6 +486,7 @@ motor_induction-standard,<sector>.*.service.machine-drive.materials-handling,mat
 motor_induction-standard,<sector>.*.service.machine-drive.materials-processing,materials-processing,,,,cross-sector/materials-processing: every leaf of the end use
 motor_induction-standard,<sector>.light-industrial.service.machine-drive,machine-drive-light-industrial,useful machine-drive output,GJ,cf-useful-per-shaft_machine-drive-light-industrial,"cross-sector/materials-processing: every leaf of the end use; Product override (Brad 2026-12-09, IA40): restated as a system on MECS useful output, GJ shaft work x cf-useful-per-shaft_machine-drive-light-industrial (the light-industry ratio files are on MECS useful output)"
 motor_induction-standard,<sector>.crude-oil.service.field-engines,field-engines,,,,oil-and-gas/field-engines: every leaf of the end use
+motor_induction-legacy,<sector>.light-industrial.service.machine-drive,machine-drive-light-industrial,useful machine-drive output,GJ,cf-useful-per-shaft_machine-drive-light-industrial,light industry only; older stock of motor_induction-standard (IA42)
 motor_induction-premium,<sector>.*.service.machine-drive.materials-handling,materials-handling,,,,cross-sector/materials-handling: every leaf of the end use
 motor_induction-premium,<sector>.*.service.machine-drive.materials-processing,materials-processing,,,,cross-sector/materials-processing: every leaf of the end use
 motor_induction-premium,<sector>.light-industrial.service.machine-drive,machine-drive-light-industrial,useful machine-drive output,GJ,cf-useful-per-shaft_machine-drive-light-industrial,"cross-sector/materials-processing: every leaf of the end use; Product override (Brad 2026-12-09, IA40): restated as a system on MECS useful output, GJ shaft work x cf-useful-per-shaft_machine-drive-light-industrial (the light-industry ratio files are on MECS useful output)"
@@ -505,6 +507,7 @@ no-abatement_methane,<sector>.natural-gas.product.supply.well-tests,drilling-and
 no-abatement_n2o,<sector>.chemicals.service.n2o-abatement,n2o-abatement,,,,no-abatement options 2026-10-22 (modeller)
 oven_electric,<sector>.light-industrial.service.heat.baking-frying-roasting,baking-frying-and-roasting,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 oven_fuel-fired,<sector>.light-industrial.service.heat.baking-frying-roasting,baking-frying-and-roasting,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
+oven_fuel-fired-legacy,<sector>.light-industrial.service.heat.baking-frying-roasting,baking-frying-and-roasting,process heat,GJ,process-heat,light industry only; older stock of oven_fuel-fired (IA42)
 oven_fuel-fired_efficiency-moderate,<sector>.light-industrial.service.heat.baking-frying-roasting,baking-frying-and-roasting,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 paper-machine,<sector>.pulp-and-paper.product.paper.coated.forming,paper-forming,,,,pulp-and-paper/paper-forming: every leaf of pulp-and-paper/paper-forming; no evidence to narrow it
 paper-machine,<sector>.pulp-and-paper.product.paper.linerboard.forming,paper-forming,,,,pulp-and-paper/paper-forming: every leaf of pulp-and-paper/paper-forming; no evidence to narrow it

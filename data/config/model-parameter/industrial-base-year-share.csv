@@ -1,6 +1,6 @@
 ﻿sector,branch,region,archetype,value,grade,source-to-find,note
-light-industrial,<sector>.light-industrial.service.machine-drive,all,motor_induction-standard,0.8,judgement,Canadian industrial motor stock by efficiency class around 2000 (NRCan motor regulations impact studies),assumed competition (L4): Brad sets the targets in the estimated-share notebook
-light-industrial,<sector>.light-industrial.service.machine-drive,all,motor_premium-efficiency,0.2,judgement,as above,
+light-industrial,<sector>.light-industrial.service.machine-drive,all,motor_induction-standard,0.55,judgement,Canadian industrial motor stock by efficiency class around 2000 (NRCan motor regulations impact studies),"assumed competition (L4): Brad sets the targets in the estimated-share notebook; 0.55 EPAct-level, 0.45 pre-EPAct (IA42)"
+light-industrial,<sector>.light-industrial.service.machine-drive,all,motor_induction-legacy,0.45,judgement,as above,pre-EPAct older stock (IA42)
 light-industrial,<sector>.light-industrial.service.lighting,all,lighting_fluorescent-t12,0.4,judgement,Industrial lighting stock by lamp type around 2000 (NRCan or US DOE lighting market characterization 2001),assumed competition (L4)
 light-industrial,<sector>.light-industrial.service.lighting,all,lighting_fluorescent-t8,0.3,judgement,as above,
 light-industrial,<sector>.light-industrial.service.lighting,all,lighting_hid,0.3,judgement,as above,
