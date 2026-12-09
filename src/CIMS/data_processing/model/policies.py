@@ -1,15 +1,21 @@
 """
-Policy files for the run: the hand-made policy files, with branch names translated
-for sectors built from the hierarchy (D3 in the Phase 3a decision log).
+Policy files for the run: the policy records, with branch names translated for
+sectors built from the hierarchy (D3 in the Phase 3a decision log).
 
-Reads   data/model/policy/<policy>/<policy>_<region>.csv   (hand-made; never changed)
-Writes  data/model/policy-built/<policy>/<policy>_<region>.csv  (complete copies)
+Reads   data/processed/policy/<policy>/<policy>_<region>.csv  (utils/flatten_policies.py,
+        from the records in data/extracted/policy/; never changed here)
+Writes  data/model/policy/<policy>/<policy>_<region>.csv      (complete copies; the run loads these)
+
+The policy records moved from data/model/policy/ (hand-made) to data/extracted/policy/
+on 2026-12-09, and the run's copy from data/model/policy-built/ to data/model/policy/.
+They stay hand-made records (legacy long files) until policies are built from policy
+inputs. migrate_old_folder() moves a hand-made data/model/policy/ left from before.
 
 For each sector on ``structure-source = hierarchy``, rows naming the sector's old
 nodes are renamed through config/activity-share/node-crosswalk.csv (rule ``same``).
 A row naming an old node the crosswalk does not map stops the build, with the list.
 Sectors on ``fixed-data`` are copied unchanged, so switching back needs only a
-rebuild. ``scenarios/Reference.py`` loads policy-built/ in place of policy/.
+rebuild. ``scenarios/Reference.py`` loads model/policy/ (paths.POLICIES).
 """
 from __future__ import annotations
 
@@ -38,12 +44,39 @@ def _per_kt_to_per_t(d, mask):
         pl.when(hit).then(pl.col('Unit').str.replace(r'/kt$', '/t')).otherwise(pl.col('Unit')).alias('Unit'))
 
 
+BUILT_MARKER = '.built-by-policies'   # in model/policy/: written by main(), so a hand-made folder is never deleted
+
+
+def migrate_old_folder() -> int:
+    """Before 2026-12-09 data/model/policy/ held the hand-made policy records. If it is
+    still there (no BUILT_MARKER) and data/extracted/policy/ is not, move it there. If both
+    are there, stop rather than delete either. Returns 0 to go on, 1 to stop."""
+    old, new = paths.POLICIES, paths.POLICY_SOURCES
+    if not old.is_dir() or (old / BUILT_MARKER).exists():
+        return 0
+    if not new.exists():
+        new.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(old), str(new))
+        print(f'Moved the hand-made policy records from {old} to {new} (layout change, 2026-12-09)')
+        stale = paths.MODEL / 'policy-built'
+        if stale.is_dir():
+            print(f'  {stale} is no longer used; you can delete it')
+        return 0
+    print(f'{old} looks hand-made (no {BUILT_MARKER}) and {new} exists too. The policy records now live in '
+          f'{new}; move anything you need from {old} there, delete {old}, and rerun.')
+    return 1
+
+
 def main() -> int:
-    src, dst = paths.POLICIES, paths.POLICIES_BUILT
+    src, dst = paths.POLICY_FLAT, paths.POLICIES
     if not src.is_dir():
-        print(f'No hand-made policy folder at {src}')
+        print(f'No flattened policy folder at {src}: put the policy records in {paths.POLICY_SOURCES} '
+              f'and run sector/policy_model_inputs.py')
         return 1
     if dst.exists():
+        if not (dst / BUILT_MARKER).exists():
+            print(f'{dst} was not written by this build (no {BUILT_MARKER}); run migrate_old_folder() first')
+            return 1
         shutil.rmtree(dst)
     unmapped, renamed, copied = [], 0, 0
     for f in sorted(src.rglob('*.csv')):
@@ -82,6 +115,8 @@ def main() -> int:
         for u in unmapped:
             print('  ' + u)
         return 1
+    (dst / BUILT_MARKER).write_text('Written by CIMS.data_processing.model.policies; rebuilt on every run. '
+                                    'Edit the records in data/extracted/policy/.\n', encoding='utf-8')
     print(f'Policies written to {dst} ({renamed:,} rows renamed for hierarchy sectors; {copied:,} copied to regional blend nodes)')
     return 0
 

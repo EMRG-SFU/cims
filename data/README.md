@@ -46,6 +46,8 @@ Every path comes from one module, `src/CIMS/data_processing/common/paths.py`. To
 │   ├── gov-usa/                # eia/, epa/, doe/
 │   ├── ceedc/  ipcc/  ctf/     # other publishers (ctf: Canadian Taxpayers Federation fuel tax rates)
 │   ├── currency/               # deflator and exchange-rate sources
+│   ├── policy/<policy>/        # Policy records, <policy>_<region>.csv: hand-made legacy long files until
+│   │                           #   policies are built from policy inputs (SharePoint; FRDR with the next deposit)
 │   ├── legacy/                 # JCIMS-era inputs: fixed-data/ (structural parameters per sector,
 │   │                           #   retired in phase 13), clean-fuel-production/
 │   └── technology-database/    # The technology database's extractions and manifest (the FRDR deposit)
@@ -65,6 +67,7 @@ Every path comes from one module, `src/CIMS/data_processing/common/paths.py`. To
 ├── processed/                  # Written by the source stages. Not committed.
 │   ├── gov-can/  gov-usa/      # One table per source dataset
 │   ├── activity/  energy-prices/  emission-factors/  steam/
+│   ├── policy/                 # extracted/policy/ as long annual files (utils/flatten_policies.py)
 │   ├── currency/               # currency-deflator.csv, currency-exchange.csv
 │   └── technology-database/    # The technology database's build outputs, incl. the workbook
 │
@@ -75,7 +78,7 @@ Every path comes from one module, `src/CIMS/data_processing/common/paths.py`. To
     ├── sector/<sector>/        # <sector>_<region>.csv, for example iron-and-steel/iron-and-steel_ab.csv
     ├── cost/                   # declining-capital-cost/, declining-intangible-cost/, fixed-intangible-cost/
     ├── exogenous/              # exogenous-price/, exogenous-demand/, market-share-limit/
-    ├── policy/<policy>/        # <policy>_<region>.csv. Made by hand until the policy stage exists.
+    ├── policy/<policy>/        # <policy>_<region>.csv: processed/policy/, translated for hierarchy sectors (model/policies.py)
     └── calibration/
         ├── target/<sector>/    # Calibration targets, written by the sector calibration modules
         └── fitted/<sector>/    # Written by calibration: fitted_fics/, fitted_lifetimes/, extended_fics/
@@ -415,5 +418,5 @@ pip install polars pandas numpy scipy openpyxl marimo
 | `primary-sources/` | Documents as obtained: SharePoint |
 | `extracted/` | Values the build reads: SharePoint or FRDR |
 | `processed/` | Written by the source stages |
-| `model/` | Written by the sector stages (policies are made by hand until the policy stage exists) |
+| `model/` | Written by the sector stages |
 | `__pycache__/` | Python bytecode |

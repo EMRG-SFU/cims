@@ -6,7 +6,7 @@ Input:  paths.EXTRACTED / policy/<source folder>/*.csv
         in long format (Year and Value columns). Source folders keep the names
         they were authored with (for example Off_OBPS_Fed), or already use the
         output name (for example carbon-tax_ref).
-Output: paths.POLICIES / <policy folder>/<policy folder>_<region>.csv
+Output: paths.POLICY_FLAT (processed/policy/) / <policy folder>/<policy folder>_<region>.csv
         Long files with Year and Value columns, one row per year, in
         kebab-snake names (for example obps_federal_off/obps_federal_off_ab.csv).
 
@@ -35,6 +35,7 @@ utils/currency.py step from data-processing-calibration.
 
 import csv
 import re
+import shutil
 from pathlib import Path
 
 from CIMS.data_processing.common import paths
@@ -42,8 +43,8 @@ from CIMS.data_processing.utils.currency import finalise_currency_csv
 from CIMS.data_processing.utils.flatten_fixed_data import BLANK_LITERAL_SENTINELS
 
 # ── configuration ──────────────────────────────────────────────────────────────
-INPUT_DIR  = paths.EXTRACTED / 'policy'
-OUTPUT_DIR = paths.POLICIES
+INPUT_DIR  = paths.POLICY_SOURCES
+OUTPUT_DIR = paths.POLICY_FLAT
 
 AT_PROVINCES = ['NB', 'NS', 'PE', 'NL']
 
@@ -277,6 +278,8 @@ def main() -> None:
     if not INPUT_DIR.is_dir():
         print(f'No policy source folder at {INPUT_DIR}; nothing to do.')
         return
+    if OUTPUT_DIR.exists():         # written only here: rebuild it whole, so no removed policy lingers
+        shutil.rmtree(OUTPUT_DIR)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     process_all(INPUT_DIR, OUTPUT_DIR)
 
