@@ -264,13 +264,28 @@ def conversion_references(fail, records, loader) -> None:
             fail["emission-basis names a source with no extraction rows"].append(r["source-id"])
 
 
+# heat pumps (Brad 2026-12-09): keys naming a heat pump or vapour recompression, plus
+# archetypes whose key does not say so; matching descriptions also caught baselines
+# that only mention the heat pump they compete with
+HEAT_PUMP_KEY = re.compile(r"heat-pump|vapour-recompress")
+HEAT_PUMP_EXTRA = {"digester_bayer_electric-heating"}
+HEAT_PUMP_CEILING_C = 200.0
+HEAT_PUMP_CEILING_EXEMPT = {"heat-pump_very-high-temperature"}
+
+
 def summaries(psum, rec=None) -> dict[str, list[str]]:
     """Rules the pooled and filled summaries must keep (added 2026-10-13 after the
     2026-10-11 sanity-check pass): one row per archetype, parameter and target;
     no capacity factor or availability below 5% (a fraction left in a per-cent
     field, S104); no row graded sourced that has a count but neither a central nor
     a band. With the records: every archetype has a capex central (Brad 2026-11-30);
-    one that needs no purchase (a no-abatement option) carries a judged 0."""
+    one that needs no purchase (a no-abatement option) carries a judged 0; and heat
+    pumps stay within the heat they can deliver (Brad 2026-12-09): a central
+    delivered or process temperature of at most 200 degC (HEAT_PUMP_CEILING_C;
+    heat-pump_very-high-temperature may exceed it), and none on the high-temperature
+    tier or a high-temperature heat node. ESMIA (2026, sect. 2.4.1) caps heat pumps
+    below 200 degC in NATEM; the low-high range may pass the ceiling, since single
+    sources report prototypes above it."""
     fail = defaultdict(list)
     if rec is not None:
         has = {r["archetype"] for r in psum if r["parameter"] == "capex" and not r.get("target")
@@ -278,6 +293,26 @@ def summaries(psum, rec=None) -> dict[str, list[str]]:
         for a in rec.by_key:
             if a not in has:
                 fail["archetype with no capex (give one, or a judged 0 if nothing is bought)"].append(a)
+        hp = {a for a in rec.by_key if HEAT_PUMP_KEY.search(a) or a in HEAT_PUMP_EXTRA}
+        for r in psum:
+            if (r["archetype"] in hp and r["archetype"] not in HEAT_PUMP_CEILING_EXEMPT
+                    and r["parameter"] in ("heat-output-temp", "heat-process-temp")
+                    and not r.get("target")):
+                try:
+                    v = float(r.get("central") or "nan")
+                except ValueError:
+                    continue
+                if v == v and v > HEAT_PUMP_CEILING_C:
+                    fail[f"heat pump central temperature above {HEAT_PUMP_CEILING_C:g} degC"].append(
+                        f"{r['archetype']}: {r['parameter']} {v:g}")
+        for a in sorted(hp):
+            for col in ("heat-process-tier", "heat-output-tier"):
+                if "high-temp" in split_list(rec.by_key[a].get(col, "") or ""):
+                    fail["heat pump on the high-temperature tier"].append(f"{a}: {col}")
+        for sv in rec.service:
+            if sv["archetype"] in hp and any("high-temp" in seg for seg in sv["branch"].split(".")):
+                fail["heat pump serves a high-temperature heat node"].append(
+                    f"{sv['archetype']}: {sv['branch']}")
     seen = Counter((r["archetype"], r["parameter"], r.get("target", "")) for r in psum)
     for k, n in seen.items():
         if n > 1:
