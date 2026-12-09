@@ -23,15 +23,18 @@ coal-mining,<sector>.coal-mining.product.coal-preparation.drying,all,dryer_fluid
 coal-mining,<sector>.coal-mining.product.coal-preparation.tailings-disposal,all,separator_thickening-filtration,1.0,judgement,Coal tailings practice around 2000 (thickeners and ponds; dry stacking later),
 coal-mining,<sector>.coal-mining.service.mine-haulage,all,haul-truck_diesel,1.0,derived,,the build splits haulage between diesel trucks (open pit) and hoists (underground) by each region's extraction shares; this row is the fallback
 coal-mining,<sector>.coal-mining.service.off-road-transport,all,mobile-equipment_diesel,1.0,judgement,Mine support fleet by fuel (CEUD has no coal-mining split),
-coal-mining,<sector>.coal-mining.service.machine-drive.compressed-air,all,compressor_air-system,1.0,judgement,Industrial compressed-air system stock around 2000,
-coal-mining,<sector>.coal-mining.service.machine-drive.fans-and-blowers,all,fan_system,1.0,judgement,Mine ventilation fan stock around 2000 (old Ventilation: mostly low-efficiency fans),
+coal-mining,<sector>.coal-mining.service.machine-drive.compressed-air,all,compressor_air-system,0.5,judgement,Industrial compressed-air system stock around 2000,
+coal-mining,<sector>.coal-mining.service.machine-drive.compressed-air,all,compressor_air-system-low,0.5,judgement,as above,"LOW-level system (McKane and Hasanbeigi 2010) (C14)"
+coal-mining,<sector>.coal-mining.service.machine-drive.fans-and-blowers,all,fan_system,0.5,judgement,Mine ventilation fan stock around 2000 (old Ventilation: mostly low-efficiency fans),
+coal-mining,<sector>.coal-mining.service.machine-drive.fans-and-blowers,all,fan_system-low,0.5,judgement,as above,"LOW-level system (McKane and Hasanbeigi 2010) (C14)"
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_induction-standard,0.4,judgement,old Conveyance and Machine Drive shares (85% standard motors),
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_premium-efficiency,0.15,judgement,as above,
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_induction-legacy,0.45,judgement,as above,pre-EPAct older stock (C13; as IA42)
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,motor_induction-standard,0.4,judgement,as above,
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,motor_premium-efficiency,0.15,judgement,as above,
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,motor_induction-legacy,0.45,judgement,as above,pre-EPAct older stock (C13; as IA42)
-coal-mining,<sector>.coal-mining.service.machine-drive.pumps,all,pump_system,1.0,judgement,old Pumping shares (85% low-efficiency pumps),
+coal-mining,<sector>.coal-mining.service.machine-drive.pumps,all,pump_system,0.4,judgement,old Pumping shares (85% low-efficiency pumps),
+coal-mining,<sector>.coal-mining.service.machine-drive.pumps,all,pump_system-low,0.6,judgement,as above,"LOW-level system (McKane and Hasanbeigi 2010) (C14)"
 coal-mining,<sector>.coal-mining.service.hvac.cooling,all,chiller_hvac,0.3,judgement,old Space Cooling (all electric),
 coal-mining,<sector>.coal-mining.service.hvac.cooling,all,chiller_hvac-legacy,0.7,judgement,as above,"older-stock variant, COP 3.0 (C13; as IA41)"
 coal-mining,<sector>.coal-mining.service.hvac.heating,all,resistance-heater_hvac,0.8,judgement,"old Space Heating shares (about 80% electric, 20% gas in BC and AB)",
