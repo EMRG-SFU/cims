@@ -143,6 +143,7 @@ dryer_ceramic-hot-air,<sector>.industrial-minerals.product.ceramics.dryer,drying
 dryer_direct-fired,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 dryer_direct-fired,<sector>.pulp-and-paper.product.paper.coated.drying,paper-drying,,,,narrowed in the mapping review 2026-09-30 (database/reviews/archetype-service-review_2026-09-30.csv)
 dryer_direct-fired,<sector>.pulp-and-paper.product.paper.tissue.drying,paper-drying,,,,narrowed in the mapping review 2026-09-30 (database/reviews/archetype-service-review_2026-09-30.csv)
+dryer_direct-fired-legacy,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,light industry only; older stock of dryer_direct-fired (IA45)
 dryer_direct-fired_efficiency-moderate,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 dryer_direct-fired_efficiency-strong,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 dryer_electric,<sector>.coal-mining.product.coal-preparation.drying,product-drying,,,,mining/product-drying: every leaf of mining/product-drying; no evidence to narrow it
@@ -343,6 +344,7 @@ kiln_lime-shaft,<sector>.industrial-minerals.product.lime,lime-calcination,,,,ce
 kiln_lumber-continuous,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 kiln_lumber-heat-pump,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 kiln_lumber-steam,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
+kiln_lumber-steam-legacy,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,light industry only; older stock of kiln_lumber-steam (IA45)
 kiln_oxy-fuel,<sector>.industrial-minerals.product.cement.clinker,clinker-production,,,,cement-and-lime/clinker-production: the device's route
 kiln_tunnel-roller,<sector>.industrial-minerals.product.ceramics.kiln,ceramic-firing,,,,glass-and-ceramics/ceramic-firing: every leaf of the end use
 kiln_tunnel-roller_efficiency-strong,<sector>.industrial-minerals.product.ceramics.kiln,ceramic-firing,,,,copied from kiln_tunnel-roller 2026-10-01
@@ -839,3 +841,4 @@ mobile-equipment_hydrogen-combustion,<sector>.coal-mining.service.off-road-trans
 mobile-equipment_hydrogen-fuel-cell,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
 mobile-equipment_spark-ignition,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
 dryer_indirect-steam,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,Brad 2026-12-04: generic steam-heated dryer (IA31)
+dryer_indirect-steam-legacy,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,light industry only; older stock of dryer_indirect-steam (IA45)

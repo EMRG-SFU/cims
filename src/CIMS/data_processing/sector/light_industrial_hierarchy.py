@@ -387,6 +387,15 @@ def mecs_motor_share() -> dict[str, float]:
 
 def target_shares(node_rel: str, region: str, year: int) -> dict[str, float]:
     """Archetype shares at a data-target node in one year (empty if no data)."""
+    return dict(_target_shares(node_rel, region, year))
+
+
+@lru_cache(maxsize=None)
+def _target_shares(node_rel: str, region: str, year: int) -> tuple[tuple[str, float], ...]:
+    return tuple(_target_shares_calc(node_rel, region, year).items())
+
+
+def _target_shares_calc(node_rel: str, region: str, year: int) -> dict[str, float]:
     years = range(year - SMOOTH_YEARS // 2, year + SMOOTH_YEARS // 2 + 1)
     if node_rel == 'off-road-transport':
         mix = fuel_mix(region, years)
@@ -434,6 +443,14 @@ def target_shares(node_rel: str, region: str, year: int) -> dict[str, float]:
     # node's demand goes to the node's steam-heated archetype
     steam = {a: v for a, v in steam_heat_share(region, node_t).items() if tx.first_year(a) <= year} \
         if node_rel in STEAM_HEATED else {}
+    # older-stock variants of the steam-heated technologies (IA45): these shares are already
+    # output shares, so the vintage split applies to them directly
+    for base, v in list(steam.items()):
+        vs = {x: f for x, f in vintage_shares(node_t, base, year).items() if f > 0}
+        if vs:
+            steam[base] = v * max(1.0 - sum(vs.values()), 0.0)
+            for x, f in vs.items():
+                steam[x] = steam.get(x, 0.0) + v * f
     s_steam = sum(steam.values())
     if s_steam > 0:
         shares = {a: v * (1 - s_steam) for a, v in shares.items()}
@@ -448,6 +465,12 @@ VINTAGE_FILE = paths.CONFIG / 'activity-share' / 'light-industrial-vintage.csv'
 @lru_cache(maxsize=1)
 def _vintage() -> pd.DataFrame:
     return pd.read_csv(VINTAGE_FILE, encoding='utf-8-sig') if VINTAGE_FILE.exists() else pd.DataFrame()
+
+
+def _vintage_of(node_t: str, a: str) -> bool:
+    """Whether a technology is a base or variant in the node's vintage schedule."""
+    v = _vintage()
+    return (not v.empty) and bool(((v['node'] == node_t) & ((v['base'] == a) | (v['variant'] == a))).any())
 
 
 def vintage_shares(node_t: str, base: str, year: int) -> dict[str, float]:
@@ -663,7 +686,12 @@ def tech_rows(region: str, log: list) -> list[dict]:
 
 
 def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
-    """calibration_market_share_total rows at the data-target nodes (D8)."""
+    """estimated_market_share_total rows at the data-target nodes (D8; IA44). RESD has no end
+    uses, so these shares are derived, not observed: the split between electric and fuel
+    technologies is MECS's electricity share x the provincial fuel mix (US proxy), and the
+    split within a fuel class is the vintage judgement (IA43). So they are written as
+    estimates, beside the assumed competitions', and fitted by
+    estimated_market_share_calibration.py; the targets folder keeps only data."""
     rows = []
     for region in regions:
         for r in sorted(DATA_TARGET_NODES):
@@ -676,11 +704,14 @@ def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
                 for a in archs:
                     if tx.first_year(a) > year:
                         continue
+                    vin = bool(_vintage_of(node_t, a))
                     rows.append(st.row(st.branch(node_t, region), region, SECTOR,
-                                       'calibration_market_share_total', shares.get(a, 0.0),
+                                       'estimated_market_share_total', shares.get(a, 0.0),
                                        service=r.rsplit('.', 1)[-1], technology=a, unit='%', year=year,
-                                       source='US proxy: MECS 2018 process-heating electricity share; '
-                                              'StatCan RESD provincial fuel mix (5-yr mean); D8 in the decision log'))
+                                       source='Estimate: MECS 2018 process-heating electricity share (US proxy) x '
+                                              'StatCan RESD provincial fuel mix (5-yr mean), D8'
+                                              + ('; split within the fuel class by light-industrial-vintage.csv '
+                                                 '(judgement, IA43)' if vin else '')))
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})
 
 

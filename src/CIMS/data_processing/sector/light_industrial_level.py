@@ -94,22 +94,29 @@ def shares(node_t: str, region: str, year: int) -> tuple[tuple[str, float], ...]
 # ── energy per unit of service ───────────────────────────────────────────────
 
 @lru_cache(maxsize=None)
-def steam_energy(region: str) -> tuple[tuple[str, float], ...]:
-    """GJ by fuel per GJ of steam at the steam node's 2000 shares (techdb_steam rows)."""
-    rows = _h().steam_rows(region)
-    share = {r['Technology']: float(r['Value'] or 0) for r in rows if r['Parameter'] == 'market_share_total'}
+def steam_energy(region: str, year: int = 2000) -> tuple[tuple[str, float], ...]:
+    """GJ by fuel per GJ of steam at that year's steam-node shares (IA45): the steam fuel
+    targets' smoothed fuel mix, split into boilers, efficient boilers, and CHP by year
+    (techdb_steam.stock_shares, as the steam node's market-share targets), with each
+    technology's fuel and electricity per GJ of steam (CHP electricity a credit). Years
+    outside the targets take the nearest year's."""
+    from CIMS.data_processing.utils import techdb_steam as ts
+    by_year = ts.smooth_fuel_mix(ts._calibration_steam_by_year('Light Industrial', region))
+    if not by_year:
+        return ()
+    y = min(by_year, key=lambda v: (abs(v - year), -v))
+    shares = ts.stock_shares('Light Industrial', by_year[y], region, y)
+    names = {n: (a, f) for n, a, f, _ in ts.STEAM_TECHS}
+    label = {'coal': 'Thermal Coal'}
     out: dict[str, float] = {}
-    for r in rows:
-        if r['Parameter'] != 'service_request' or not r['Technology'] or not r['Target']:
-            continue
-        f = fuel_of(r['Target'])
-        if f in SKIP_FUELS:
-            continue
-        try:
-            q = float(r['Value'])
-        except (TypeError, ValueError):
-            continue
-        out[f] = out.get(f, 0.0) + share.get(r['Technology'], 0.0) * q
+    for tech, s in shares.items():
+        a, f = names[tech]
+        spec = ts.tech_spec(a, f)
+        if f != 'electricity':
+            fu = label.get(f, ts.FUELS[f]['calib'][0])
+            if fu not in SKIP_FUELS:
+                out[fu] = out.get(fu, 0.0) + s * spec['fuel']
+        out['Electricity'] = out.get('Electricity', 0.0) + s * spec['electricity']
     return tuple(sorted(out.items()))
 
 
@@ -119,7 +126,7 @@ def node_energy(node_t: str, region: str, year: int, depth: int = 0) -> tuple[tu
     h = _h()
     head_b = h.head(region)
     if node_t == f'{h.HEAD_T}.service.steam':
-        return steam_energy(region)
+        return steam_energy(region, year)
     out: dict[str, float] = {}
     if depth > 6:
         return ()

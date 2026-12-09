@@ -39,7 +39,7 @@ Steam to ``service.steam``), and these are added (light_industrial_hierarchy.py)
         x its national CEUD fuel shares (config/activity-share/
         light-industrial-product-energy.csv); feedstock by the products' feedstock
         requests. The products add up to the head target.
-    calibration_market_share_total at the heat sub-nodes, HVAC heating, and
+    estimated_market_share_total (IA44; calibration_market_share_total before) at the heat sub-nodes, HVAC heating, and
         off-road transport (US proxy; D8 in the Phase 3a decision log)
 """
 
@@ -165,9 +165,8 @@ def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
     ).select(OUTPUT_COLS)
     renamed = renamed.filter(~pl.col('Branch').str.ends_with('.service.machine-drive'))
     products = pl.concat([products, md.cast(pl.Utf8)], how='vertical_relaxed')
-    shares = h.market_share_target_rows(regions)
-    print(f'  Product energy targets: {products.height:,} rows; market-share targets: {shares.height:,} rows')
-    return pl.concat([renamed.cast(pl.Utf8), products, shares], how='vertical_relaxed').select(OUTPUT_COLS)
+    print(f'  Product energy targets: {products.height:,} rows')
+    return pl.concat([renamed.cast(pl.Utf8), products], how='vertical_relaxed').select(OUTPUT_COLS)
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -229,7 +228,9 @@ def main() -> pl.DataFrame:
     if _structure.on_hierarchy(SECTOR_NAME):
         # judged estimated shares at the assumed competitions go beside the targets, not in them
         from CIMS.data_processing.sector import light_industrial_hierarchy as h
-        estimated = h.estimated_share_rows(regions)
+        # IA44: the data-target nodes' shares are derived, so they are estimates too
+        estimated = pl.concat([h.estimated_share_rows(regions), h.market_share_target_rows(regions)],
+                              how='vertical_relaxed')
         write_per_region_csvs(estimated, ESTIMATED_DIR, 'light-industrial')
         print(f'  Estimated shares: {estimated.height:,} rows → {ESTIMATED_DIR}')
 

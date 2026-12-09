@@ -23,3 +23,7 @@ furnace_heat-treatment,40,,batch fuel-fired heat-treatment furnaces heat fixture
 kiln_lumber-heat-pump,250,,"heat-pump kiln: about 2.5 GJ of drying heat per GJ of electricity (COP 2-3), judgement",judgement,Brad 2026-11-05 (node alignment review LI01)
 press_electric-heated,73,,press_hot-platen platen losses (0.60/0.80) with a 98% electric oil heater,guess,Brad 2026-12-03: second archetype for forming-pressing
 dryer_indirect-steam,75,,"indirect steam dryers lose heat in exhaust air and condensate; about 75% of the steam heat reaches the product (judgement, between dryer_direct-fired at 76.5% and the lumber kilns at 71%)",guess,Brad 2026-12-04: generic steam-heated dryer (IA31)
+dryer_direct-fired-legacy,,dryer_direct-fired,a variant dries or heats the same product: its host's process heat per t (IA42/IA45),identity,Brad 2026-12-09
+kiln_lumber-steam-legacy,,kiln_lumber-steam,a variant dries or heats the same product: its host's process heat per t (IA42/IA45),identity,Brad 2026-12-09
+dryer_indirect-steam-legacy,,dryer_indirect-steam,a variant dries or heats the same product: its host's process heat per t (IA42/IA45),identity,Brad 2026-12-09
+oven_fuel-fired-legacy,,oven_fuel-fired,a variant dries or heats the same product: its host's process heat per t (IA42/IA45),identity,Brad 2026-12-09

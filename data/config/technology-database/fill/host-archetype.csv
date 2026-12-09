@@ -146,3 +146,6 @@ chiller_vapour-compression-legacy,chiller_vapour-compression,active,"IA41 (Brad 
 motor_induction-legacy,motor_induction-standard,active,"IA42 (Brad 2026-12-09): older-stock variant; takes its host's costs, life, size and duty, with its own efficiency"
 hvac-heater_fuel-fired-legacy,hvac-heater_fuel-fired,active,"IA42 (Brad 2026-12-09): older-stock variant; takes its host's costs, life, size and duty, with its own efficiency"
 oven_fuel-fired-legacy,oven_fuel-fired,active,"IA42 (Brad 2026-12-09): older-stock variant; takes its host's costs, life, size and duty, with its own efficiency"
+dryer_direct-fired-legacy,dryer_direct-fired,active,"IA45 (Brad 2026-12-09): older-stock variant; takes its host's costs, life, size and duty, with its own efficiency"
+kiln_lumber-steam-legacy,kiln_lumber-steam,active,"IA45 (Brad 2026-12-09): older-stock variant; takes its host's costs, life, size and duty, with its own efficiency"
+dryer_indirect-steam-legacy,dryer_indirect-steam,active,"IA45 (Brad 2026-12-09): older-stock variant; takes its host's costs, life, size and duty, with its own efficiency"
