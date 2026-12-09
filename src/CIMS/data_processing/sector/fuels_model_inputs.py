@@ -24,6 +24,14 @@ Base-year transportation blend shares  (market_share_total, DATA_START year)
     base-year values in the regional files, so the model starts from the same shares the
     calibration targets.
 
+Biofuel share caps  (market_share_new_max, every year)
+    sector/fuels_calibration.py — the same CER blend shares, written as a maximum
+    new-stock share for each biofuel technology in each year with CER data. Blend
+    technologies have a 1-year lifetime, so this caps the whole blend at the CER share.
+    After the last CER year the last value is held constant through PROJECTION_END
+    (temporary — revisit once biofuel costs are on the same basis as fossil prices).
+    Diesel_Industrial has no CER pool of its own and uses the Diesel_Transportation shares.
+
 Output columns
 --------------
 Branch, Type, Region, Sector, Service, Technology, Parameter,
@@ -45,7 +53,7 @@ import CIMS.data_processing.source.emission_factors.emission_factors as _ef_mod
 import CIMS.data_processing.sector.fuels_calibration as _fuels_cal_mod
 
 from CIMS.data_processing.common import paths
-from CIMS.data_processing.utils.controls_conversions import DATA_START
+from CIMS.data_processing.utils.controls_conversions import DATA_START, PROJECTION_END
 from CIMS.data_processing.utils.currency import write_model_csv
 from CIMS.data_processing.utils.collapse_constant_years import collapse_constant_years
 
@@ -78,6 +86,19 @@ _USE_ON_AS_GENERIC: frozenset[str] = frozenset({
     'Renewable Diesel',
     'Renewable Gasoline',
 })
+
+# Biofuel technologies capped at the CER blend share (market_share_new_max),
+# by blend service.
+_BIOFUEL_CAP_TECHS: dict[str, tuple[str, ...]] = {
+    'Diesel_Transportation':   ('Biodiesel', 'Renewable Diesel'),
+    'Diesel_Industrial':       ('Biodiesel', 'Renewable Diesel'),
+    'Gasoline_Transportation': ('Ethanol', 'Renewable Gasoline'),
+}
+
+# Blend services with no CER pool of their own → service whose CER shares they use.
+_CAP_SHARE_SOURCE: dict[str, str] = {
+    'Diesel_Industrial': 'Diesel_Transportation',
+}
 
 # ── helpers ────────────────────────────────────────────────────────────────────
 
@@ -133,6 +154,87 @@ def _apply_base_year_blend_shares(output: pl.DataFrame, base_shares: pl.DataFram
     if n:
         print(f'  Set {n} base-year blend market shares from CER')
     return replaced.select(output.columns)
+
+
+def _apply_biofuel_caps(output: pl.DataFrame, region_shares: pl.DataFrame,
+                        region: str) -> pl.DataFrame:
+    """Add market_share_new_max rows for biofuel blend technologies from CER shares.
+
+    One row per year: the CER share for years with data, then the last CER value
+    held constant through PROJECTION_END. Each technology's cap rows are placed
+    directly after that technology's existing rows. Any existing
+    market_share_new_max rows for these technologies are replaced.
+    """
+    if len(region_shares) == 0:
+        return output
+
+    shares = region_shares.with_columns(
+        pl.col('Year').cast(pl.Int64), pl.col('Value').cast(pl.Float64)
+    )
+    years = list(range(DATA_START, PROJECTION_END + 1))
+
+    out = output.with_row_index('_row').with_columns(pl.col('_row').cast(pl.Float64))
+    cap_frames: list[pl.DataFrame] = []
+    drop_keys: list[tuple[str, str]] = []
+
+    for service, techs in _BIOFUEL_CAP_TECHS.items():
+        branch = f'CIMS.CAN.{region}.Fuel Blends.{service}'
+        share_service = _CAP_SHARE_SOURCE.get(service, service)
+        for tech in techs:
+            tech_rows = out.filter((pl.col('Branch') == branch) & (pl.col('Technology') == tech))
+            if len(tech_rows) == 0:
+                continue  # technology not defined in this region's fixed data
+
+            s = (shares.filter((pl.col('Service') == share_service) & (pl.col('Technology') == tech))
+                 .sort('Year'))
+            if len(s) == 0:
+                continue
+            by_year = dict(zip(s['Year'].to_list(), s['Value'].to_list()))
+            last_year = max(by_year)
+            values = [by_year.get(y, by_year[last_year] if y > last_year else 0.0) for y in years]
+
+            last_row = float(tech_rows['_row'].max())
+            template = tech_rows.row(0, named=True)
+            cap_frames.append(pl.DataFrame({
+                'Branch':      [branch] * len(years),
+                'Type':        [template['Type']] * len(years),
+                'Region':      [template['Region']] * len(years),
+                'Sector':      [template['Sector']] * len(years),
+                'Service':     [template['Service']] * len(years),
+                'Technology':  [tech] * len(years),
+                'Parameter':   ['market_share_new_max'] * len(years),
+                'Context':     [''] * len(years),
+                'Sub_Context': [''] * len(years),
+                'Target':      [''] * len(years),
+                'Source':      ['CER' if y <= last_year else 'Assumption (held at last CER year)'
+                                for y in years],
+                'Unit':        ['%'] * len(years),
+                'Year':        [str(y) for y in years],
+                'Value':       [f'{v:.12g}' for v in values],
+                '_row':        [last_row + 0.5 + i * 1e-6 for i in range(len(years))],
+            }))
+            drop_keys.append((branch, tech))
+
+    if not cap_frames:
+        return output
+
+    is_old_cap = pl.lit(False)
+    for branch, tech in drop_keys:
+        is_old_cap = is_old_cap | (
+            (pl.col('Branch') == branch) & (pl.col('Technology') == tech)
+            & (pl.col('Parameter') == 'market_share_new_max')
+        )
+    out = out.filter(~is_old_cap)
+
+    combined = (
+        pl.concat([out.select(OUTPUT_COLS + ['_row']),
+                   *[f.select(OUTPUT_COLS + ['_row']) for f in cap_frames]],
+                  how='vertical_relaxed')
+        .sort('_row')
+        .select(OUTPUT_COLS)
+    )
+    print(f'  Added biofuel share caps for {len(cap_frames)} blend technologies')
+    return combined
 
 
 def _build_lcc_rows(
@@ -288,8 +390,9 @@ def main() -> dict[str, pl.DataFrame]:
     ef_out     = ef_records.filter(~pl.col('fuel').is_in(list(_excluded)))
     ef_df      = _ef_mod.build_cims_table(ef_out)
 
-    print('\nBuilding base-year transportation blend shares from CER...')
-    base_shares = _fuels_cal_mod.blend_shares().filter(pl.col('Year') == str(DATA_START))
+    print('\nBuilding transportation blend shares from CER...')
+    all_shares  = _fuels_cal_mod.blend_shares()
+    base_shares = all_shares.filter(pl.col('Year') == str(DATA_START))
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     results: dict[str, pl.DataFrame] = {}
@@ -308,6 +411,8 @@ def main() -> dict[str, pl.DataFrame]:
             output = df.select(OUTPUT_COLS)
             output = _apply_base_year_blend_shares(
                 output, base_shares.filter(pl.col('Region') == region))
+            output = _apply_biofuel_caps(
+                output, all_shares.filter(pl.col('Region') == region), region)
 
             out_path = OUTPUT_DIR / f'fuels_{paths.region_file_code(region)}.csv'
             output = collapse_constant_years(output)
