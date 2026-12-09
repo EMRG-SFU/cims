@@ -402,10 +402,14 @@ def print_coverage_matrix(
     paths = list(paths)
     sector_paths = set(paths) if sector_paths is None else set(sector_paths)
     pairs, region_only = _coverage_data(paths, sector_paths)
+    # Sectors built from the hierarchy name themselves by their hierarchy name in the Sector
+    # column ('Light Industrial' -> 'light-industrial', IA19), as filter_model_data allows
+    def has(region, sector):
+        return (region, sector) in pairs or (region, sector.lower().replace(' ', '-')) in pairs
     # Blank for a combination with nothing found
     table = [["(no sector)"] + ["x" if region in region_only else "" for region in regions]]
     table.extend(
-        [sector] + ["x" if (region, sector) in pairs else "" for region in regions]
+        [sector] + ["x" if has(region, sector) else "" for region in regions]
         for sector in sectors
     )
     print("\n    Region x Sector coverage (x = sector defined, blank = not defined):\n")
@@ -416,7 +420,7 @@ def print_coverage_matrix(
     for line in lines:
         print(f"      {line}")
 
-    covered_sectors = sum(1 for sector in sectors if any((region, sector) in pairs for region in regions))
+    covered_sectors = sum(1 for sector in sectors if any(has(region, sector) for region in regions))
     print(f"\n      Summary: {covered_sectors} of {len(sectors)} requested sectors are defined in at least one region.\n")
 
 
