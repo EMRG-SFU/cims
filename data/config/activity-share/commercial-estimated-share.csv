@@ -1,0 +1,92 @@
+node,technology,region,2000,2003,2004,2005,2008,2010,2012,2014,2015,2016,2018,2020,2022,2024,grade,basis
+Commercial.Buildings.Lighting,Incandescent and CFL,AB,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,"US proxy, EIA CBECS (no Canadian lamp-type data: SCIEU 2014 and 2019 publish no lighting tables): share of lit commercial floor space, overlapping types split within each building, CFL + incandescent + halogen: 1999 21.3%, 2003 21.8% (EIA CBECS 2012 lighting report, Table 4), 2012 20.4%, 2018 14.3% (CBECS 2012 and 2018 public microdata, FLUORP/CFLRP/BULBP/HALOP/HIDP/LEDP x SQFT x LTOHRP x FINALWT; reproduces EIA Table 4 within 0.5%). 2000 from 1999-2003; 2024 judgement (8%). Replaces the JCIMS 75% base, which had no source. The 2000 value is also the model's 2000 market share (commercial_model_inputs.py)."
+Commercial.Buildings.Lighting,Fluorescent,AB,,,,,,,,,,,,,,,remainder,"The rest of the mix: standard fluorescent + HID (CBECS 1999-2003 ~79%, 2012 77.2%, 2018 52.6%)."
+Commercial.Buildings.Lighting,LED,AB,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,"US proxy, EIA CBECS microdata: share of lit floor space 2012 2.4%, 2018 33.0%; zero to 2008. 2020 (42%) and 2024 (58%) judgement, continuing the 2012-18 rise more slowly (sensitivity: 45-70% in 2024 moves 2024 lit m2 per m2 by about +/-10%). Sets the trend in the lighting request (CEUD lighting energy / the mix's GJ per lit m2)."
+Commercial.Buildings.Lighting,Incandescent and CFL,BC,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,BC,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,BC,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Incandescent and CFL,MB,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,MB,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,MB,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Incandescent and CFL,NB,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,NB,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,NB,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Incandescent and CFL,NL,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,NL,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,NL,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Incandescent and CFL,NS,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,NS,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,NS,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Incandescent and CFL,NT,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,NT,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,NT,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Incandescent and CFL,NU,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,NU,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,NU,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Incandescent and CFL,ON,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,ON,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,ON,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Incandescent and CFL,PE,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,PE,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,PE,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Incandescent and CFL,QC,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,QC,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,QC,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Incandescent and CFL,SK,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,SK,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,SK,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Incandescent and CFL,YT,0.2150,0.2180,,,,,0.2040,,,,0.1430,,,0.0800,US proxy + judgement,as AB
+Commercial.Buildings.Lighting,Fluorescent,YT,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Lighting,LED,YT,0.0000,,,,0.0000,,0.0240,,,,0.3300,0.4200,,0.5800,US proxy + judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,AB,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,"Exponential decline, 12-year time constant: Existing stays in stock much longer than the model retires it on its own (~2015). No Canadian survey of commercial refrigeration efficiency by vintage was found."
+Commercial.Buildings.Refrigeration,New,AB,,,,,,,,,,,,,,,remainder,The rest of the mix.
+Commercial.Buildings.Refrigeration,Super Eff,AB,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,"Rises to 7.5% (time constant 7 yr), about what the model chooses on cost."
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,AB,0,,,,,,,,,,,,,,judgement,None assumed.
+Commercial.Buildings.Refrigeration,Existing,BC,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,BC,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,BC,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,BC,0,,,,,,,,,,,,,,judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,MB,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,MB,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,MB,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,MB,0,,,,,,,,,,,,,,judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,NB,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,NB,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,NB,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,NB,0,,,,,,,,,,,,,,judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,NL,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,NL,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,NL,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,NL,0,,,,,,,,,,,,,,judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,NS,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,NS,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,NS,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,NS,0,,,,,,,,,,,,,,judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,NT,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,NT,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,NT,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,NT,0,,,,,,,,,,,,,,judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,NU,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,NU,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,NU,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,NU,0,,,,,,,,,,,,,,judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,ON,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,ON,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,ON,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,ON,0,,,,,,,,,,,,,,judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,PE,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,PE,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,PE,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,PE,0,,,,,,,,,,,,,,judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,QC,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,QC,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,QC,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,QC,0,,,,,,,,,,,,,,judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,SK,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,SK,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,SK,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,SK,0,,,,,,,,,,,,,,judgement,as AB
+Commercial.Buildings.Refrigeration,Existing,YT,1.0000,,,0.6592,,0.4346,,,0.2865,,,0.1889,,0.1353,judgement,as AB
+Commercial.Buildings.Refrigeration,New,YT,,,,,,,,,,,,,,,remainder,as AB
+Commercial.Buildings.Refrigeration,Super Eff,YT,0.0000,,,0.0383,,0.0570,,,0.0662,,,0.0707,,0.0726,judgement,as AB
+Commercial.Buildings.Refrigeration,Retrofit existing to Super Eff,YT,0,,,,,,,,,,,,,,judgement,as AB

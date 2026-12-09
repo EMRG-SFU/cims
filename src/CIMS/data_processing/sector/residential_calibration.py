@@ -16,6 +16,12 @@ Energy demand  (calibration_quantity_requested)
     cer_resd_demand.py            → energy demand in PJ by fuel and CIMS node;
                                     abbreviation regions
 
+Cooling, appliance and hot-water appliance technologies  (calibration_market_share_total)
+    residential_technology_mix.py → stock-turnover mixes from CEUD (Table 27 cooling
+                                    efficiencies, appliance stock and energy, Table 10
+                                    water heating) and NRCan ENERGY STAR shipment shares;
+                                    the same code the model inputs convert with
+
 Heating and water heating technologies  (calibration_market_share_total)
     residential.py                → CEUD-derived market shares with projections;
                                     one DataFrame per province/territory
@@ -51,10 +57,16 @@ from CIMS.data_processing.utils.calibration_helpers import (
     empty_df,
 )
 from CIMS.data_processing.utils.output_builder import write_per_region_csvs
+from CIMS.data_processing.utils.estimated_shares import estimated_share_rows
+import CIMS.data_processing.source.nrcan.ceud.residential.residential as _res_ceud
 from CIMS.data_processing.sector.residential_vintage_mix import vintage_heating_shares, share_lookup
+import CIMS.data_processing.sector.residential_technology_mix as _mix
+from CIMS.data_processing.utils.flatten_fixed_data import read_fixed_data_file
+from CIMS.data_processing.utils.controls_conversions import PROJECTION_END
 
 # ── configuration ─────────────────────────────────────────────────────────────
 OUTPUT_DIR = paths.CALIBRATION_TARGETS / 'residential'
+ESTIMATED_DIR = paths.CALIBRATION_ESTIMATED / 'residential'
 
 SECTOR_NAME = 'Residential'
 
@@ -249,6 +261,26 @@ def _build_wh_techs(ceud_results: dict[str, pl.DataFrame]) -> pl.DataFrame:
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS})
 
 
+def _build_technology_mixes() -> pl.DataFrame:
+    """Cooling, refrigerator / freezer / range and hot-water appliance mixes from data
+    (residential_technology_mix.py, the same code the model inputs use), per region."""
+    from CIMS.data_processing.sector.residential_model_inputs import FIXED_INPUT_DIR, REGIONS
+    results = _ceud_main(export_csv=False)          # not projected, as the model inputs read it
+    residential = pl.concat(list(results.values()), how='diagonal_relaxed').with_columns(
+        pl.when(pl.col('year') <= _res_ceud.LAST_HIST_YEAR).then(pl.lit('CEUD'))
+        .otherwise(pl.lit('Assumptions')).alias('source'))
+    rows: list[dict] = []
+    for region in sorted(REGIONS):
+        fixed_path = FIXED_INPUT_DIR / f'residential_{region.lower()}.csv'
+        if not fixed_path.exists() or region not in residential['province'].unique().to_list():
+            continue
+        fixed = read_fixed_data_file(fixed_path, year_max=PROJECTION_END).with_row_index('_order')
+        rows += _mix.target_rows(fixed, residential, region)
+    if not rows:
+        return empty_df()
+    return pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS})
+
+
 # ── main ──────────────────────────────────────────────────────────────────────
 
 def main() -> pl.DataFrame:
@@ -293,9 +325,13 @@ def main() -> pl.DataFrame:
     vintage_rows = _build_vintage_composition(ceud_results)
     print(f'  Rows: {len(vintage_rows):,}')
 
+    print('Building technology mix rows (cooling, appliances, hot water; residential_technology_mix)...')
+    mix_rows = _build_technology_mixes()
+    print(f'  Rows: {len(mix_rows):,}')
+
     print('Combining...')
     output = (
-        pl.concat([cer_rows, crosswalk_rows, nir_rows, heating_rows, wh_rows, vintage_rows],
+        pl.concat([cer_rows, crosswalk_rows, nir_rows, heating_rows, wh_rows, vintage_rows, mix_rows],
                   how='diagonal_relaxed')
         .select(OUTPUT_COLS)
     )
@@ -312,6 +348,14 @@ def main() -> pl.DataFrame:
     output = filter_excluded_branches(output)
 
     regions = write_per_region_csvs(output, OUTPUT_DIR, 'residential', skip_if_all_zero=True)
+
+    # Judged Lighting and Minor Appliances mix: config/activity-share/residential-estimated-share.csv
+    # (residential_model_inputs.py backs the Lighting and Minor Appliances requests at the same mix, so change both together).
+    estimated = estimated_share_rows('residential', SECTOR_NAME, range(2000, _res_ceud.LAST_HIST_YEAR + 1))
+    if allowed_regions:
+        estimated = estimated.filter(pl.col('Region').is_in(list(allowed_regions)))
+    write_per_region_csvs(estimated, ESTIMATED_DIR, 'residential')
+    print(f'  Estimated shares: {estimated.height:,} rows -> {ESTIMATED_DIR}')
 
     print(f'\n✅ Residential calibration complete')
     print(f'   Total rows:  {len(output):,}')

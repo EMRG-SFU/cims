@@ -78,6 +78,7 @@ import CIMS.data_processing.source.energy_prices.load as _energy_price_mod
 import CIMS.data_processing.source.cer.cer_resd_demand as _cer_resd_mod
 
 from CIMS.data_processing.common import paths
+from CIMS.data_processing.utils import estimated_shares
 from CIMS.data_processing.utils.controls_conversions import DATA_START, PROJECTION_END
 from CIMS.data_processing.utils.currency import write_model_csv
 from CIMS.data_processing.utils.collapse_constant_years import collapse_constant_years
@@ -889,6 +890,27 @@ def _hvac_rows_to(fixed: pl.DataFrame, service: str = COOLING_SERVICE) -> list[i
     )['_order'].to_list()
 
 
+def _estimated_base_shares(fixed: pl.DataFrame, region: str) -> pl.DataFrame:
+    """The 2000 market_share_total at the nodes with judged estimated shares (Lighting,
+    Refrigeration) = the config's 2000 mix (config/activity-share/commercial-estimated-share.csv),
+    so the base-year stock, the request backed out of CEUD (commercial.py) and the FIC fit
+    targets all start from the same mix. The model can't move the 2000 stock, so a base
+    share that differed from the 2000 target would miss CEUD in the early years."""
+    for reg, node in estimated_shares.nodes('commercial'):
+        if reg != region:
+            continue
+        branch = f'CIMS.CAN.{region}.{node}'
+        mix = estimated_shares.shares('commercial', region, node, 2000)
+        for tech, share in mix.items():
+            mask = ((pl.col('Branch') == branch) & (pl.col('Technology') == tech)
+                    & (pl.col('Parameter') == 'market_share_total') & (pl.col('Year') == '2000'))
+            fixed = fixed.with_columns(
+                pl.when(mask).then(pl.lit(str(share))).otherwise(pl.col('Value')).alias('Value'),
+                pl.when(mask).then(pl.lit('config/activity-share/commercial-estimated-share.csv'))
+                .otherwise(pl.col('Source')).alias('Source'))
+    return fixed
+
+
 def _assemble_region(
     fixed: pl.DataFrame,
     commercial: pl.DataFrame,
@@ -931,6 +953,9 @@ def _assemble_region(
         pl.any_horizontal([pl.col('Target').str.ends_with(f'.{s}') for s in enduse_suffixes])
     )
     fixed = fixed.filter(~is_stripped_enduse_row)
+
+    # Lighting / Refrigeration 2000 shares from the judged estimated mix (config).
+    fixed = _estimated_base_shares(fixed, region)
 
     # Anchor for the new end-use rows: right after the surviving Buildings ->
     # Shell row (where the stripped rows used to sit).
