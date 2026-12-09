@@ -108,7 +108,8 @@ OWN_STEAM_PRODUCT = {'.Light Industrial': 'wood-products'}
 OWN_STEAM_FUEL = 'Solid Biomass'
 # IA50: the other products' steam fuel is then rescaled so the steam node's mix matches
 # what the products request: (others' steam) / (own steam) = the other products' steam
-# requests / the own product's (light_industrial_hierarchy.steam_by_product). The node is
+# requests / the own product's (light_industrial_hierarchy.steam_by_product); all rows are
+# then scaled back to the region-year total, so the level stays MECS share x sector energy. The node is
 # shared, so each product draws the average mix; light industry's steam fuel is right
 # overall, wood products' steam carries some fossil fuel and the others' some wood.
 REBALANCE_OWN_STEAM = True
@@ -253,9 +254,15 @@ def _rebalance_own(rows: list, start: int, region: str, year: int, own: str) -> 
     if r_w <= 0 or s_o <= 0:
         return None
     f = s_w * r_o / r_w / s_o
+    before = sum(v for *_, v in rows[start:])
     for i in range(start + 1, len(rows)):
         reg, fu, y, v = rows[i]
         rows[i] = (reg, fu, y, v * f)
+    # the rebalance sets the mix only: the region-year total stays the MECS-sized steam fuel
+    after = sum(v for *_, v in rows[start:])
+    for i in range(start, len(rows)):
+        reg, fu, y, v = rows[i]
+        rows[i] = (reg, fu, y, v * before / after)
     return f
 
 
