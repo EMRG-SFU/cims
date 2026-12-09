@@ -31,9 +31,13 @@ product node requests what the CER sector energy has beyond it:
     for the rest (lighting, controls, and other uses, 9.1%);
   * other fuels: directly, natural gas, diesel, and gasoline through the regional
     industrial blend nodes (IA26).
-  A fuel the archetypes already use more of than the CER target gets no residual
-  (results/logs/coal-mining_hierarchy-build.csv lists them). By year: a centred
-  3-year mean of the residual per tonne through 2024, then the 2020-24 mean.
+  The residual is the target total less the archetypes' total, split at the target's
+  fuel mix (C11, Brad 2026-12-09, as light industry's IA51): no fuel is clipped, the
+  total matches the target, and single fuels can sit above or below it
+  (results/logs/coal-mining_hierarchy-build.csv lists those more than 25% off). The
+  archetypes' energy is at each year's shares (estimated shares at the assumed nodes,
+  the dryers' CEEDC split, the haulage split). By year: a centred 3-year mean of the
+  residual per tonne through 2024, then the 2020-24 mean.
 
 Energy: CEEDC's national coal-mining (NAICS 2121) energy by fuel, split among the
 provinces by the archetypes' own use of each fuel at the province's production
@@ -491,12 +495,22 @@ def residuals(region: str, log: list | None = None) -> dict[int, dict[str, float
         if p <= 0:
             continue
         bu = bottom_up(region, float(met.get(y, 0.0)), y)
-        for f, v in e[e['Year'] == y].groupby('fuel')['Value'].sum().items():
-            r = v / p - bu.get(f, 0.0)
-            if r < 0 and v > 0:
-                log.append((region, f'{y} {f}: the archetypes use {bu.get(f, 0):.4f} GJ/t, more than the CER '
-                                    f'{v / p:.4f} GJ/t; no residual'))
-            per_t.setdefault(f, {})[y] = max(r, 0.0)
+        # C11 (as light industry's IA51): the residual is the target total less the archetypes'
+        # total, split by fuel at the target's mix. No fuel is clipped: the total matches the
+        # target, and single fuels can sit above or below it (the share fits correct the mix).
+        tgt = {f: v / p for f, v in e[e['Year'] == y].groupby('fuel')['Value'].sum().items() if v > 0}
+        T, B = sum(tgt.values()), sum(bu.values())
+        room = T - B
+        if room < 0:
+            log.append((region, f'{y}: the archetypes use {B:.4f} GJ/t, more than the target {T:.4f} GJ/t; '
+                                f'no residual'))
+            room = 0.0
+        for f, v in tgt.items():
+            per_t.setdefault(f, {})[y] = room * v / T if T > 0 else 0.0
+            used = bu.get(f, 0.0) + per_t[f][y]
+            if abs(used / v - 1) > 0.25:
+                log.append((region, f'{y} {f}: modelled {used:.4f} GJ/t vs target {v:.4f} ({used / v - 1:+.0%}); '
+                                    f'left to the share fits'))
         for f in bu:
             if f not in set(e[e['Year'] == y]['fuel']) and bu[f] > 0:
                 log.append((region, f'{y} {f}: the archetypes use {bu[f]:.4f} GJ/t; the CER has none'))
@@ -689,8 +703,7 @@ def methane_factor(region: str) -> dict[int, float]:
 
 
 def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
-    """C3: mine methane all unabated in the calibration years (no recovery reported);
-    C8: the coal dryers' coal and gas split."""
+    """C3: mine methane all unabated in the calibration years (no recovery reported)."""
     rows = []
     t = f'{HEAD_T}.product.raw-product.mine-methane'
     for region in regions:
@@ -704,7 +717,13 @@ def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
                                    1.0 if a == 'no-abatement_coal-mine-methane' else 0.0,
                                    service='mine-methane', technology=a, unit='%', year=y,
                                    source='C3: no coal-mine methane recovery reported in the NIR'))
-    # C8: the dryers' coal and gas split, from CEEDC's coal and natural gas by year
+    return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})
+
+
+def dryer_estimated_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
+    """C8: the coal dryers' coal and gas split, from CEEDC's coal and natural gas by year, as
+    estimated shares (C12, as light industry's IA44: a share derived from fuel use, not observed)."""
+    rows = []
     for region in regions:
         if not has_node(DRYING, region):
             continue
@@ -716,7 +735,7 @@ def market_share_target_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
                 a, _ = tx.base_archetype(t, DRYING)
                 if tx.first_year(a) > y:
                     continue
-                rows.append(st.row(st.branch(DRYING, region), region, SECTOR, 'calibration_market_share_total',
+                rows.append(st.row(st.branch(DRYING, region), region, SECTOR, 'estimated_market_share_total',
                                    want.get(t, 0.0), service='drying', technology=t, unit='%', year=y,
-                                   source='C8: CEEDC coal mining coal / (coal + natural gas), national'))
+                                   source='Estimate (C8, C12): CEEDC coal mining coal / (coal + natural gas), national'))
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})

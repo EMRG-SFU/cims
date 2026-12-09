@@ -25,14 +25,18 @@ coal-mining,<sector>.coal-mining.service.mine-haulage,all,haul-truck_diesel,1.0,
 coal-mining,<sector>.coal-mining.service.off-road-transport,all,mobile-equipment_diesel,1.0,judgement,Mine support fleet by fuel (CEUD has no coal-mining split),
 coal-mining,<sector>.coal-mining.service.machine-drive.compressed-air,all,compressor_air-system,1.0,judgement,Industrial compressed-air system stock around 2000,
 coal-mining,<sector>.coal-mining.service.machine-drive.fans-and-blowers,all,fan_system,1.0,judgement,Mine ventilation fan stock around 2000 (old Ventilation: mostly low-efficiency fans),
-coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_induction-standard,0.85,judgement,old Conveyance and Machine Drive shares (85% standard motors),
+coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_induction-standard,0.4,judgement,old Conveyance and Machine Drive shares (85% standard motors),
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_premium-efficiency,0.15,judgement,as above,
-coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,motor_induction-standard,0.85,judgement,as above,
+coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_induction-legacy,0.45,judgement,as above,pre-EPAct older stock (C13; as IA42)
+coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,motor_induction-standard,0.4,judgement,as above,
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,motor_premium-efficiency,0.15,judgement,as above,
+coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,motor_induction-legacy,0.45,judgement,as above,pre-EPAct older stock (C13; as IA42)
 coal-mining,<sector>.coal-mining.service.machine-drive.pumps,all,pump_system,1.0,judgement,old Pumping shares (85% low-efficiency pumps),
-coal-mining,<sector>.coal-mining.service.hvac.cooling,all,chiller_hvac,1.0,judgement,old Space Cooling (all electric),
+coal-mining,<sector>.coal-mining.service.hvac.cooling,all,chiller_hvac,0.3,judgement,old Space Cooling (all electric),
+coal-mining,<sector>.coal-mining.service.hvac.cooling,all,chiller_hvac-legacy,0.7,judgement,as above,"older-stock variant, COP 3.0 (C13; as IA41)"
 coal-mining,<sector>.coal-mining.service.hvac.heating,all,resistance-heater_hvac,0.8,judgement,"old Space Heating shares (about 80% electric, 20% gas in BC and AB)",
-coal-mining,<sector>.coal-mining.service.hvac.heating,all,hvac-heater_fuel-fired,0.2,judgement,as above,
+coal-mining,<sector>.coal-mining.service.hvac.heating,all,hvac-heater_fuel-fired,0.08,judgement,as above,
+coal-mining,<sector>.coal-mining.service.hvac.heating,all,hvac-heater_fuel-fired-legacy,0.12,judgement,as above,"older-stock variant, 72% (C13; as IA42)"
 coal-mining,<sector>.coal-mining.service.lighting,all,lighting_fluorescent-t12,0.4,judgement,"old Lighting shares (56% base, 35% more efficient, 9% most efficient)",
 coal-mining,<sector>.coal-mining.service.lighting,all,lighting_hid,0.4,judgement,as above,
 coal-mining,<sector>.coal-mining.service.lighting,all,lighting_fluorescent-t8,0.2,judgement,as above,

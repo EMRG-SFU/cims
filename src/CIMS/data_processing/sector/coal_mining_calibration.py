@@ -71,7 +71,7 @@ def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
         print(f'  Left out {dropped:,} target rows on old sub-nodes (Raw Product.Transportation)')
     regions = renamed['Region'].unique().sort().to_list()
     shares = h.market_share_target_rows(regions)
-    print(f'  Share targets (mine methane, dryers): {shares.height:,} rows')
+    print(f'  Share targets (mine methane): {shares.height:,} rows')
     return pl.concat([renamed.cast(pl.Utf8), shares], how='vertical_relaxed').select(OUTPUT_COLS)
 
 
@@ -134,7 +134,8 @@ def main() -> pl.DataFrame:
     if _structure.on_hierarchy(SECTOR_NAME):
         # judged estimated shares at the assumed nodes go beside the targets, not in them
         from CIMS.data_processing.sector import coal_mining_hierarchy as h
-        estimated = h.estimated_share_rows(regions)
+        estimated = pl.concat([h.estimated_share_rows(regions), h.dryer_estimated_rows(regions)],
+                              how='vertical_relaxed')
         write_per_region_csvs(estimated, ESTIMATED_DIR, 'coal-mining')
         print(f'  Estimated shares: {estimated.height:,} rows → {ESTIMATED_DIR}')
 
