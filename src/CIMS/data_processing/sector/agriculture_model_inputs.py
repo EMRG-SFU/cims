@@ -38,7 +38,7 @@ Energy-based service demand  (Process -> Heat, Electric Equipment; tractor vkm)
     (expected to sit below CER: contractor fuel reported under agriculture in RESD).
 
 Tillage emission factors  (Soils tillage techs, N2O)
-    raw_data/stats_can/tillage/3210016201-eng.csv (StatCan Table 32-10-0162-01).
+    extracted/gov-can/statcan/tillage/3210016201-eng.csv (StatCan Table 32-10-0162-01).
     Each year the tillage N2O factors are scaled so that, at that year's Census
     tillage mix, they average to the same level as at the 2001 mix.  The Soils
     activity is NIR Soils tCO2e, which already includes real tillage changes, so
