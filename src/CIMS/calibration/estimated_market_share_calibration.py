@@ -93,8 +93,10 @@ def _():
     # The target series every section below compares against and fits to.
     # estimated_market_share_new (new/sales shares, e.g. Transportation Passenger
     # Mode.Urban) is fit with optimize_new_market_share_fic and scored on
-    # market_share_new; for Mode.Urban set fit_kwargs pin_reference to
-    # "Passenger Vehicle Urban SOV" so every LCC stays positive.
+    # market_share_new. The fit anchors each year's FIC level to the technology
+    # with the largest 2017-2023 share (anchor=True, the default), which at
+    # Mode.Urban is expected to be "Passenger Vehicle Urban SOV"; check each
+    # year's 'anchor' in the result. pin_reference no longer exists.
     target_key = "estimated_market_share_total"
     score_key = "market_share_new" if target_key.endswith("_new") else "market_share_total"
     return score_key, target_key
