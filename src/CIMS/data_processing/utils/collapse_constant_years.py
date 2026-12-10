@@ -24,6 +24,18 @@ from collections import Counter
 import polars as pl
 
 _DEFAULT_EXCLUDED_COLS = {"Year", "Value", "_order"}
+# Values are compared at this many significant digits, so floating-point noise from
+# recalculating a held value year by year (differences in the 13th digit) does not keep
+# an explicit row for a year whose value is really the default (Brad 2026-12-10).
+SIG_DIGITS = 10
+
+
+def _cmp_expr(num_col: str, value_col: str, alias: str) -> pl.Expr:
+    """Comparison key: numbers at SIG_DIGITS significant digits, other values as written."""
+    return (pl.when(pl.col(num_col).is_not_null())
+            .then(pl.col(num_col).map_elements(lambda v: f"{v:.{SIG_DIGITS}g}", return_dtype=pl.Utf8))
+            .otherwise(pl.col(value_col))
+            .alias(alias))
 _POS_COL = "_collapse_pos"
 
 
@@ -175,12 +187,7 @@ def collapse_constant_years(
     # flatten_fixed_data.py's float-aware comparison.
     data_rows = data_rows.with_columns(
         pl.col(value_col).cast(pl.Float64, strict=False).alias("_num")
-    ).with_columns(
-        pl.when(pl.col("_num").is_not_null())
-        .then(pl.col("_num").cast(pl.Utf8))
-        .otherwise(pl.col(value_col))
-        .alias("_cmp")
-    )
+    ).with_columns(_cmp_expr("_num", value_col, "_cmp"))
 
     stats = data_rows.group_by(id_cols).agg([
         pl.col("_cmp").n_unique().alias("_n_unique"),
@@ -232,12 +239,7 @@ def collapse_constant_years(
                 collapsed.with_columns(
                     pl.col(value_col).cast(pl.Float64, strict=False).alias("_dedup_num")
                 )
-                .with_columns(
-                    pl.when(pl.col("_dedup_num").is_not_null())
-                    .then(pl.col("_dedup_num").cast(pl.Utf8))
-                    .otherwise(pl.col(value_col))
-                    .alias("_dedup_cmp")
-                )
+                .with_columns(_cmp_expr("_dedup_num", value_col, "_dedup_cmp"))
                 .sort(_POS_COL)
                 .group_by(dedup_cols + ["_dedup_cmp"], maintain_order=True)
                 .agg([
