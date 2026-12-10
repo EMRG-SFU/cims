@@ -14,6 +14,9 @@ from ..quantities import ProvidedQuantity
 from ..vintage_weighting import calculate_vintage_weighted_parameter
 from ..utils.parameter import query, list as PARAM, construction
 
+# Demand at or below this (in the node's own units) is floating-point residue, not demand.
+NEAR_ZERO_DEMAND = 1e-9
+
 #############################
 # Stock Allocation
 #############################
@@ -721,9 +724,12 @@ def _calculate_total_market_shares(node, assessed_demand, stock_new_demanded,
         stock_total[tech_child] += adjusted_new_ms[tech_child] * stock_new_demanded
 
     # Market Share
+    # Demand within NEAR_ZERO_DEMAND of zero is floating-point residue (for example -2.6e-12 left
+    # when a node's demand ends): dividing stocks of that size by it gives shares of 1e12 and a
+    # node price of -3.9e13 (Nova Scotia flaring, 2020). Treat it as no demand.
     total_market_shares = {}
     for tech in stock_total:
-        if assessed_demand == 0:
+        if abs(assessed_demand) <= NEAR_ZERO_DEMAND:
             total_market_shares[tech] = 0
         else:
             total_market_shares[tech] = stock_total[tech] / assessed_demand

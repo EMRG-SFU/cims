@@ -31,6 +31,11 @@ from .resource_profiler import ResourceProfiler
 
 
 
+# Absolute tolerance in the equilibrium test, in each node's own units: values this small are
+# floating-point rounding error (Model.check_equilibrium).
+EQUILIBRIUM_ABS_FLOOR = 1e-6
+
+
 class Model:
     """
     Assemble and manage a CIMS model from base and update CSVs, with helpers to build, validate, and run the model.
@@ -156,6 +161,7 @@ class Model:
         self.emission_types = []
         self.gwp = {}
         self.prices = {}
+        self.quantities = {}
         self.equilibrium_count = 0
 
         # Run / logging metadata
@@ -521,7 +527,8 @@ class Model:
         return step
 
     def run(self, equilibrium_threshold=0.05, num_equilibrium_iterations=2, min_iterations=2,
-            max_iterations=10, show_warnings=True, print_eq=False):
+            max_iterations=10, show_warnings=True, print_eq=False, equilibrium_floor=0.001,
+            check_quantities=True):
         """
         Runs the entire model, progressing year-by-year until an equilibrium has been reached for
         each year.
@@ -531,7 +538,28 @@ class Model:
         equilibrium_threshold : float, optional
             The largest relative difference between prices allowed for an equilibrium to be reached.
             Must be between [0, 1]. Relative difference is calculated as the absolute difference
-            between two prices, divided by the first price. Defaults to 0.05.
+            between two prices, divided by the first price. Defaults to 0.05. With
+            check_quantities, the same threshold applies to each node's provided quantity.
+
+        equilibrium_floor : float, optional
+            An absolute tolerance added to the relative one, as a fraction of the node's value in
+            the previous model year: a value passes when
+            |new - prev| <= equilibrium_threshold * |prev| + equilibrium_floor * |previous year|.
+            It stops near-zero values from failing on a ratio of tiny numbers, while a node at its
+            usual size still has to settle within equilibrium_threshold. Defaults to 0.001. Set
+            to 0 for the relative test alone.
+
+            For a node that is an option at a competing parent (a technology's requested
+            service), the quantity floor is instead equilibrium_floor times the parent's flow in
+            the node's units (the quantity each requesting technology takes divided by that
+            technology's total market share, summed over requesters): a quantity passes if it
+            settles within 5% of itself or within 0.1% of the market it competes in.
+
+        check_quantities : bool, optional
+            Also require each node's provided quantity to settle, and skip the price of a node
+            that provides nothing in both iterations (an unused service's price affects no other
+            node through quantities; a parent choosing among options is still checked through its
+            own price and quantity). Defaults to True. False restores the price-only test.
 
         min_iterations : int, optional
             The minimum number of times to iterate between supply and demand in an attempt to reach
@@ -584,6 +612,7 @@ class Model:
 
             # Initialize Graph Values
             self.initialize_graph(self.graph, year)
+            floors = self._equilibrium_floors(year, equilibrium_floor)
             while self.equilibrium_count < num_equilibrium_iterations or \
                     iteration <= min_iterations:
                 # Early exit if we reach the maximum number of iterations
@@ -636,16 +665,23 @@ class Model:
 
                 # Check for an Equilibrium -- Across all nodes, not just supply nodes
                 # ************************
-                # Find the previous prices
+                # Find the previous prices and quantities
                 prev_prices = self.prices
-                # Go get all the new prices
+                prev_quantities = self.quantities
+                # Go get all the new prices and quantities
                 new_prices = {node: self.get_param(PARAM.price, node, year, do_calc=True) for node in
                               self.graph.nodes()}
+                new_quantities = {node: self._provided_total(node, year) for node in
+                                  self.graph.nodes()} if check_quantities else {}
 
-                # Check for an equilibrium in prices
+                # Check for an equilibrium in prices (and quantities)
                 equilibrium = int(year) == self.base_year or \
                               self.check_equilibrium(prev_prices, new_prices, iteration,
-                                                     equilibrium_threshold, print_eq)
+                                                     equilibrium_threshold, print_eq,
+                                                     prev_quantities=prev_quantities,
+                                                     new_quantities=new_quantities,
+                                                     floors=floors, year=year,
+                                                     parent_fraction=equilibrium_floor)
 
                 if equilibrium:
                     self.equilibrium_count += 1
@@ -653,6 +689,7 @@ class Model:
                     self.equilibrium_count = 0
 
                 self.prices = new_prices
+                self.quantities = new_quantities
 
                 # Next Iteration
                 # **************
@@ -707,17 +744,88 @@ class Model:
         profiler.report()
         return profiler
 
+    def _provided_total(self, node, year) -> float:
+        """Total quantity a node provides this iteration (0 if it has none recorded)."""
+        try:
+            pq = self.get_param(PARAM.provided_quantities, node, year)
+            return pq.sum_provided_by_total() if pq is not None else 0.0
+        except (KeyError, AttributeError, TypeError):
+            return 0.0
+
+    def _equilibrium_floors(self, year, fraction: float) -> dict:
+        """Absolute tolerances for the equilibrium test: fraction x each node's price and
+        provided quantity in the previous model year (0 in the base year)."""
+        if not fraction or int(year) == self.base_year:
+            return {}
+        prev_year = str(int(year) - self.step)
+        floors = {}
+        for node in self.graph.nodes():
+            try:
+                price = self.get_param(PARAM.price, node, prev_year)
+            except (KeyError, TypeError):
+                price = None
+            price = abs(price) if isinstance(price, (int, float)) else 0.0
+            floors[node] = (fraction * price, fraction * abs(self._provided_total(node, prev_year)))
+        return floors
+
+    def _parent_flow(self, node, year, _depth=0, _seen=None) -> float | None:
+        """The flow of the parent market(s) a node competes in, in the node's own units.
+
+        Each requesting technology takes `amount` of the node and holds total market share
+        `share` at its own node, so amount / share is what the node would supply if that
+        technology had the whole parent market. A requester that is a node without technologies
+        (a sector, fixed-ratio, or region node) passes its own market down: amount x its market /
+        its quantity, so a node below a chain of such nodes is judged against the market at the
+        top of the chain (New Brunswick hydrogen production, below the Hydrogen sector node).
+        Summed over requesters. Returns None when no requester leads to a competing technology
+        (the node is not an option anywhere). Loops in the graph are cut off."""
+        _seen = set() if _seen is None else _seen
+        if _depth > 8 or node in _seen:
+            return None
+        _seen = _seen | {node}
+        try:
+            pq = self.get_param(PARAM.provided_quantities, node, year)
+        except (KeyError, TypeError):
+            return None
+        if pq is None:
+            return None
+        total, competing = 0.0, False
+        for key, amount in pq.provided_quantities.items():
+            req_node, _, tech = key.rpartition('[')
+            tech = tech[:-1]
+            if tech in ('None', ''):
+                market = self._parent_flow(req_node, year, _depth + 1, _seen)
+                req_q = self._provided_total(req_node, year)
+                if market is not None and req_q > 0:
+                    total += abs(amount) * market / req_q
+                    competing = True
+                else:
+                    total += abs(amount)
+                continue
+            try:
+                share = self.get_param(PARAM.market_share_total, req_node, year, tech=tech)
+            except (KeyError, TypeError):
+                share = None
+            if isinstance(share, (int, float)) and 1e-12 < share <= 1 + 1e-9:
+                total += abs(amount) / share
+                competing = True
+            else:
+                total += abs(amount)
+        return total if competing else None
+
     def check_equilibrium(self, prev: dict, new: dict, iteration: int, threshold: float,
-                          print_equilibrium_details: bool) -> bool:
+                          print_equilibrium_details: bool, prev_quantities: dict | None = None,
+                          new_quantities: dict | None = None, floors: dict | None = None,
+                          year: str | None = None, parent_fraction: float = 0.0) -> bool:
         """
         Return False unless an equilibrium has been reached.
-            1. Check if prev is empty or year not in previous (first year or first
-               iteration)
-            2. For every node, check if the relative difference in price exceeds the threshold
-                (A) If it does, return False
-                (B) Otherwise, keep checking
-            3. If all nodes are checked and no relative difference exceeds the threshold, return
-               True
+
+        A value has settled when |new - prev| <= threshold * |prev| + floor, where the floor
+        is a small share of the node's value in the previous model year (see
+        `_equilibrium_floors`) plus EQUILIBRIUM_ABS_FLOOR (1e-6 in the node's own units), so
+        floating-point rounding error (1e-31 against 1e-24) neither fails the test nor counts as supply. Every node's price is tested; when quantities are given, every
+        node's provided quantity is tested too, and the price of a node that provides nothing
+        (within its floor) in both iterations is skipped.
 
         Parameters
         ----------
@@ -725,39 +833,64 @@ class Model:
 
         new : Prices from the current iteration.
 
-        threshold : The threshold to use for determining whether an equilibrium has been reached.
+        threshold : The relative tolerance (for example 0.05).
 
-        print_equilibrium_details : Whether to print details regarding the nodes responsible for an
-        equilibrium not being reached.
+        print_equilibrium_details : Whether to print the nodes and values that have not settled.
+
+        prev_quantities, new_quantities : Provided quantities from the previous and current
+        iteration, by node. Empty or None skips the quantity test.
+
+        year, parent_fraction : With both set, a node that is an option at a competing parent
+        uses parent_fraction x its parent flow (`_parent_flow`) as its quantity floor in place of
+        its own previous-year floor. Computed only for quantities that fail the tighter test.
+
+        floors : node -> (price floor, quantity floor). None or missing nodes use 0.
 
         Returns
         -------
-        True if all nodes changed less than `threshold`. False otherwise.
+        True if every tested value settled. False otherwise.
         """
-        # For every node, check if the relative difference in price exceeds the threshold
+        floors = floors or {}
+        check_q = bool(prev_quantities) and bool(new_quantities)
+        abs_floor = EQUILIBRIUM_ABS_FLOOR
         equilibrium_reached = True
+
+        def settled(a, b, floor):
+            return abs(b - a) <= threshold * abs(a) + floor
+
+        def report(node, what, a, b):
+            if print_equilibrium_details and iteration > 1:
+                rel = abs(b - a) / abs(a) if a else float('inf')
+                print(f"\tNot at equilibrium: {node} has {rel:.1%} difference between"
+                      f" iterations ({what}: {a:.6g} -> {b:.6g})")
+
         for node in new:
-            prev_price = prev[node]
+            p_floor, q_floor = floors.get(node, (0.0, 0.0))
+            p_floor, q_floor = p_floor + abs_floor, q_floor + abs_floor
+
+            if check_q:
+                q_prev = prev_quantities.get(node)
+                q_new = new_quantities.get(node)
+                if q_prev is not None and q_new is not None:
+                    if abs(q_prev) <= q_floor and abs(q_new) <= q_floor:
+                        continue  # provides nothing in either iteration: its price affects nothing
+                    if not settled(q_prev, q_new, q_floor):
+                        market = self._parent_flow(node, year) if (year and parent_fraction) else None
+                        if market is None or not settled(q_prev, q_new, parent_fraction * market + abs_floor):
+                            equilibrium_reached = False
+                            report(node, 'quantity', q_prev, q_new)
+
+            prev_price = prev.get(node)
             new_price = new[node]
             if (prev_price is None) or (new_price is None):
-                print(f"\tNot at equilibrium: {node} does not have an LCC calculated")
+                if prev or iteration > 1:
+                    print(f"\tNot at equilibrium: {node} does not have an LCC calculated")
                 equilibrium_reached = False
-            abs_diff = abs(new_price - prev_price)
+                continue
 
-            if prev_price == 0:
-                if self.show_run_warnings:
-                    warnings.warn(f"Previous price is 0 for {node}")
-                rel_diff = 0
-            else:
-                rel_diff = abs_diff / prev_price
-
-            # If any node's relative difference exceeds threshold, equilibrium has not been reached
-            if rel_diff > threshold:
+            if not settled(prev_price, new_price, p_floor):
                 equilibrium_reached = False
-                if print_equilibrium_details and iteration > 1:
-                    print(
-                        f"\tNot at equilibrium: {node} has {rel_diff:.1%} difference between"
-                        f" iterations")
+                report(node, 'price', prev_price, new_price)
 
         return equilibrium_reached
 
