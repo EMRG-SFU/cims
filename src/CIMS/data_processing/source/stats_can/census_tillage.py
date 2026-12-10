@@ -5,7 +5,7 @@ Source
 ------
 Statistics Canada Table 32-10-0162-01, "Land inputs and tillage and seeding
 practices, Census of Agriculture historical data" (raw CSV download), saved at
-raw_data/stats_can/tillage/3210016201-eng.csv.
+extracted/gov-can/statcan/tillage/3210016201-eng.csv.
 https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3210016201
 
 Each practice's share = its acres / 'Total land prepared for seeding' (as
@@ -22,9 +22,9 @@ import csv
 
 import polars as pl
 
-from CIMS.data_processing.utils.controls_conversions import BASE_PATH
+from CIMS.data_processing.common import paths
 
-CENSUS_TILLAGE_FILE = BASE_PATH / 'raw_data/stats_can/tillage/3210016201-eng.csv'
+CENSUS_TILLAGE_FILE = paths.EXTRACTED / 'gov-can/statcan/tillage/3210016201-eng.csv'
 CENSUS_SOURCE = 'StatCan Table 32-10-0162-01'
 
 # Census row label (start of) -> tillage tech in fixed data
