@@ -268,7 +268,9 @@ def _main_hierarchy() -> pl.DataFrame:
         rows.append(_structure.row(h.head(region), region, h.SECTOR, 'service_request', 1.0, type_='Sector',
                                    target=f'{h.head(region)}.product', unit='t coal',
                                    source='every tonne of marketable coal'))
-        rows += h.product_request_rows(region, log)
+        req = h.product_request_rows(region, log)
+        rows += req
+        rows += _structure.residual_combustion_rows(req, h.head(region), region, h.SECTOR)   # C15
         rows += h.tech_rows(region, log)
         parts += [pl.DataFrame(rows, schema=schema), renamed.cast(pl.Utf8)]
         print(f'  {region}: {sum(len(p) for p in parts[-2:]):,} rows')

@@ -111,6 +111,59 @@ def row(branch_name, region, sector, parameter, value=None, *, type_='Service', 
     }
 
 
+# Fuels a residual request leaves unburned (no combustion emissions to count)
+RESIDUAL_NOT_BURNED = {'Electricity', 'Lubricants', 'Asphalt'}
+RESIDUAL_CURRENCY = '2025_CAD'
+
+
+def residual_combustion_rows(request_rows: list[dict], head_branch: str, region: str, sector: str) -> list[dict]:
+    """Route residual fuel requested straight from CIMS.Generic Fuels through a combustion node
+    (IA55, C15, Brad 2026-12-10).
+
+    CIMS counts combustion emissions at a technology, from the fuels it requests; a Fixed
+    Ratio product node has none, so fuel it requests from a generic fuel node (no
+    technologies) emits nothing. The regional blend nodes (natural gas, diesel, gasoline) have
+    technologies, so residual requests to them already count. For every other burned fuel this
+    retargets the request rows in place to <head>.service.residual.<fuel>, a Tech Compete node
+    with one technology (Combustion - <fuel>, no cost, one-year life) that requests 1 GJ of the
+    fuel, and returns the rows for those nodes and their Fixed Ratio parent."""
+    fuels: dict[str, tuple[str, str]] = {}
+    for r in request_rows:
+        if r['Parameter'] != 'service_request' or not r['Target'].startswith('CIMS.Generic Fuels.'):
+            continue
+        f = r['Target'].rsplit('.', 1)[-1]
+        if f in RESIDUAL_NOT_BURNED:
+            continue
+        node = f'{head_branch}.service.residual.{f.lower().replace(" ", "-")}'
+        fuels[node] = (f, r['Target'])
+        r['Target'] = node
+    if not fuels:
+        return []
+    src = 'residual fuel burned at its own node, so its combustion emissions count (IA55, C15)'
+    parent = f'{head_branch}.service.residual'
+    out = [row(parent, region, sector, 'competition', 'Fixed Ratio', service='residual', source=src),
+           row(parent, region, sector, 'service_provide', None, service='residual', unit='GJ', source=src)]
+    for node, (f, target) in sorted(fuels.items()):
+        svc = node.rsplit('.', 1)[-1]
+        tech = f'Combustion - {f}'
+        n = dict(service=svc, source=src)
+        t = dict(n, technology=tech)
+        out += [row(node, region, sector, 'competition', 'Tech Compete', **n),
+                row(node, region, sector, 'service_provide', None, unit='GJ', **n),
+                row(node, region, sector, 'heterogeneity', 10, **n),
+                row(node, region, sector, 'discount_rate_financial', 0.1, unit='%', **n),
+                row(node, region, sector, 'technology', None, service=svc, technology=tech),
+                row(node, region, sector, 'available', 2000, unit='Year', **t),
+                row(node, region, sector, 'unavailable', 2101, unit='Year', **t),
+                row(node, region, sector, 'lifetime', 1, unit='Years', **t),
+                row(node, region, sector, 'market_share_total', 1.0, unit='%', year=2000, **t),
+                row(node, region, sector, 'output', 1, unit='node unit', **t),
+                row(node, region, sector, 'fcc', 0, unit=RESIDUAL_CURRENCY, **t),
+                row(node, region, sector, 'fom', 0, unit=RESIDUAL_CURRENCY, **t),
+                row(node, region, sector, 'service_request', 1, target=target, unit='GJ', **t)]
+    return out
+
+
 def node_rows(sector_name: str, sector: str, region: str) -> list[dict]:
     """competition, service_provide, heterogeneity, and discount rate rows for every node.
 
