@@ -37,16 +37,17 @@ Every path comes from one module, `src/CIMS/data_processing/common/paths.py`. To
 ```
 <repo>/data/
 ├── primary-sources/            # Documents as obtained, by publisher. Not committed; the build never reads them.
+│   ├── gov-can/  gov-qc/  ctf/ … # e.g. energy price documents: Hydro-Québec rate comparisons, CTF gas tax reports
 │   └── technology-database/    # The technology database's documents, by publisher (its manifest's file paths)
 │
 ├── extracted/                  # As-published values the build reads, by publisher. Not committed (SharePoint, FRDR).
-│   ├── gov-can/                # statcan/, cer/, eccc/nir/, nrcan/ceud/
-│   ├── gov-ab/  gov-bc/        # provincial data
+│   ├── gov-can/                # statcan/, cer/, eccc/nir/, nrcan/
+│   ├── gov-ab/  gov-bc/  gov-on/  gov-qc/  gov-nu/   # provincial and territorial data
 │   ├── gov-usa/                # eia/, epa/, doe/
-│   ├── ceedc/  ipcc/           # other publishers
+│   ├── ceedc/  ipcc/  ctf/     # other publishers (ctf: Canadian Taxpayers Federation fuel tax rates)
 │   ├── currency/               # deflator and exchange-rate sources
 │   ├── legacy/                 # JCIMS-era inputs: fixed-data/ (structural parameters per sector,
-│   │                           #   retired in phase 13), clean-fuel-production/, energy-prices/
+│   │                           #   retired in phase 13), clean-fuel-production/
 │   └── technology-database/    # The technology database's extractions and manifest (the FRDR deposit)
 │
 ├── config/                     # Hand-edited records. Committed.
@@ -94,7 +95,7 @@ Pipeline **code** lives outside the data tree, inside the installed `CIMS` packa
 │   ├── deflator_exchange/      # GDP deflators and exchange rates (currency conversion)
 │   ├── eccc/nir/               # National Inventory Report processing
 │   ├── emission_factors/       # Fuel-level emission factors (NIR Annex 6, CEEDC)
-│   ├── energy_prices/          # Energy prices and their multipliers (various sources)
+│   ├── energy_prices/          # Energy production costs, multipliers and taxes (public sources + CER projection)
 │   └── nrcan/ceud/             # Comprehensive Energy Use Database extraction
 │       ├── residential/
 │       ├── commercial/
@@ -142,7 +143,7 @@ python -m CIMS.data_processing.run_all_model_inputs      # all Stage 2 model inp
 python -m CIMS.data_processing.run_all_calibration        # all Stage 2 calibration assemblers
 ```
 
-Or run stages selectively. Stage 1 source processors (order generally does not matter, except `energy_prices.py` before `energy_price_multipliers.py`):
+Or run stages selectively. Stage 1 source processors (order generally does not matter):
 
 ```powershell
 python -m CIMS.data_processing.source.activity.emissions_drivers
@@ -151,8 +152,7 @@ python -m CIMS.data_processing.source.nrcan.ceud.residential.residential
 python -m CIMS.data_processing.source.nrcan.ceud.commercial.commercial
 python -m CIMS.data_processing.source.nrcan.ceud.transportation_passenger.transportation_passenger
 python -m CIMS.data_processing.source.nrcan.ceud.transportation_freight.transportation_freight
-python -m CIMS.data_processing.source.energy_prices.energy_prices
-python -m CIMS.data_processing.source.energy_prices.energy_price_multipliers
+python -m CIMS.data_processing.source.energy_prices.price_projection
 python -m CIMS.data_processing.source.eccc.nir.nir_to_cims
 python -m CIMS.data_processing.source.deflator_exchange.deflator_exchange
 python -m CIMS.data_processing.source.emission_factors.emission_factors

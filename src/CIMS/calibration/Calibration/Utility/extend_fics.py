@@ -7,7 +7,10 @@ Rules (all settings are arguments of `extend_fics`):
    ACTIVE fitted years in the trailing window (default 2017-2023). A year is
    active when the tech and every structural ancestor are available
    (`available` <= year < own `unavailable`). The placeholder zeros a node holds
-   before it exists are never used.
+   before it exists are never used. At travel-mode nodes the window leaves out
+   the pandemic years, 2020 and 2021 (see `Calibration/pandemic_years.py`), so
+   the default window there is 2017-2019 and 2022-2023; other nodes keep all
+   seven years.
 2. Proxies. A series with fewer than `min_fitted_years` active fitted years
    (2001-2023) takes its start value from the proxy named in the proxy map.
    The proxy itself must have at least `min_fitted_years`. A series with no
@@ -39,6 +42,9 @@ import re
 
 import numpy as np
 import pandas as pd
+
+from CIMS.calibration.Calibration.pandemic_years import (
+    PANDEMIC_YEARS, TRAVEL_MODE_NODES, pandemic_years_for)
 
 COLUMNS = ["Branch", "Type", "Region", "Sector", "Service", "Technology", "Parameter",
            "Context", "Sub_Context", "Target", "Source", "Unit", "Year", "Value"]
@@ -130,7 +136,14 @@ def on_decline_list(branch, tech, rules):
 def extend_fics(outputs_dir, model_dir, proxy_map_path, decline_list_path,
                 window=(2017, 2023), min_fitted_years=5, fallback_min_years=3,
                 first_year=2024, end_year=2100, decline_zero_year=2074,
-                write=True):
+                write=True, travel_mode_nodes=TRAVEL_MODE_NODES,
+                pandemic_years=PANDEMIC_YEARS):
+    """Write the extended FICs; see the module docstring for the rules.
+
+    `travel_mode_nodes` (a regular expression on the branch) and
+    `pandemic_years` set which years the window leaves out at which nodes.
+    Pass `pandemic_years=()` to keep every year everywhere.
+    """
     calib_last = window[1]
     fitted = load_fitted_fics(outputs_dir)
     fitted = fitted[(fitted["Year"] >= CALIB_FIRST_YEAR) & (fitted["Year"] <= calib_last)]
@@ -149,8 +162,11 @@ def extend_fics(outputs_dir, model_dir, proxy_map_path, decline_list_path,
         lo, hi = active_window(b, t, avail, by_branch, calib_last)
         n_fit = max(0, hi - lo + 1)
         w = s[(s.index >= max(lo, window[0])) & (s.index <= hi)]
+        skip = pandemic_years_for(b, travel_mode_nodes, pandemic_years)
+        w = w[~w.index.isin(skip)]
         own[(b, t)] = dict(first=lo, last=hi, n_fitted=n_fit, n_window=len(w),
-                           median=float(w.median()) if len(w) else np.nan)
+                           median=float(w.median()) if len(w) else np.nan,
+                           excluded=" ".join(str(y) for y in sorted(skip)))
 
     pmap = pd.read_csv(proxy_map_path, dtype=str, encoding="utf-8-sig").fillna("")
     pmap = pmap[pmap["Proxy_Technology"].str.strip() != ""]
@@ -161,7 +177,8 @@ def extend_fics(outputs_dir, model_dir, proxy_map_path, decline_list_path,
     summary, rows = [], []
     years = np.arange(first_year, end_year + 1)
     for b, t in keys:
-        o = own.get((b, t), dict(first=None, last=None, n_fitted=0, n_window=0, median=np.nan))
+        o = own.get((b, t), dict(first=None, last=None, n_fitted=0, n_window=0, median=np.nan,
+                                 excluded=""))
         start, method, proxy = np.nan, "", ""
         if o["n_fitted"] >= min_fitted_years:
             start, method = o["median"], "own"
@@ -177,6 +194,7 @@ def extend_fics(outputs_dir, model_dir, proxy_map_path, decline_list_path,
         declines = on_decline_list(b, t, rules)
         summary.append(dict(Branch=b, Technology=t, Method=method, Proxy=proxy,
                             Fitted_Years=o["n_fitted"], Window_Years=o["n_window"],
+                            Excluded_Years=o["excluded"],
                             Start_Value=start, Declines=declines and start > 0,
                             On_Decline_List=declines))
         if method == "skipped":
@@ -225,10 +243,16 @@ def main():
     ap.add_argument("--first-year", type=int, default=2024)
     ap.add_argument("--end-year", type=int, default=2100)
     ap.add_argument("--decline-zero-year", type=int, default=2074)
+    ap.add_argument("--travel-mode-nodes", default=TRAVEL_MODE_NODES,
+                    help="regular expression for the nodes whose window leaves out the pandemic years")
+    ap.add_argument("--pandemic-years", type=int, nargs="*", default=list(PANDEMIC_YEARS),
+                    help="years left out of the window at travel-mode nodes (none: keep every year)")
     a = ap.parse_args()
     out, summ = extend_fics(a.outputs_dir, a.model_dir, a.proxy_map, a.decline_list,
                             tuple(a.window), a.min_fitted_years, a.fallback_min_years,
-                            a.first_year, a.end_year, a.decline_zero_year)
+                            a.first_year, a.end_year, a.decline_zero_year,
+                            travel_mode_nodes=a.travel_mode_nodes,
+                            pandemic_years=tuple(a.pandemic_years))
     print(summ["Method"].value_counts().to_string())
     print(f"declining series: {int(summ['Declines'].sum())}; rows written: {len(out)}")
 

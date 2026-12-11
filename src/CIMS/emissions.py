@@ -8,7 +8,7 @@ import copy
 from .utils.graph.query import get_services_requested
 
 from .utils.parameter import construction, list as PARAM
-from .utils.general_utils import prev_stock_existed
+from .utils.general_utils import prev_stock_existed, reentry_shares
 from . import tax_foresight
 from .vintage_weighting import calculate_vintage_weighted_parameter
 
@@ -498,17 +498,22 @@ def calc_emissions_rate_cumul_cost(model: 'CIMS.Model', node: str, year: str,
         services_requested = get_services_requested(model, node, year, tech=tech)
         agg_emissions_cost += _find_indirect_emissions_cost(model, year, services_requested)
 
-    elif prev_stock_existed(model, node, year) and (pq is not None) and (src == 'calculation') and (pq.sum_provided_by_total() <= 0):
-        agg_emissions_cost = EmissionsCost()
     elif model.get_param(PARAM.competition_type, node) == PARAM.competition_compete:
-        # (2) At a node with techs -- Weighted emissions cost from techs
+        # (2) At a node with techs -- Weighted emissions cost from techs. A node that supplied
+        # something before but supplies nothing now carries the emissions cost new supply would
+        # bear (techs weighted by new market shares), not 0 (GL Issue #110; MMCF TF2).
         agg_emissions_cost = EmissionsCost()
+        techs = list(model.graph.nodes[node][year][PARAM.technologies])
+        weights = {}
+        if (pq is not None) and (src == 'calculation') and (pq.sum_provided_by_total() <= 0) and prev_stock_existed(model, node, year):
+            weights = reentry_shares(model, node, year, techs)
+        if not weights:
+            weights = {t: model.get_param(PARAM.market_share_total, node, year, tech=t) for t in techs}
         # Weighted emissions cost from techs
-        for technology in model.graph.nodes[node][year][PARAM.technologies]:
+        for technology, share in weights.items():
             tech_emissions_cost = model.get_param(PARAM.emissions_rate_cumul_cost, node, year,
                                                   tech=technology, dict_expected=True)
-            market_share_total = model.get_param(PARAM.market_share_total, node, year, tech=technology)
-            agg_emissions_cost = agg_emissions_cost + (tech_emissions_cost * market_share_total)
+            agg_emissions_cost = agg_emissions_cost + (tech_emissions_cost * share)
 
     else:
         # (3) At a node without techs -- Emissions Cost from Non-Supply children

@@ -63,7 +63,7 @@ import CIMS.data_processing.source.nrcan.ceud.transportation_passenger.transport
 
 import CIMS.data_processing.sector.transportation_passenger_calibration as _calibration_mod
 
-import CIMS.data_processing.source.energy_prices.energy_price_multipliers as _energy_price_mod
+import CIMS.data_processing.source.energy_prices.load as _energy_price_mod
 
 import CIMS.data_processing.source.cer.cer_resd_demand as _cer_resd_mod
 
@@ -832,7 +832,7 @@ def main() -> dict[str, pl.DataFrame]:
         how='diagonal_relaxed',
     )
 
-    multipliers = pl.from_pandas(_energy_price_mod.main())
+    multipliers = pl.from_pandas(_energy_price_mod.load_multipliers())
     print(f'  Transportation passenger data: {len(tp):,} rows, '
           f'regions: {sorted(tp["province"].unique().to_list())}')
 

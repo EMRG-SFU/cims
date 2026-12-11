@@ -372,6 +372,14 @@ def _(model_path, update_files):
         for _kind in ('fitted_fics', 'extended_fics', 'fitted_lifetimes')  # extended_fics after fitted_fics (extend_fics.py)
     ]
 
+    ### CER calibration residual (CER only, off by default)
+    # Loads the Calibration Residual nodes written by src/CIMS/calibration/cer_residual.py
+    # (data/model/calibration/fitted/cer_residual/). Recompute them in the
+    # "CER calibration residual" cell after the run.
+    use_cer_residual = False
+    if use_cer_residual:
+        calibration_outputs.append('cer_residual')
+
     # Each entry below is (folder, [file/subfolder names]); merging just means
     # appending the list onto update_files[folder], creating it if needed.
     for _path, _files in [
@@ -478,6 +486,19 @@ def _(model, scenario_name):
 
     results_path = str(paths.RESULTS / scenario_name)
     return (results_path,)
+
+
+@app.cell
+def _(model, results_path):
+    #################### CER calibration residual (CER only, off by default) ####################
+    # Compares the run's sector energy (by fuel) and emissions (by gas) with the calibration data
+    # and writes the residual table plus the residual model inputs, for the sectors, regions and
+    # years in this run only. Works whether or not use_cer_residual is on (the residual node's
+    # own contribution is taken out first). Load the new inputs on the next run with use_cer_residual.
+    compute_cer_residual = False
+    if compute_cer_residual:
+        from CIMS.calibration.cer_residual import compute_residuals
+        compute_residuals(model, table_path=f"{results_path}/cer_residuals.csv")
 
 
 @app.cell

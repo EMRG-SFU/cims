@@ -1,10 +1,10 @@
 # CER source files
 
-`cer_source_files.py` turns the Canada's Energy Future (CEF) open-data files in `data/extracted/gov-can/cer/` into the versions the pipeline reads, in `data/processed/gov-can/cer/`. It keeps CER's file names, so `find_cer_file()` finds them the same way. Run it after `deflator_exchange` and before `energy_prices`; `process_source_data.py` does this.
+`cer_source_files.py` turns the Canada's Energy Future (CEF) open-data files in `data/extracted/gov-can/cer/` into the versions the pipeline reads, in `data/processed/gov-can/cer/`. It keeps CER's file names, so `find_cer_file()` finds them the same way. Run it after `deflator_exchange`; `process_source_data.py` does this. The energy price build (`source/energy_prices/`) reads CER's own files in `extracted/`, not these.
 
 | File | What changes |
 |---|---|
-| `end-use-prices-<edition>.csv` | Carbon costs removed, 2000 to 2004 back-cast, and columns renamed to the layout `energy_prices.py` and `energy_price_multipliers.py` read |
+| `end-use-prices-<edition>.csv` | Carbon costs removed, 2000 to 2004 back-cast, and columns renamed (the layout the retired energy price scripts read) |
 | `end-use-prices_carbon-<edition>.csv` | New audit table: price before and after removal, each carbon component, the emission factor, and the method used for each row |
 | `end-use-demand-<edition>.csv` | 2000 to 2004 added |
 | `benchmark-prices-<edition>.csv` | 2000 to 2004 added |

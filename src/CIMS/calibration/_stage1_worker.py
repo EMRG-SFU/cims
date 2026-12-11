@@ -125,6 +125,7 @@ def main(in_path, out_path):
                 'final': result['final'],
                 'changed': result['changed'],
                 'lifetimes': result['lifetimes'],
+                'policy_driven': result['policy_driven'],
             }
             with _OutputLock(out_dir):
                 write_lifetimes(model, node, out_dir, include_subtree=False)
@@ -136,6 +137,7 @@ def main(in_path, out_path):
                 'final': sum(r['end'] for r in result.values()),
                 'final_baseline': sum(r['start'] for r in result.values()),
                 'changed': {},
+                'policy_driven': list(result.policy_driven),
             }
             with _OutputLock(out_dir):
                 write_fics(model, node, out_dir, include_subtree=False)

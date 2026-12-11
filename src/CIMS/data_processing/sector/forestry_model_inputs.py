@@ -21,7 +21,7 @@ Activity demand  (service_provide levels)
     fixed structural parameter already present in the fixed data CSVs.
 
 Energy price multipliers  (price_mult rows)
-    pipeline/source/energy_prices/energy_price_multipliers.py  (called directly via main())
+    source/energy_prices/price_projection.py output (read via energy_prices.load)
     Energies applied: Diesel, Electricity (matching Transport technologies).
 
 Output columns
@@ -39,7 +39,7 @@ from CIMS.data_processing.utils.flatten_fixed_data import read_fixed_data_folder
 
 import CIMS.data_processing.source.activity.emissions_drivers as _emissions_mod
 
-import CIMS.data_processing.source.energy_prices.energy_price_multipliers as _energy_price_mod
+import CIMS.data_processing.source.energy_prices.load as _energy_price_mod
 
 import CIMS.data_processing.source.cer.cer_resd_demand as _cer_resd_mod
 
@@ -107,7 +107,7 @@ def _build_price_mult_rows(multipliers: pl.DataFrame, valid_regions: list[str]) 
     All Forestry energies flow through directly; the energy name is used
     as the Target so no manual fuel mapping is required.
 
-    energy_price_multipliers.py generates a Forestry multiplier for every
+    price_projection.py writes a Forestry multiplier for every
     CIMS region (with a BC fallback for YT/NT/NU), regardless of whether
     that region has a Forestry sector at all. Restricting to valid_regions
     (regions with Forestry fixed structural data) avoids emitting a
@@ -201,7 +201,7 @@ def main() -> pl.DataFrame:
     print(f'  Rows: {len(total_emissions):,}')
 
     print('Building energy price multiplier rows...')
-    multipliers = pl.from_pandas(_energy_price_mod.main())
+    multipliers = pl.from_pandas(_energy_price_mod.load_multipliers())
     price_rows = _build_price_mult_rows(multipliers, valid_regions)
     print(f'  Rows: {len(price_rows):,}')
 

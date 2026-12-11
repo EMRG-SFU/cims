@@ -19,6 +19,10 @@ Energy demand  (calibration_quantity_requested)
 Heating and water heating technologies  (calibration_market_share_total)
     residential.py                → CEUD-derived market shares with projections;
                                     one DataFrame per province/territory
+    residential_vintage_mix.py    → heating shares per vintage bin: older bins
+                                    lean to oil, wood and low-efficiency
+                                    furnaces, newer bins to high efficiency;
+                                    heat-weighted sum over bins = CEUD's mix
 
 Output columns
 --------------
@@ -47,6 +51,7 @@ from CIMS.data_processing.utils.calibration_helpers import (
     empty_df,
 )
 from CIMS.data_processing.utils.output_builder import write_per_region_csvs
+from CIMS.data_processing.sector.residential_vintage_mix import vintage_heating_shares, share_lookup
 
 # ── configuration ─────────────────────────────────────────────────────────────
 OUTPUT_DIR = paths.CALIBRATION_TARGETS / 'residential'
@@ -80,8 +85,14 @@ def _build_heating_techs(ceud_results: dict[str, pl.DataFrame]) -> pl.DataFrame:
     """Extract heating technology market shares from CEUD data.
 
     BC exports both Marine and Cold climate; all other provinces export Cold only.
+    Each vintage bin gets its own mix (residential_vintage_mix); bins it does
+    not cover keep the CEUD mix.
     """
     rows: list[dict] = []
+    bin_share = share_lookup(vintage_heating_shares(ceud_results))
+
+    def _value(prov, density, climate, vint, tech, year, value):
+        return bin_share.get((prov, density, climate.lower(), vint, tech, int(year)), value)
 
     for prov_code, df in ceud_results.items():
         prov   = prov_code.upper()
@@ -101,6 +112,7 @@ def _build_heating_techs(ceud_results: dict[str, pl.DataFrame]) -> pl.DataFrame:
             for vint in lowmed_vintages:
                 for tech in _get_categories(df, lowmed_var):
                     for year, value in _get_series(df, lowmed_var, tech).items():
+                        value = _value(prov, 'LowMed Density', climate_label, vint, tech, year, value)
                         rows.append({
                             'Branch':      (f'CIMS.CAN.{prov}.Residential.Dwellings.Building Type'
                                             f'.LowMed Density.Vintage.{vint} Bldg Code'
@@ -123,6 +135,7 @@ def _build_heating_techs(ceud_results: dict[str, pl.DataFrame]) -> pl.DataFrame:
             for vint in high_vintages:
                 for tech in _get_categories(df, high_var):
                     for year, value in _get_series(df, high_var, tech).items():
+                        value = _value(prov, 'High Density', climate_label, vint, tech, year, value)
                         rows.append({
                             'Branch':      (f'CIMS.CAN.{prov}.Residential.Dwellings.Building Type'
                                             f'.High Density.Vintage.{vint} Bldg Code'

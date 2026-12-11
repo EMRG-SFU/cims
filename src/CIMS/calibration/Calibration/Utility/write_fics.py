@@ -104,7 +104,11 @@ def write_rows_by_region(rows, outputDir, name, nodes_written):
         region_file = os.path.join(region_dir, f"{name}_{region.lower()}.csv")
 
         if os.path.exists(region_file):
-            existing_df = pd.read_csv(region_file)
+            # Read as text so other nodes' rows are written back exactly as they were:
+            # a blank Year anywhere (a row that applies to every year) would otherwise
+            # make pandas read Year as float and write 2000 back as "2000.0", which
+            # the model doesn't read as a year, silently dropping those rows.
+            existing_df = pd.read_csv(region_file, dtype=str, keep_default_na=False)
             existing_df = existing_df[~existing_df["Branch"].isin(nodes_written)]
             combined_df = pd.concat([existing_df, region_df], ignore_index=True)
         else:

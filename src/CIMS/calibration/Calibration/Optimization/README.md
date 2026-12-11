@@ -85,8 +85,35 @@ that band and jump by 100+ between years. There are two tie-breakers:
   doesn't care about the level. Use it when the goal is a steady series.
   Setting `smooth_passes=2` or more anchors each year to both of its neighbours.
 
-`pin_reference` (hold one tech at FIC 0) is kept for experiments only. It
-measured badly.
+### Anchoring the level (`anchor`, on by default)
+
+A tech's weight is `T(lcc)^-v`, so shares depend only on *ratios* of `T(lcc)`.
+Multiplying every `T(lcc)` at a node by the same factor leaves the shares
+unchanged, so each year's fit has a whole family of FIC sets with the same
+shares, and the fit lands on one by accident. Ontario commercial gas furnaces
+came out at about −50, which made projections about six times as sensitive to
+cost changes as their financial costs imply.
+
+After each year's fit, `anchor=True` rescales the FICs so the **anchor tech**
+(the largest average target share over 2017–2023) has a FIC of 0. The shares
+don't change. At retrofit nodes the rescale isn't exact, so where the L1 moves
+by more than 0.001 a short `least_squares` polish runs with the anchor held at
+0. A tech whose competition LCC without its FIC is below half its financial LCC
+(cogeneration with electricity revenue, say) is passed over for the next one.
+Each year's result records `anchor`, `anchor_lambda`, `end_unanchored`,
+`end_rescaled`, and `polished`. `anchor=False` keeps the unanchored fit.
+
+This replaces `pin_reference`, which held the base-year leader at FIC 0 during
+the fit and fitted badly. The module docstring explains why.
+
+### Pandemic years at travel-mode nodes
+
+At travel-mode nodes (mode choice and the bus nodes), the fit holds the 2019
+FICs through 2020 and 2021 instead of fitting them, then runs and scores those
+years as usual. Travel fell so far that the fit had little to work with, and
+some years came out at exactly 0. The FIC extension also leaves 2020 and 2021
+out of its window at these nodes. Set `pandemic_years=()` to fit every year,
+and see `Calibration/pandemic_years.py` for which nodes count.
 
 ### What a FIC can't fix
 
@@ -141,6 +168,9 @@ Shared by all the FIC fitters (`**fit_kwargs`):
 | `solver` | `'least_squares'` | `'lbfgsb'` is the old behaviour. |
 | `ridge` | `0.0` | Preference for small FICs. Scale it to the node (see above). |
 | `smooth`, `smooth_passes` | `0.0`, `1` | Penalty on year-to-year movement. |
+| `anchor` | `True` | Rescale each year's FICs so the anchor tech's FIC is 0 (see above). Also `anchor_window`, `anchor_guard`, `anchor_polish_tol`. |
+| `pandemic_years`, `travel_mode_nodes` | `(2020, 2021)`, mode and bus nodes | Years held at the year before's FICs at travel-mode nodes. |
+| `policy_warning` | `True` | Warns (`PolicyDrivenShareWarning`, and a line in the log) about a tech with a share under `policy_share_max` (0.1%) in every fitted year whose fitted FIC lowers its competition LCC by more than `policy_fic_ratio` (1×) its annualized capital cost. Hydrogen demonstration buses are the example. The warning asks you to consider whether its historical market shares should be set by a policy, to avoid including it in the FIC fit. Flagged techs are on `result.policy_driven`. |
 | `zero_targets` | `'freeze'` | For techs with a target of 0. `'freeze'` suppresses them once to `suppress_floor` and holds them fixed. `'free'` optimizes them like other techs, which chases infinity and is slow. `'drop'` leaves their FIC at 0. |
 | `skip_retrofits` | `'auto'` | Skips `calc_retrofits` (~40% of an evaluation) only when `retrofit_existing_max` is 0 everywhere, so the result is unchanged. |
 | `scale_by_output` | `False` | Turn this on at nodes with large `output` (e.g. Mode.Urban, ~20,000). Without it, the FICs needed are around 1e7 and the solver stalls at the clipped seed. |
