@@ -3,7 +3,7 @@ h2-dri-eaf,shaft-furnace_electrolytic-hydrogen,electric-arc-furnace_reduced-iron
 h2-dri-eaf,shaft-furnace_electrolytic-hydrogen,shaft-furnace_hydrogen-direct-reduction,1.05,,1.05 t DRI per t steel: the whole plant's 1.5 t pellets over 1.43 t pellets per t DRI
 h2-dri-eaf,shaft-furnace_electrolytic-hydrogen,electrolyzer_low-temperature-central,7.17,hydrogen,1.05 x 6.824 GJ hydrogen per t DRI
 h2-dri-eaf,shaft-furnace_electrolytic-hydrogen,storage-cavern_hydrogen,7.17,,"upper bound: all hydrogen through buffer storage (HYBRIT plans rock-cavern storage); about 39 $/t-yr of capital, so not a major missing component"
-open-pit-coal-haulage,mine_open-pit-coal,haul-truck_diesel,12.8,,about 12.8 t of overburden and coal moved per t coal: the whole mine's diesel less excavation (0.29 GJ/t) over the truck's 0.0226 GJ/t (judgement)
+open-pit-coal-haulage,mine_open-pit-coal,haul-truck_diesel,24.8,,about 25 t of overburden and coal moved per t coal: the whole mine's diesel less excavation (0.29 GJ/t) over the truck's 0.0117 GJ per t moved (judgement; 12.8 at the per-t-ore 0.0226 until 2026-12-14)
 underground-coal-services,mine_underground-coal,hoist,1,,hoisting per t coal
 underground-coal-services,mine_underground-coal,fan_mine-ventilation,1,,ventilation per t coal
 electrolytic-ammonia,reactor_haber-bosch-electrolytic,reactor_haber-bosch-loop,1,,"synthesis loop with air separation, buying hydrogen"

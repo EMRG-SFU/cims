@@ -291,17 +291,16 @@ haul-truck_battery-electric,<sector>.mining.service.mine-haulage.underground,ext
 haul-truck_battery-electric,<sector>.crude-oil.service.mine-haulage,oil-sands-mining-and-extraction,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_diesel,<sector>.coal-mining.service.mine-haulage,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_diesel,<sector>.mining.service.mine-haulage.open-pit,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
-haul-truck_diesel,<sector>.mining.service.mine-haulage.underground,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_diesel,<sector>.crude-oil.service.mine-haulage,oil-sands-mining-and-extraction,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_dual-fuel,<sector>.coal-mining.service.mine-haulage,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30); surface haulage only
 haul-truck_dual-fuel,<sector>.mining.service.mine-haulage.open-pit,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30); surface haulage only
 haul-truck_dual-fuel,<sector>.crude-oil.service.mine-haulage,oil-sands-mining-and-extraction,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30); surface haulage only
 haul-truck_hydrogen-fuel-cell,<sector>.coal-mining.service.mine-haulage,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_hydrogen-fuel-cell,<sector>.mining.service.mine-haulage.open-pit,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
-haul-truck_hydrogen-fuel-cell,<sector>.mining.service.mine-haulage.underground,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_trolley-assist,<sector>.coal-mining.service.mine-haulage,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_trolley-assist,<sector>.mining.service.mine-haulage.open-pit,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_trolley-assist,<sector>.mining.service.mine-haulage.underground,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
+haul-truck_underground-diesel,<sector>.mining.service.mine-haulage.underground,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30); underground ramp haulage in place of the open-pit diesel and fuel-cell trucks (Brad 2026-12-14 (haulage per t moved))
 heat-exchanger_aseptic-uht,<sector>.light-industrial.service.heat.process-heating,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 heat-exchanger_steam-heated,<sector>.light-industrial.service.heat.process-heating,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 heat-exchanger_steam-heated_efficiency-strong,<sector>.light-industrial.service.heat.process-heating,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
