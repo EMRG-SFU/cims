@@ -113,12 +113,33 @@ def archetypes_at(node_template: str) -> list[str]:
     return sorted(hier.loc[(hier['branch'] == node_template) & (hier['technology'] != ''), 'technology'])
 
 
-def param(archetype: str, parameter: str, target: str = '') -> float | None:
+@lru_cache(maxsize=1)
+def _param_index() -> dict[tuple[str, str, str], float]:
+    """(archetype, parameter, target) -> central value of the first matching row."""
     p = _tables()[0]
-    hit = p[(p['archetype'] == archetype) & (p['parameter'] == parameter) & (p['target'] == target)]
-    if hit.empty or pd.isna(hit['central_f'].iloc[0]):
+    idx = {}
+    for key, v in zip(zip(p['archetype'], p['parameter'], p['target']), p['central_f']):
+        idx.setdefault(key, v)
+    return idx
+
+
+def param(archetype: str, parameter: str, target: str = '') -> float | None:
+    v = _param_index().get((archetype, parameter, target))
+    if v is None or pd.isna(v):
         return None
-    return float(hit['central_f'].iloc[0])
+    return float(v)
+
+
+@lru_cache(maxsize=1)
+def _service_requests_by_archetype() -> dict[str, pd.DataFrame]:
+    sr = _tables()[1]
+    return {a: g for a, g in sr.groupby('archetype', sort=False)}
+
+
+def service_requests_of(archetype: str) -> pd.DataFrame:
+    """archetype-service-request.csv rows for one archetype, in file order."""
+    g = _service_requests_by_archetype().get(archetype)
+    return g if g is not None else _tables()[1].iloc[0:0]
 
 
 VARIANT_FILE = paths.CONFIG / 'model-parameter' / 'fuel-variant.csv'
@@ -274,8 +295,9 @@ def tech_rows(node_template: str, region: str, sector: str, head: str,
                 continue
             r('service_request', q / k, unit='GJ', target=tgt, source=f'{src}; specific-energy-consumption[{carrier}]')
         # requests to the sector's own nodes (machine drive and others)
-        reqs = sr[(sr['archetype'] == a) & sr['node'].str.startswith(sector_prefix)
-                  & ((sr['at-node'] == '') | (sr['at-node'] == node_template))]
+        reqs = service_requests_of(a)
+        reqs = reqs[reqs['node'].str.startswith(sector_prefix)
+                    & ((reqs['at-node'] == '') | (reqs['at-node'] == node_template))]
         for _, q in reqs.iterrows():
             if pd.isna(q['quantity_f']) or q['quantity_f'] == 0:
                 continue

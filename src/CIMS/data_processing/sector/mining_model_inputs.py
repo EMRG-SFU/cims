@@ -285,16 +285,7 @@ def _main_hierarchy() -> pl.DataFrame:
         rename = _structure.rename_map(region)
         renamed = price_rows.filter(pl.col('Region') == region).with_columns(
             pl.col('Branch').replace(rename), pl.lit(h.SECTOR).alias('Sector'))
-        rows = [_structure.row(f'CIMS.CAN.{region}', region, h.SECTOR, 'service_request', 1.0, type_='Region',
-                               target=h.head(region), unit='sector',
-                               source='M13: the region requests the mining head at 1; the products carry their own units')]
-        rows += h.node_rows(region)
-        rows.append(_structure.row(h.head(region), region, h.SECTOR, 'service_request', 1.0, type_='Sector',
-                                   target=f'{h.head(region)}.product', unit='sector', source='M13'))
-        rows += h.product_request_rows(region, log)
-        rows += h.feedstock_rows(region, log)
-        rows += h.tech_rows(region, log)
-        rows = h.prune(rows, region, log)
+        rows = h.region_rows(region, log)   # shared with mining_calibration (M45)
         parts += [pl.DataFrame(rows, schema=schema), renamed.cast(pl.Utf8)]
         print(f'  {region}: {sum(len(p) for p in parts[-2:]):,} rows')
     output = pl.concat(parts, how='vertical_relaxed').select(OUTPUT_COLS)

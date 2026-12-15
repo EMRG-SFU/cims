@@ -128,13 +128,11 @@ def main() -> pl.DataFrame:
     if _structure.on_hierarchy(SECTOR_NAME):
         from CIMS.data_processing.sector import mining_hierarchy as h
         estimated = h.estimated_share_rows(h.regions())
-        built = paths.MODEL_SECTOR / 'mining'
-        if built.is_dir():
-            # only nodes the model files have (mining_model_inputs prunes unrequested ones)
-            names = set()
-            for f in built.glob('mining_*.csv'):
-                names |= set(pl.read_csv(f, infer_schema_length=0, columns=['Branch'])['Branch'].to_list())
-            estimated = estimated.filter(pl.col('Branch').is_in(list(names)))
+        # only nodes the model files have: the model build prunes nodes nothing requests.
+        # built_branches runs the same region_rows the model build does, in memory, so this
+        # step does not read data/model/sector/mining and cannot disagree with it (M45)
+        names = set().union(*(h.built_branches(r) for r in h.regions()))
+        estimated = estimated.filter(pl.col('Branch').is_in(list(names)))
         write_per_region_csvs(estimated, ESTIMATED_DIR, 'mining')
         print(f'  Estimated shares: {estimated.height:,} rows → {ESTIMATED_DIR}')
 

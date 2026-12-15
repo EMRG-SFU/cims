@@ -319,9 +319,9 @@ def _usable(tech: str, region: str, node_template: str) -> bool:
 
 @lru_cache(maxsize=None)
 def _own_requests(a: str, node_template: str, region: str, year: int | None = None) -> tuple:
-    sr = tx._tables()[1]
-    r = sr[(sr['archetype'] == a) & sr['node'].str.startswith(HEAD_T + '.')
-           & ((sr['at-node'] == '') | (sr['at-node'] == node_template))]
+    r = tx.service_requests_of(a)
+    r = r[r['node'].str.startswith(HEAD_T + '.')
+          & ((r['at-node'] == '') | (r['at-node'] == node_template))]
     out = []
     for n, q in zip(r['node'], r['quantity_f']):
         if pd.isna(q) or q == 0:
@@ -1189,3 +1189,28 @@ def prune(rows: list[dict], region: str, log: list) -> list[dict]:
     drop = {b for b, c in comp.items() if c == 'Fixed Ratio' and b not in keep_parent
             and b not in {r['Target'] for r in rows if r['Parameter'] == 'service_request'}}
     return [r for r in rows if r['Branch'] not in drop]
+
+
+# ── one region's model rows: the single definition of what is built ─────────
+
+def region_rows(region: str, log: list) -> list[dict]:
+    """Every mining row of one region's model file except the price multipliers, pruned.
+
+    mining_model_inputs writes these; built_branches reads the node list from the same
+    call, so the calibration files can never name a node the model files lack (M45)."""
+    rows = [st.row(f'CIMS.CAN.{region}', region, SECTOR, 'service_request', 1.0, type_='Region',
+                   target=head(region), unit='sector',
+                   source='M13: the region requests the mining head at 1; the products carry their own units')]
+    rows += node_rows(region)
+    rows.append(st.row(head(region), region, SECTOR, 'service_request', 1.0, type_='Sector',
+                       target=f'{head(region)}.product', unit='sector', source='M13'))
+    rows += product_request_rows(region, log)
+    rows += feedstock_rows(region, log)
+    rows += tech_rows(region, log)
+    return prune(rows, region, log)
+
+
+@lru_cache(maxsize=None)
+def built_branches(region: str) -> frozenset:
+    """Branches the region's model file has (region_rows), for the calibration files."""
+    return frozenset(r['Branch'] for r in region_rows(region, []))
