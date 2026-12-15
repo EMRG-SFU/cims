@@ -287,7 +287,6 @@ grinding-mill_stirred,<sector>.mining.service.milling,comminution,,,,narrowed in
 grinding-mill_vertical-roller,<sector>.industrial-minerals.product.cement.grinding,cement-grinding-and-blending,,,,cement-and-lime/cement-grinding-and-blending: every leaf of the end use
 haul-truck_battery-electric,<sector>.coal-mining.service.mine-haulage,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_battery-electric,<sector>.mining.service.mine-haulage.open-pit,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
-haul-truck_battery-electric,<sector>.mining.service.mine-haulage.underground,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_battery-electric,<sector>.crude-oil.service.mine-haulage,oil-sands-mining-and-extraction,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_diesel,<sector>.coal-mining.service.mine-haulage,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_diesel,<sector>.mining.service.mine-haulage.open-pit,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
@@ -299,8 +298,9 @@ haul-truck_hydrogen-fuel-cell,<sector>.coal-mining.service.mine-haulage,extracti
 haul-truck_hydrogen-fuel-cell,<sector>.mining.service.mine-haulage.open-pit,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_trolley-assist,<sector>.coal-mining.service.mine-haulage,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_trolley-assist,<sector>.mining.service.mine-haulage.open-pit,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
-haul-truck_trolley-assist,<sector>.mining.service.mine-haulage.underground,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30)
 haul-truck_underground-diesel,<sector>.mining.service.mine-haulage.underground,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30); underground ramp haulage in place of the open-pit diesel and fuel-cell trucks (Brad 2026-12-14 (haulage per t moved))
+haul-truck_underground-battery,<sector>.mining.service.mine-haulage.underground,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30); underground in place of the open-pit battery trucks (Brad 2026-12-14 (underground haulage))
+haul-truck_underground-trolley,<sector>.mining.service.mine-haulage.underground,extraction-and-haulage,,,,haulage archetypes sit only on the mine-haulage nodes (2026-09-30); underground in place of the open-pit trolley-assist trucks (Brad 2026-12-14 (underground haulage))
 heat-exchanger_aseptic-uht,<sector>.light-industrial.service.heat.process-heating,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 heat-exchanger_steam-heated,<sector>.light-industrial.service.heat.process-heating,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
 heat-exchanger_steam-heated_efficiency-strong,<sector>.light-industrial.service.heat.process-heating,thermal-processing,process heat,GJ,process-heat,node-split review 2026-10-22 (database/reviews/node-split-review_2026-10-22.csv)
