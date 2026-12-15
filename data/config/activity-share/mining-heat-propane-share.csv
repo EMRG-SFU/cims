@@ -1,0 +1,7 @@
+region,product,share,grade,basis
+all,uranium,1.0,derived,"Northern Saskatchewan uranium sites have no gas supply and heat with propane (GHGRP; Cameco: Scope 1 is mostly propane and natural gas for heating) (M28)"
+all,metal,0.6,judgement,"Gold and base-metal mines (M34, Brad 2026-12-11): CEEDC 21222 and 21223 burned 1.8-2.4 PJ of propane a year in 2005-2022 against 2.4-6.2 PJ of natural gas. With the 0.1 GJ/t heating request, 0.6 of metal mine heat on propane gives about 1.6-2.1 PJ, near CEEDC's propane; remote mines (northern ON and QC, MB, BC, NL) are off the gas network, while Sudbury, Timmins, and Abitibi mines can take gas"
+NT,metal,1.0,judgement,no gas supply
+NU,metal,1.0,judgement,no gas supply
+YT,metal,1.0,judgement,no gas supply
+NL,metal,1.0,judgement,no natural gas network (M35)

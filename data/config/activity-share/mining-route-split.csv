@@ -1,0 +1,37 @@
+﻿region,product,route,2000,2010,2015,2020,2024,grade,basis
+BC,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,0.988,0.988,0.988,0.988,0.988,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+BC,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,0.012,0.012,0.012,0.012,0.012,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+AB,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,0.988,0.988,0.988,0.988,0.988,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+AB,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,0.012,0.012,0.012,0.012,0.012,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+NS,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,0.988,0.988,0.988,0.988,0.988,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+NS,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,0.012,0.012,0.012,0.012,0.012,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+NT,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,0.988,0.988,0.988,0.988,0.988,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+NT,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,0.012,0.012,0.012,0.012,0.012,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+NU,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,0.988,0.988,0.988,0.988,0.988,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+NU,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,0.012,0.012,0.012,0.012,0.012,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+YT,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,0.988,0.988,0.988,0.988,0.988,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+YT,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,0.012,0.012,0.012,0.012,0.012,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+SK,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,0.943,0.943,0.943,0.943,0.943,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+SK,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,0.057,0.057,0.057,0.057,0.057,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+MB,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,0.0,0.0,0.0,0.0,0.0,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+MB,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,1.0,1.0,1.0,1.0,1.0,legacy,"legacy fixed data, Mining.Final Product -> Metal Open Pit / Metal Underground (2000)"
+NB,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,0,0,0,0,0,judgement,Brunswick and Caribou: underground
+NB,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,1,1,1,1,1,judgement,as above
+ON,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,0.6,0.6,0.75,0.75,0.8,judgement,"NRCan Table 31 (2005): national metal ore 24% underground; with MB and NB underground, ON and QC are about 40% underground in 2005. Detour Lake (2013-), Canadian Malartic (2011-), and Cote (2024-) open pits raise the open-pit share after"
+ON,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,0.4,0.4,0.25,0.25,0.2,judgement,"NRCan Table 31 (2005): national metal ore 24% underground; with MB and NB underground, ON and QC are about 40% underground in 2005. Detour Lake (2013-), Canadian Malartic (2011-), and Cote (2024-) open pits raise the open-pit share after"
+QC,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,0.6,0.6,0.75,0.75,0.75,judgement,as ON (Canadian Malartic open pit 2011-)
+QC,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,0.4,0.4,0.25,0.25,0.25,judgement,as ON (Canadian Malartic open pit 2011-)
+NL,<sector>.mining.product.metal,<sector>.mining.product.metal.open-pit,1,1,1,1,0,judgement,"Voisey's Bay Ovoid open pit to about 2021, then underground"
+NL,<sector>.mining.product.metal,<sector>.mining.product.metal.underground,0,0,0,0,1,judgement,as above
+SK,<sector>.mining.product.potash,<sector>.mining.product.potash.conventional,0.81,0.83,0.83,0.77,0.78,derived,1 less the solution share
+SK,<sector>.mining.product.potash,<sector>.mining.product.potash.solution,0.19,0.17,0.17,0.23,0.22,derived,"Solution mines' share of Saskatchewan KCl: Belle Plaine (Mosaic, about 2.3-3.0 Mt KCl; Mosaic 10-K 2025: 3.0 Mt operational capacity), Patience Lake (Nutrien, about 0.2-0.3 Mt), and Bethune (K+S, from 2017, about 2 Mt by 2020) against SK production (K2O / 0.61): 2.7 of 14.0 Mt in 2000, 2.6 of 15.1 in 2010, 3.1 of 18.0 in 2015, 5.2 of 22.5 in 2020, 5.5 of 24.8 in 2024. Plant figures judged from company reports; see config/activity-share/mining-project.csv (Brad 2026-12-10, mining plan open item 12). Was 0.2 in every year."
+NB,<sector>.mining.product.potash,<sector>.mining.product.potash.conventional,1,1,1,1,1,judgement,Penobsquis and Picadilly: conventional
+NB,<sector>.mining.product.potash,<sector>.mining.product.potash.solution,0,0,0,0,0,judgement,as above
+NT,<sector>.mining.product.diamond,<sector>.mining.product.diamond.open-pit,1,0.7,0.55,0.65,0.65,judgement,"Ekati and Diavik open pits; Diavik underground from 2010, Ekati Koala underground; Gahcho Kue open pit (2016-)"
+NT,<sector>.mining.product.diamond,<sector>.mining.product.diamond.underground,0,0.3,0.45,0.35,0.35,judgement,as above
+QC,<sector>.mining.product.diamond,<sector>.mining.product.diamond.open-pit,1,1,1,0.4,0.4,judgement,"Renard: open pit, then underground (2018-)"
+QC,<sector>.mining.product.diamond,<sector>.mining.product.diamond.underground,0,0,0,0.6,0.6,judgement,as above
+ON,<sector>.mining.product.diamond,<sector>.mining.product.diamond.open-pit,1,1,1,1,1,judgement,Victor (ON) and Jericho (NU): open pits
+ON,<sector>.mining.product.diamond,<sector>.mining.product.diamond.underground,0,0,0,0,0,judgement,as above
+NU,<sector>.mining.product.diamond,<sector>.mining.product.diamond.open-pit,1,1,1,1,1,judgement,Victor (ON) and Jericho (NU): open pits
+NU,<sector>.mining.product.diamond,<sector>.mining.product.diamond.underground,0,0,0,0,0,judgement,as above

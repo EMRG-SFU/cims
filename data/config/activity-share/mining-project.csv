@@ -1,0 +1,168 @@
+province,mine,operator,cims-product,commodities,naics,mine-type,processing,start,end,status-2025,interruptions,capacity,notes,source,grade
+NL,Carol Lake (IOC),Iron Ore Company of Canada (Rio Tinto),iron-ore,iron ore,21221,open pit,concentrator; pellet plant (12.5 Mt/y nominal),1962,,operating,,23.3 Mt/y concentrate,About 12 of 17 Mt of concentrate pelletized in the 2000s; about 9-10 Mt of pellets later,IOC website; NL government (Carol Project); Canadian Mining Journal,documented
+NL,Scully (Wabush Mines),Wabush Mines (Cliffs),iron-ore,iron ore,21221,open pit,concentrator; concentrate railed to the Pointe-Noire pellet plant (QC),1965,2014,closed (restarted by Tacora 2019),,6.3 Mt/y concentrate,Mine idled early 2014,Cliffs DEFA14A 2014; CBC 2014; NL government,documented
+NL,Scully (Tacora),Tacora Resources,iron-ore,iron ore,21221,open pit,concentrator (concentrate only),2019,,operating,creditor protection 2023-2024,about 6 Mt/y concentrate,Restart of the Wabush Scully mine,Claude recall,recall
+NL,James and Redmond (Schefferville area),Labrador Iron Mines,iron-ore,iron ore (direct-shipping),21221,open pit,crushing and screening,2011,2013,closed,,1-2 Mt/y,,Claude recall,recall
+NL,"Direct-shipping ore project (Timmins, Goodwood)",Tata Steel Minerals Canada,iron-ore,iron ore (direct-shipping),21221,open pit,crushing and screening; wet plant,2013,,operating,deposits straddle NL and QC near Schefferville,2-4 Mt/y,,Claude recall,recall
+NL,Voisey's Bay,Vale,metal,nickel; copper; cobalt,21223,"open pit (Ovoid) then underground (Reid Brook 2021-, Eastern Deeps)",concentrator; concentrate to Long Harbour (NL) from 2014,2005,,operating,,about 6000 t/d,Off grid: diesel,Claude recall,recall
+NL,Duck Pond,Aur Resources; Teck,metal,copper; zinc; silver; gold,21223,open pit and underground,concentrator,2006,2015,closed,,1800 t/d,Opened December 2006,NRCan CMY 2006 Table 1 (opening); closure Claude recall,documented (opening)
+NL,Ming,Rambler Metals and Mining,metal,copper; gold,21223,underground,"concentrator (Nugget Pond, then on site)",2012,2023,closed,care and maintenance 2022-2023,about 1250 t/d,,Claude recall,recall
+NL,Pine Cove,Anaconda Mining,metal,gold,21222,open pit,mill (Point Rousse),2010,2020,closed,,about 1300 t/d,,Claude recall,recall
+NL,Valentine,Calibre Mining (Marathon Gold); Equinox Gold,metal,gold,21222,open pit,mill,2024,,operating,pit wall failure 2025,about 7000 t/d,,Claude recall,recall
+NL,St. Lawrence fluorspar (AGS),Canada Fluorspar Inc.,other-non-metallic,fluorspar,212398,open pit,mill,2018,2022,care and maintenance,,,,Claude recall,recall
+NL,Beaver Brook,Beaver Brook Antimony Mine,metal,antimony,21229,underground,concentrator,2008,2012,care and maintenance,also 1997-1998,small,,Claude recall,recall
+NS,Touquoy,Atlantic Gold; St Barbara,metal,gold,21222,open pit,mill (carbon in leach),2017,2023,mining ended; stockpiles processed,,about 6000 t/d,,Claude recall,recall
+NS,Scotia (Gays River),Selwyn Resources; Acadian Mining,metal,zinc; lead,21223,underground,concentrator,2007,2009,closed,,,,Claude recall,recall
+NS,Milford gypsum quarry,National Gypsum,other-non-metallic,gypsum,212395,open pit,crushing; shipped by sea,1955,,operating,,several Mt/y,Among the largest gypsum quarries in the world,Claude recall,recall
+NS,Little Narrows gypsum,CGC (USG),other-non-metallic,gypsum,212395,open pit,crushing,1935,,,status after 2017 unknown,,End date to check,Claude recall,recall
+NS,Pugwash salt,"Windsor Salt (K+S, then Stone Canyon)",other-non-metallic,salt,212393,underground,crushing and screening,1959,,operating,,,,Claude recall,recall
+NB,Brunswick No. 12,Xstrata (Noranda),metal,zinc; lead; silver,21223,underground,concentrator,1964,2013,closed,,about 10000 t/d,,Claude recall,recall
+NB,Caribou,Trevali Mining; Blue Note Mining,metal,zinc; lead,21223,underground,concentrator,2007,2020,care and maintenance,Blue Note 2007-2008; Trevali 2015-2020,about 3000 t/d,,Claude recall,recall
+NB,Restigouche,Blue Note Mining,metal,zinc; lead,21223,open pit,trucked to the Caribou mill,2007,2008,closed,,,,Claude recall,recall
+NB,Penobsquis,PotashCorp (Nutrien),potash,potash; salt,212396,underground (conventional),mill,1983,2016,closed,brine inflows for years,about 0.8 Mt/y KCl,Also produced salt,Claude recall,recall
+NB,Picadilly,PotashCorp (Nutrien),potash,potash,212396,underground (conventional),mill,2014,2016,care and maintenance,,about 1.8 Mt/y KCl capacity,,Claude recall,recall
+QC,Mont-Wright,ArcelorMittal Mining Canada (Quebec Cartier Mining to 2006),iron-ore,iron ore,21221,open pit,concentrator; Port-Cartier pellet plant (9.3 Mt/y),1975,,operating,,24-26 Mt/y concentrate,Pellets: 9.2 of 12.9 Mt concentrate (2004); 9.1 Mt pellets and 8.9 Mt concentrate (2013); 8.7 and 14.5 (2020). Pellet plant from 1977 (leased from Sidbec-Normines to 1996),"ArcelorMittal 20-F 2010, 2013, 2015, 2018, 2020; NRCan CMY 2004 and 1996",documented
+QC,Fire Lake,ArcelorMittal Mining Canada,iron-ore,iron ore,21221,open pit,ore railed to the Mont-Wright concentrator,2006,,operating,seasonal until 2014,15.9 Mt crude ore in 2018,,"ArcelorMittal 20-F 2015, 2018; start year Claude recall",documented (operation)
+QC,Bloom Lake,Champion Iron (Cliffs 2011-2014; Consolidated Thompson 2010),iron-ore,iron ore,21221,open pit,concentrator (concentrate only),2010,,operating,idled late 2014 to February 2018,about 15 Mt/y concentrate after phase 2 (2022),,Cliffs 2014 capex release; Champion Iron; Claude recall,documented (idle period)
+QC,Pointe-Noire pellet plant,Wabush Mines (Cliffs),iron-ore,iron ore pellets,21221,,pellet plant for Wabush (NL) concentrate (about 6 Mt/y),1965,2013,closed,idled June 2013,about 6 Mt/y pellets,Not a mine; the model keeps its energy with the NL route,Cliffs news release 2013-03-11; DEFA14A 2014; USGS Minerals Yearbook 1988,documented
+QC,Lac Tio,Rio Tinto Fer et Titane,metal,ilmenite (titanium),21229,open pit,ore shipped to the Sorel-Tracy smelter,1950,,operating,,about 3 Mt/y ore,,Claude recall,recall
+QC,Canadian Malartic,Agnico Eagle (Osisko 2011-2014; with Yamana 2014-2023),metal,gold,21222,open pit; underground (Odyssey) from 2023,mill (55000 t/d),2011,,operating,,55000 t/d,,Claude recall,recall
+QC,LaRonde,Agnico Eagle,metal,gold; zinc; copper; silver,21222,underground,mill,1988,,operating,,about 7000 t/d,,Claude recall,recall
+QC,Goldex,Agnico Eagle,metal,gold,21222,underground,mill,2008,,operating,suspended October 2011 to 2013 (ground stability),about 7000 t/d,,Claude recall,recall
+QC,Lapa,Agnico Eagle,metal,gold,21222,underground,ore milled at LaRonde,2009,2018,closed,,about 1500 t/d,,Claude recall,recall
+QC,Casa Berardi,Hecla Mining (Aurizon to 2013),metal,gold,21222,underground and open pit,mill,1988,,operating,closed 1997; reopened November 2006,2200 t/d (2006),,NRCan CMY 2006 Table 1 (reopening); Claude recall,documented (reopening)
+QC,Éléonore,Newmont (Goldcorp to 2019),metal,gold,21222,underground,mill,2014,,operating,,about 7000 t/d,Owner after 2025 to check,Claude recall,recall
+QC,Westwood,IAMGOLD,metal,gold,21222,underground,Doyon mill,2014,,operating,suspended 2020 after seismic events,about 2400 t/d,,Claude recall,recall
+QC,Doyon,IAMGOLD,metal,gold,21222,underground and open pit,mill,1980,2009,closed,,,,Claude recall,recall
+QC,Mouska,IAMGOLD,metal,gold,21222,underground,Doyon mill,1991,2014,closed,,,,Claude recall,recall
+QC,Lamaque (Triangle),Eldorado Gold (Integra Gold to 2017),metal,gold,21222,underground,Sigma mill,2019,,operating,,about 2650 t/d,,Claude recall,recall
+QC,Beaufor,Richmont Mines; Monarch Gold,metal,gold,21222,underground,Camflo mill,1993,2019,care and maintenance,,,,Claude recall,recall
+QC,Kiena,Wesdome Gold Mines,metal,gold,21222,underground,mill,1981,,operating,reopened August 2006; closed 2013; reopened 2021,2000 t/d,,NRCan CMY 2006 Table 1 (2006 reopening); Claude recall,documented (2006 reopening)
+QC,East Amphi,Richmont Mines,metal,gold,21222,underground,Camflo mill,2006,2009,closed,,550 t/d,Opened February 2006; closure year to check,NRCan CMY 2006 Table 1,documented (opening)
+QC,Troilus,Inmet Mining,metal,gold; copper,21222,open pit,mill,1996,2010,closed,,about 18000 t/d,,Claude recall,recall
+QC,Joe Mann,Campbell Resources,metal,gold; copper,21222,underground,mill,1987,2007,closed,,,,Claude recall,recall
+QC,Bachelor,Metanor Resources; Bonterra Resources,metal,gold,21222,underground,mill,2012,2019,care and maintenance,,about 800 t/d,,Claude recall,recall
+QC,Raglan,Glencore (Xstrata; Falconbridge),metal,nickel; copper; PGM,21223,underground,concentrator,1997,,operating,,about 4000 t/d,"Off grid: diesel, with wind from 2014",Claude recall,recall
+QC,"Nunavik Nickel (Expo, Mesamax, Allammaq)",Canadian Royalties (Jilin Jien),metal,nickel; copper; PGM,21223,open pit and underground,concentrator,2013,,operating,,about 4500 t/d,Off grid: diesel,Claude recall,recall
+QC,Bracemac-McLeod,Glencore,metal,zinc; copper,21223,underground,Matagami concentrator,2013,2022,closed,,about 2500 t/d,,Claude recall,recall
+QC,Persévérance,Xstrata,metal,zinc; copper,21223,underground,Matagami concentrator,2008,2013,closed,,,,Claude recall,recall
+QC,Langlois,Breakwater Resources; Nyrstar,metal,zinc; copper; silver; gold,21223,underground,concentrator,1996,2012,closed,suspended 2000-2006 and 2008-2011; reopened October 2006,1500 t/d,,NRCan CMY 2006 Table 1 (reopening); Claude recall,documented (2006 reopening)
+QC,Louvicourt,Aur Resources,metal,copper; zinc,21223,underground,concentrator,1994,2005,closed,,,,Claude recall,recall
+QC,Bouchard-Hébert,Breakwater Resources,metal,zinc; copper,21223,underground,concentrator,1995,2005,closed,,,,Claude recall,recall
+QC,Selbaie,BHP Billiton,metal,zinc; copper; silver; gold,21223,open pit,concentrator,1981,2004,closed,,,,Claude recall,recall
+QC,Niobec,Magris Performance Materials (IAMGOLD to 2015),metal,niobium,21229,underground,concentrator and converter,1976,,operating,,about 7000 t/d,,Claude recall,recall
+QC,North American Lithium (Québec Lithium),Sayona Mining and Piedmont Lithium,metal,lithium (spodumene),21229,open pit,concentrator,2013,,operating,2013-2014 (Québec Lithium); 2017-2019; restarted 2023,about 3500 t/d,,Claude recall,recall
+QC,Renard,Stornoway Diamonds,diamond,diamonds,212392,open pit then underground,dense-media separation plant,2016,2023,care and maintenance (October 2023),commercial production December 2016; brief COVID halt 2020,about 1.6 Mt/y ore,"Off grid: LNG gensets (16 MW, 8 Cat G3520C) and LNG for heating; Quebec's only diamond mine",Wikipedia; Cat case study; Énergir; Mining Technology 2023; Stornoway 2013 feasibility,documented
+QC,Lac-des-Îles graphite,Imerys (Timcal),other-non-metallic,graphite,212398,open pit,mill,1989,,,end date to check,,The model's other non-metallic route,Claude recall,recall
+QC,Jeffrey (Asbestos),JM Asbestos,other-non-metallic,chrysotile asbestos,212394,open pit,mill,1881,2012,closed,,,,Claude recall,recall
+QC,"Lac d'Amiante (Black Lake, Bell)",LAB Chrysotile,other-non-metallic,chrysotile asbestos,212394,open pit,mill,1958,2011,closed,,,,Claude recall,recall
+QC,Seleine (Îles-de-la-Madeleine),Mines Seleine (K+S Windsor Salt),other-non-metallic,salt,212393,underground,crushing and screening,1983,,operating,,,,Claude recall,recall
+ON,Red Lake (Red Lake and Campbell complexes),Evolution Mining (Goldcorp to 2020),metal,gold,21222,underground,mills,1948,,operating,,about 3000 t/d,,Claude recall,recall
+ON,Musselwhite,Orla Mining (2025); Newmont; Goldcorp,metal,gold,21222,underground,mill,1997,,operating,shaft conveyor fire 2019; restart 2020,about 4000 t/d,,Claude recall,recall
+ON,"Porcupine (Hoyle Pond, Hollinger, Borden, Dome)",Discovery Silver (2025); Newmont; Goldcorp,metal,gold,21222,underground and open pit,Dome mill,1910,,operating,Dome underground closed 2017; Hollinger pit 2014-2020; Borden 2019-,about 10000 t/d,,Claude recall,recall
+ON,Williams (Hemlo),Barrick,metal,gold,21222,open pit and underground,mill,1985,,operating,,about 10000 t/d,,Claude recall,recall
+ON,David Bell (Hemlo),Barrick,metal,gold,21222,underground,Williams mill,1985,2014,closed,,,,Claude recall,recall
+ON,Young-Davidson,Alamos Gold (AuRico to 2013),metal,gold,21222,open pit (2012-2014) then underground,mill,2012,,operating,,about 8000 t/d,,Claude recall,recall
+ON,Island Gold,Alamos Gold (Richmont to 2017),metal,gold,21222,underground,mill,2007,,operating,,"about 1200 t/d, rising",,Claude recall,recall
+ON,Detour Lake,Agnico Eagle (Detour Gold 2013-2020; Kirkland Lake 2020-2022),metal,gold,21222,open pit,mill,2013,,operating,Placer Dome's mine ran 1983-1999,about 70000 t/d,,Claude recall,recall
+ON,Macassa,Agnico Eagle (Kirkland Lake to 2022),metal,gold,21222,underground,mill,1933,,operating,,,,Claude recall,recall
+ON,"Holt, Holloway, and Taylor",Kirkland Lake Gold; St Andrew Goldfields,metal,gold,21222,underground,Holt mill,1988,2020,care and maintenance,St Andrew restart 2009; Taylor 2015-2020,,,Claude recall,recall
+ON,Timmins West and Bell Creek,Pan American Silver (Lake Shore Gold to 2016; Tahoe to 2019),metal,gold,21222,underground,Bell Creek mill,2009,,operating,,about 3000 t/d,,Claude recall,recall
+ON,Black Fox (Fox Complex),McEwen Mining (Brigus; Primero),metal,gold,21222,open pit then underground,mill,2009,,operating,,about 2000 t/d,,Claude recall,recall
+ON,Côté Gold,IAMGOLD and Sumitomo Metal Mining,metal,gold,21222,open pit,mill (36000 t/d),2024,,operating,,36000 t/d,,Claude recall,recall
+ON,Greenstone (Hardrock),Equinox Gold,metal,gold,21222,open pit,mill (27000 t/d),2024,,operating,,27000 t/d,,Claude recall,recall
+ON,Rainy River,New Gold,metal,gold; silver,21222,open pit; underground from 2023,mill,2017,,operating,,about 24000 t/d,,Claude recall,recall
+ON,Eagle River and Mishi,Wesdome Gold Mines,metal,gold,21222,underground (Mishi open pit),mill,1996,,operating,,about 1000 t/d,,Claude recall,recall
+ON,Clavos,St Andrew Goldfields,metal,gold,21222,underground,Stock mill,2006,2008,closed,,600 t/d,Opened January 2006; closure year to check,NRCan CMY 2006 Table 1,documented (opening)
+ON,Kidd Creek,Glencore,metal,copper; zinc,21223,underground,concentrator (Timmins),1966,,operating,smelter and refinery closed 2010,about 6000 t/d,Closure planned late 2020s,Claude recall,recall
+ON,"Sudbury mines (Creighton, Coleman, Copper Cliff, Garson, Totten 2014-, Stobie to 2017)",Vale,metal,nickel; copper; cobalt; PGM,21223,underground,Clarabelle mill; Copper Cliff smelter,1901,,operating,,about 25000 t/d in all,One row for Vale's Sudbury mines,Claude recall,recall
+ON,"Sudbury mines (Fraser, Nickel Rim South 2009-, Craig, Onaping Depth)",Glencore,metal,nickel; copper,21223,underground,Strathcona mill; Sudbury smelter,1901,,operating,Craig closed about 2014,,One row for Glencore's Sudbury mines,Claude recall,recall
+ON,"Levack, McCreedy West, and Morrison",KGHM (FNX Mining to 2012),metal,nickel; copper; PGM,21223,underground,ore toll-milled,2002,2019,care and maintenance,Levack reopened December 2006; Morrison suspended about 2019,1500 t/d (Levack),,NRCan CMY 2006 Table 1 (Levack); Claude recall,documented (Levack reopening)
+ON,Lockerby,First Nickel,metal,nickel; copper,21223,underground,toll-milled,2006,2015,closed,,300 t/d,Reopened January 2006,NRCan CMY 2006 Table 1; closure Claude recall,documented (opening)
+ON,Montcalm,Xstrata (Falconbridge),metal,nickel; copper,21223,underground,Kidd concentrator,2005,2009,closed,,about 2900 t/d,,Claude recall,recall
+ON,Redstone,Liberty Mines,metal,nickel,21223,underground,toll-milled,2006,2008,closed,,85 t/d,Reopened May 2006,NRCan CMY 2006 Table 1,documented (opening)
+ON,Lac des Iles,Impala Canada (North American Palladium to 2019),metal,palladium; platinum; nickel,21229,open pit and underground,mill,1993,,operating,,about 14000 t/d,,Claude recall,recall
+ON,Victor,De Beers Canada,diamond,diamonds,212392,open pit,dense-media separation plant,2008,2019,closed,,about 2.7 Mt/y ore,Power supply to check (the model judges half made on site),Claude recall,recall
+ON,Goderich,Compass Minerals (Sifto),other-non-metallic,salt,212393,underground,crushing and screening,1959,,operating,,about 7 Mt/y,Largest underground salt mine in the world,Claude recall,recall
+ON,Ojibway (Windsor),"Windsor Salt (K+S, then Stone Canyon)",other-non-metallic,salt,212393,underground,crushing and screening,1955,,operating,,,,Claude recall,recall
+ON,Nephton and Blue Mountain,"Sibelco (Unimin, Covia)",other-non-metallic,nepheline syenite,212398,open pit,mill,1936,,operating,,,,Claude recall,recall
+MB,"Thompson (T1, T3)",Vale,metal,nickel,21223,underground (T3 open pit to 2009),Thompson mill; smelter closed 2018,1961,,operating,,about 4000 t/d,,Claude recall,recall
+MB,Birchtree,Vale,metal,nickel,21223,underground,Thompson mill,1966,2017,care and maintenance,also suspended 1977-1989,,,Claude recall,recall
+MB,777,Hudbay,metal,copper; zinc; gold,21223,underground,Flin Flon concentrator,2004,2022,closed,,about 4500 t/d,,Claude recall,recall
+MB,Lalor,Hudbay,metal,zinc; gold; copper,21223,underground,Stall concentrator,2014,,operating,,about 5300 t/d,,Claude recall,recall
+MB,Reed,Hudbay; VMS Ventures,metal,copper,21223,underground,Flin Flon concentrator,2014,2018,closed,,,,Claude recall,recall
+MB,Trout Lake,Hudson Bay Mining and Smelting,metal,copper; zinc,21223,underground,Flin Flon concentrator,1982,2012,closed,,,,Claude recall,recall
+MB,Chisel North,Hudson Bay Mining and Smelting,metal,zinc,21223,underground,Stall concentrator,2000,2018,closed,,,,Claude recall,recall
+MB,Callinan,Hudson Bay Mining and Smelting,metal,copper; zinc,21223,underground,Flin Flon concentrator,1990,2009,closed,,,,Claude recall,recall
+MB,Ruttan,Hudson Bay Mining and Smelting,metal,copper; zinc,21223,underground,concentrator,1973,2002,closed,,,,Claude recall,recall
+MB,Tanco (Bernic Lake),Sinomine (Cabot to 2019),metal,tantalum; cesium; lithium,21229,underground,concentrator,1969,,operating,intermittent,,,Claude recall,recall
+MB,Rice Lake (True North),San Gold; Klondex; Hecla; 1911 Gold,metal,gold,21222,underground,mill,1932,2019,care and maintenance,reopened April 2006; closed 2015; 2017-2018,1000 t/d,,NRCan CMY 2006 Table 1 (2006 reopening); Claude recall,documented (2006 reopening)
+MB,San Gold #1,San Gold,metal,gold,21222,underground,Rice Lake mill,2006,2015,closed,,800 t/d,Opened August 2006,NRCan CMY 2006 Table 1,documented (opening)
+MB,New Britannia (Snow Lake),Kinross (TVX),metal,gold,21222,underground,mill,1995,2005,closed,,,,Claude recall,recall
+MB,Bucko Lake,Victory Nickel (CaNickel),metal,nickel,21223,underground,mill,2009,2012,care and maintenance,,,,Claude recall,recall
+MB,Amaranth gypsum,CertainTeed,other-non-metallic,gypsum,212395,open pit,crushing,1901,,operating,,,,Claude recall,recall
+SK,Allan,Nutrien (PotashCorp),potash,potash,212396,underground (conventional),mill,1968,,operating,,1.9-2.7 Mt/y KCl,,Claude recall; miningandenergy.ca,recall
+SK,Cory,Nutrien (PotashCorp),potash,potash,212396,underground (conventional),mill; steam from the Cory Cogeneration Station from 2003,1968,,operating,,1.4-3 Mt/y KCl,"The Cory Cogeneration Station (228 MW, SaskPower and ATCO, SaskPower alone from 2019) sells its power to SaskPower and its steam to the mine","SaskPower; Saskatchewan government 2001, 2003; Global News 2019",documented (cogeneration)
+SK,Lanigan,Nutrien (PotashCorp),potash,potash,212396,underground (conventional),mill,1968,,operating,,3.8-5.4 Mt/y KCl,,Claude recall,recall
+SK,Rocanville,Nutrien (PotashCorp),potash,potash,212396,underground (conventional),mill,1971,,operating,,3-6.5 Mt/y KCl,,Claude recall,recall
+SK,Patience Lake,Nutrien (PotashCorp),potash,potash,212396,solution (conventional to the late 1980s),crystallization,1958,,operating,,about 0.3 Mt/y KCl (0.2 produced),,NRCan CMY 1995-2004 (solution mine); miningandenergy.ca,documented
+SK,Vanscoy,Nutrien (Agrium to 2018),potash,potash,212396,underground (conventional),mill,1969,,operating,,2-3 Mt/y KCl,,Claude recall,recall
+SK,Belle Plaine,Mosaic (IMC; Kalium),potash,potash,212396,solution,evaporation and crystallization; gas-fired steam and power,1964,,operating,,3.0 Mt/y operational (3.9 peak),"Natural gas makes steam for power, evaporation, crystallization, and drying","Mosaic 10-K 2025; miningdataonline; NRCan CMY 2000, 2003",documented
+SK,Colonsay,Mosaic (IMC),potash,potash,212396,underground (conventional),mill,1969,,operating,"swing mine, idled at times",1.5-2.6 Mt/y,,Mosaic 10-K 2025,documented
+SK,"Esterhazy (K1, K2; K3 from 2017)",Mosaic (IMC),potash,potash,212396,underground (conventional),mills,1962,,operating,K1 and K2 shafts replaced by K3 about 2022,6.3 Mt/y,,Mosaic 10-K 2025; K3 dates Claude recall,documented (capacity)
+SK,Bethune (Legacy),K+S Potash Canada,potash,potash,212396,solution,evaporation and crystallization,2017,,operating,,2-2.9 Mt/y KCl,The third solution mine; raised the solution share from about 17% to 23%,Claude recall,recall
+SK,Jansen,BHP,potash,potash,212396,underground (conventional),mill,2026,,construction,first production planned late 2026,4.35 Mt/y (stage 1),,Claude recall,recall
+SK,McArthur River (milled at Key Lake),Cameco and Orano,uranium,uranium,21229,underground,Key Lake mill,1999,,operating,care and maintenance January 2018 to November 2022,about 7000-8000 t U/y,"Ore 54-62 kt a year (Cameco 2019, in tech database)",Cameco 2019 technical report; Claude recall,recall
+SK,Key Lake mill,Cameco,uranium,uranium (mill; its mine closed 1997),21229,open pit (to 1997),mill for McArthur River ore,1983,,operating,idle 2018-2022 with McArthur River,,,Claude recall,recall
+SK,Cigar Lake (milled at McClean Lake),Cameco and Orano,uranium,uranium,21229,underground (jet boring),ore slurry to the McClean Lake mill,2014,,operating,suspended 2020-2021 (COVID),about 6900 t U/y,,Claude recall,recall
+SK,Rabbit Lake (Eagle Point),Cameco,uranium,uranium,21229,underground,mill,1975,2016,care and maintenance,,,,Claude recall,recall
+SK,McClean Lake,Orano,uranium,uranium,21229,open pit (1999-2008; SABRE from 2024),JEB mill; Cigar Lake ore from 2014,1999,,operating,mill idle 2010-2014,,,Claude recall,recall
+SK,Cluff Lake,Areva (Cogema),uranium,uranium,21229,open pit and underground,mill,1980,2002,closed,,,,Claude recall,recall
+SK,Seabee and Santoy,SSR Mining (Claude Resources to 2016),metal,gold,21222,underground,Seabee mill,1991,,operating,,about 1000 t/d,,Claude recall,recall
+SK,Chaplin,Saskatchewan Mining and Minerals,other-non-metallic,sodium sulphate,212398,brine (lake),evaporation and crystallization,1948,,operating,,,,Claude recall,recall
+SK,Unity,Compass Minerals (Sifto),other-non-metallic,salt,212393,solution,evaporation,1949,,operating,,,,Claude recall,recall
+BC,Highland Valley Copper,Teck,metal,copper; molybdenum,21223,open pit,concentrator (about 130000 t/d),1986,,operating,merged operation; Lornex from 1972,about 130000 t/d,,Claude recall,recall
+BC,Gibraltar,Taseko Mines,metal,copper; molybdenum,21223,open pit,concentrator,1972,,operating,closed 1998-2004,about 85000 t/d,,Claude recall,recall
+BC,Mount Polley,Imperial Metals,metal,copper; gold,21223,open pit and underground,mill,1997,,operating,"closed 2001-2005; tailings dam breach August 2014, restart 2015-2016; care and maintenance May 2019 to 2022",about 20000 t/d,,Claude recall,recall
+BC,Copper Mountain,Hudbay (Copper Mountain Mining to 2023),metal,copper; gold,21223,open pit,mill,2011,,operating,,about 40000 t/d,,Claude recall,recall
+BC,Huckleberry,Imperial Metals,metal,copper; molybdenum,21223,open pit,mill,1997,2016,care and maintenance,,about 20000 t/d,,Claude recall,recall
+BC,Red Chris,Newmont (Imperial Metals; Newcrest),metal,copper; gold,21223,open pit; block cave in development,mill,2015,,operating,,about 30000 t/d,,Claude recall,recall
+BC,Mount Milligan,Centerra Gold (Thompson Creek to 2016),metal,copper; gold,21223,open pit,mill,2014,,operating,,about 60000 t/d,,Claude recall,recall
+BC,Endako,Centerra Gold (Thompson Creek),metal,molybdenum,21229,open pit,mill and roaster,1965,2015,care and maintenance,,about 50000 t/d,,Claude recall,recall
+BC,Kemess South,Northgate Minerals,metal,copper; gold,21223,open pit,mill,1998,2011,closed,,about 50000 t/d,,Claude recall,recall
+BC,Max,FortyTwo Metals,metal,molybdenum,21229,underground,mill,2007,2009,closed,,,,Claude recall,recall
+BC,New Afton,New Gold,metal,copper; gold,21223,underground (block cave),mill,2012,,operating,,about 14000 t/d,,Claude recall,recall
+BC,Brucejack,Newmont (Pretium; Newcrest),metal,gold,21222,underground,mill,2017,,operating,,about 3800 t/d,,Claude recall,recall
+BC,Eskay Creek,Barrick,metal,gold; silver,21222,underground,direct-shipping ore and concentrate,1994,2008,closed,Skeena open-pit restart planned about 2027,,,Claude recall,recall
+BC,Silvertip,Coeur Mining,metal,zinc; lead; silver,21223,underground,mill,2017,2020,care and maintenance,,about 1000 t/d,,Claude recall,recall
+BC,Myra Falls,Trafigura (Nyrstar; Breakwater),metal,zinc; copper,21223,underground,mill,1966,,,care and maintenance 2015-2018; status after to check,,,Claude recall,recall
+BC,Bonanza Ledge,Barkerville Gold (Osisko Development),metal,gold,21222,underground,QR mill,2018,2019,closed,,,,Claude recall,recall
+BC,Premier,Ascot Resources,metal,gold; silver,21222,underground,mill,2024,2025,care and maintenance,original Premier mine closed 1996,,,Claude recall,recall
+BC,Table Mountain,Cusac Gold Mines,metal,gold,21222,underground,mill,2006,2007,closed,,300 t/d,Reopened December 2006,NRCan CMY 2006 Table 1,documented (opening)
+BC,Golden Bear,Wheaton River,metal,gold,21222,open pit and underground,heap leach,1989,2001,closed,,,,Claude recall,recall
+BC,Mount Brussilof,Baymag,other-non-metallic,magnesite,212398,open pit,kilns at Exshaw (AB),1982,,operating,,,,Claude recall,recall
+YT,Minto,Capstone Mining (to 2019); Pembridge Resources,metal,copper; gold,21223,open pit and underground,mill,2007,2023,abandoned (May 2023),,about 4000 t/d,On the Yukon grid,Claude recall,recall
+YT,Wolverine,Yukon Zinc (Jinduicheng),metal,zinc; copper; silver,21223,underground,mill,2012,2015,closed,,about 1700 t/d,,Claude recall,recall
+YT,Brewery Creek,Viceroy Resource,metal,gold,21222,open pit,heap leach,1996,2002,closed,,,,Claude recall,recall
+YT,Eagle,Victoria Gold,metal,gold,21222,open pit,heap leach,2020,2024,closed,heap leach failure June 2024,about 29000 t/d,,Claude recall,recall
+YT,"Keno Hill (Bellekeno, Bermingham, Flame and Moth)",Hecla Mining (Alexco to 2022),metal,silver; lead; zinc,21223,underground,mill,2011,,operating,care and maintenance 2013-2020,about 400-450 t/d,,Claude recall,recall
+YT,Placer gold (Klondike and others),many small operators,metal,gold (placer),21222,placer (surface),sluicing,1896,,operating,about 100-200 operations a year,,,Claude recall,recall
+NT,Ekati,Burgundy Diamond Mines (BHP to 2013; Dominion 2013-2020; Arctic Canadian 2021-2023),diamond,diamonds,212392,"open pit and underground (Koala, Misery)",dense-media separation plant,1998,,operating,care and maintenance 2020 (COVID),about 4.5 Mt/y ore,"Off grid: diesel. MAC 2018: 14.5 PJ over 26.9 Mt of ore, 2009-2014. 2022: 36.4 Mt waste and 6.6 Mt ore",MAC 2018 and CSA 2023 (in tech database); Claude recall,documented (energy)
+NT,Diavik,Rio Tinto (with Dominion to 2021),diamond,diamonds,212392,open pit 2003-2012; underground from 2010,dense-media separation plant,2003,2026,operating (closure planned 2026),,about 2.2 Mt/y ore,Off grid: diesel; wind from 2012; solar 2024. MAC 2018: 11.9 PJ over 11.2 Mt (2004-2008); 2.54 PJ over 2.0 Mt (2015),MAC 2018 (in tech database); CBC 2024,documented (energy)
+NT,Snap Lake,De Beers Canada,diamond,diamonds,212392,underground,dense-media separation plant,2008,2015,care and maintenance (December 2015),,about 3000 t/d,Off grid: diesel,Claude recall,recall
+NT,Gahcho Kué,De Beers Canada and Mountain Province,diamond,diamonds,212392,open pit,dense-media separation plant,2016,,operating,commercial production March 2017,about 3 Mt/y ore,Off grid: diesel,Claude recall,recall
+NT,Cantung,North American Tungsten,metal,tungsten,21229,underground and open pit,mill,1962,2015,closed,intermittent; care and maintenance 2015,about 1000 t/d,Off grid: diesel,Claude recall,recall
+NT,Con,Miramar Mining,metal,gold,21222,underground,mill,1938,2003,closed,,,,Claude recall,recall
+NT,Giant,Royal Oak Mines; Miramar Mining,metal,gold,21222,underground,mill (ore to Con after 1999),1948,2004,closed,,,,Claude recall,recall
+NT,Nechalacho,Cheetah Resources (Vital Metals to 2024),metal,rare earths,21229,open pit,ore sorting,2021,,intermittent,,small,,Claude recall,recall
+NU,Jericho,Tahera Diamond,diamond,diamonds,212392,open pit,dense-media separation plant,2006,2008,closed,,2000 t/d,Opened April 2006; off grid: diesel,NRCan CMY 2006 Table 1; closure Claude recall,documented (opening)
+NU,Meadowbank and Amaruq (Whale Tail),Agnico Eagle,metal,gold,21222,open pit; Amaruq underground from 2022,mill,2010,,operating,Meadowbank pits to 2019; Amaruq ore from 2019,about 11000 t/d,Off grid: diesel,Claude recall,recall
+NU,Meliadine,Agnico Eagle,metal,gold,21222,underground and open pit,mill,2019,,operating,,about 5000-6000 t/d,Off grid: diesel,Claude recall,recall
+NU,Hope Bay (Doris),Agnico Eagle (TMAC to 2021),metal,gold,21222,underground,mill,2017,2022,care and maintenance (February 2022),,about 2000 t/d,Off grid: diesel,Claude recall,recall
+NU,Mary River,Baffinland Iron Mines (ArcelorMittal),iron-ore,iron ore (direct-shipping),21221,open pit,crushing and screening,2015,,operating,,about 6 Mt/y,Off grid: diesel; ships seasonally,Claude recall,recall
+NU,Lupin,Echo Bay; Kinross; Elgin Mining,metal,gold,21222,underground,mill,1982,2005,closed,,,,Claude recall,recall
+NU,Polaris,Cominco (Teck),metal,zinc; lead,21223,underground,concentrator,1981,2002,closed,,,,Claude recall,recall
+NU,Nanisivik,Breakwater Resources,metal,zinc; lead,21223,underground,concentrator,1976,2002,closed,,,,Claude recall,recall
+AB,"Placer gold (by-product of sand and gravel pits, North Saskatchewan River)",several gravel operators,metal,gold (placer),21222,placer,recovered at gravel plants,1900,,operating,,about 50 kg/y gold,Explains the small Alberta gold in NRCan G01 and StatCan 16-10-0022 (about 47 kg a year),NRCan G01 (production); site detail Claude recall,recall
+BC,Magnetite (Texada Island; Craigmont tailings),several,iron-ore,magnetite (coal-wash dense media),21221,open pit; tailings reclaim,magnetic separation,1952,2012,closed,,about 80 kt/y,"Explains the small BC iron ore in NRCan G01, 2000-2012 (about 80 kt a year)",NRCan G01 (production); site detail Claude recall,recall
+NL,Nugget Pond,Richmont Mines,metal,gold,21222,underground,mill,1997,2001,closed,,,Part of the NL gold in NRCan G01 2000-2004,Claude recall,recall

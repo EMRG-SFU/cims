@@ -1,0 +1,88 @@
+mine,region,year,ore-processed-kt,underground-share,grade,source
+Ekati,NT,2000,3288,0.0,derived,"BHP fiscal years to June 30 (FY2000 3377, FY2001 3199 kt; Dominion Ekati production history, 2013 reserve statement), averaged to the calendar year"
+Ekati,NT,2001,3277,0.0,derived,as 2000 (FY2001 3199; FY2002 3354)
+Ekati,NT,2002,3832,0.0,derived,as 2000 (FY2002 3354; FY2003 4310)
+Ekati,NT,2003,4378,0.0,derived,as 2000 (FY2003 4310; FY2004 4446)
+Ekati,NT,2004,4521,0.0,derived,as 2000 (FY2004 4446; FY2005 4595)
+Ekati,NT,2005,4446,0.15,derived,as 2000 (FY2005 4595; FY2006 4297)
+Ekati,NT,2006,4418,0.2,derived,as 2000 (FY2006 4297; FY2007 4539)
+Ekati,NT,2007,4475,0.3,derived,as 2000 (FY2007 4539; FY2008 4411)
+Ekati,NT,2008,4400,0.3,estimated,FY2008 4411; FY2009 not found: held
+Ekati,NT,2009,4400,0.3,estimated,FY2009 and FY2010 not found: held at the 2008 rate (18000 t/d plant)
+Ekati,NT,2010,4550,0.3,estimated,FY2011 4692 (BHP production report FY2012); FY2010 not found
+Ekati,NT,2011,4587,0.25,derived,"BHP production report, year to June 2012: ore processed 100% basis 4482 (FY2012), 4692 (FY2011)"
+Ekati,NT,2012,4200,0.25,estimated,FY2012 4482; FY2013 (sale to Dominion April 2013) not found
+Ekati,NT,2013,3800,0.25,derived,"Dominion: 3.4 Mt processed April 10, 2013 to January 31, 2014 (fiscal 2014 results), plus BHP's first quarter"
+Ekati,NT,2014,4100,0.25,derived,Dominion fiscal 2015 (February 2014 to January 2015): about 4.1 Mt from all sources (AIF exhibit 99.5)
+Ekati,NT,2015,3600,0.25,derived,Dominion fiscal 2016: about 3.6 Mt from all sources
+Ekati,NT,2016,2900,0.2,derived,Dominion fiscal 2017: 2.9 Mt processed (plant fire June 2016)
+Ekati,NT,2017,4000,0.2,estimated,Dominion private from 2017; fiscal 2017 plan was 3.9 Mt; held at about 4.0
+Ekati,NT,2018,4000,0.1,estimated,not published (Washington Companies); held
+Ekati,NT,2019,4000,0.0,estimated,not published; held
+Ekati,NT,2020,1000,0.0,estimated,care and maintenance from March 2020 to February 2021 (COVID; Dominion creditor protection)
+Ekati,NT,2021,3500,0.0,estimated,restart February 2021 (Arctic Canadian); not published
+Ekati,NT,2022,4000,0.15,derived,"Burgundy 2023 annual report: 2.0 Mt processed July to December 2022, doubled"
+Ekati,NT,2023,4200,0.2,derived,Burgundy 2023 annual report: 2.1 Mt processed July to December 2023; ore processed for the year the most since 2014
+Ekati,NT,2024,3500,0.1,estimated,Burgundy: Sable and Misery operations; underground paused September 2024; not found
+Diavik,NT,2003,1300,0.0,estimated,commercial production January 2003; ramp to the 1.5 Mt/y design
+Diavik,NT,2004,2000,0.0,estimated,ramp-up; plant sustained 2.3 Mt/y from mid-2005 (Harry Winston 2008 technical report)
+Diavik,NT,2005,2220,0.0,derived,GIA 2016 (Diavik 2015 sustainable development report): 2.22 Mt in 2005
+Diavik,NT,2006,2300,0.0,estimated,plant sustained 2.3 Mt/y from mid-2005 (Harry Winston 2008)
+Diavik,NT,2007,2300,0.0,estimated,as 2006
+Diavik,NT,2008,2300,0.0,estimated,as 2006
+Diavik,NT,2009,1800,0.0,estimated,recession: 5.6 Mct (the one year below 6 Mct; GIA 2016)
+Diavik,NT,2010,2200,0.5,estimated,underground from early 2010
+Diavik,NT,2011,2260,0.6,derived,"Dominion AIF: 1.80 Mt A-418, 0.36 Mt A-154N, 0.10 Mt A-154S in calendar 2011"
+Diavik,NT,2012,2100,0.75,derived,"Harry Winston: 1.59 Mt in the nine months to September 2012, plus a fourth quarter of about 0.5 Mt"
+Diavik,NT,2013,2100,0.9,derived,miningdataonline (Diavik): 2.1 Mt processed in 2013 with stockpiled open-pit ore
+Diavik,NT,2014,2300,1.0,derived,miningdataonline (Diavik): nearly 2.3 Mt processed in 2014
+Diavik,NT,2015,2200,1.0,estimated,6.4 Mct; not found
+Diavik,NT,2016,2200,1.0,estimated,6.7 Mct; not found
+Diavik,NT,2017,2300,1.0,estimated,7.5 Mct; not found
+Diavik,NT,2018,2400,0.85,estimated,"7.3 Mct; Rio Tinto: higher ore volumes, lower grade"
+Diavik,NT,2019,2435,0.7,reported,NWT Mineral Exploration Overview March 2020: 2435000 t processed
+Diavik,NT,2020,2518,0.7,reported,NWT Mineral Exploration Overview March 2021: 2518000 t processed
+Diavik,NT,2021,2540,0.7,reported,NWT Exploration and Mining Overview 2022: 2540000 t
+Diavik,NT,2022,2158,0.7,reported,NWT Exploration and Mining Overview 2022: 2158332 t
+Diavik,NT,2023,1700,0.85,estimated,3.34 Mct; not found
+Diavik,NT,2024,1400,1.0,estimated,2.76 Mct (NWT 2024 overview); not found
+Snap Lake,NT,2008,400,1.0,estimated,opened 2008; ramp-up
+Snap Lake,NT,2009,500,1.0,estimated,444 kct (Anglo American); output cut in the recession
+Snap Lake,NT,2010,869,1.0,reported,NWT Mineral Exploration Overview March 2012: 926000 carats from 869000 t in 2010
+Snap Lake,NT,2011,880,1.0,estimated,881 kct (Anglo American): about 1 ct/t
+Snap Lake,NT,2012,870,1.0,estimated,870 kct (Anglo American): about 1 ct/t
+Snap Lake,NT,2013,1000,1.0,estimated,not found
+Snap Lake,NT,2014,1100,1.0,estimated,about 1.2 Mct; not found
+Snap Lake,NT,2015,1000,1.0,estimated,care and maintenance December 2015
+Gahcho Kué,NT,2016,565,0.0,reported,miningdataonline: 565 kt (production from August 2016)
+Gahcho Kué,NT,2017,2775,0.0,reported,Mountain Province full-year 2018 results: 2775000 t treated in 2017
+Gahcho Kué,NT,2018,3194,0.0,reported,Mountain Province full-year 2018 results: 3194000 t treated
+Gahcho Kué,NT,2019,3581,0.0,reported,NWT overview March 2020 and miningdataonline: 3580551 t
+Gahcho Kué,NT,2020,3246,0.0,reported,NWT overview March 2021: 3245941 t
+Gahcho Kué,NT,2021,3083,0.0,reported,Mountain Province Q4 2022 release: 3082572 t
+Gahcho Kué,NT,2022,3102,0.0,reported,Mountain Province Q4 2022 release: 3102219 t
+Gahcho Kué,NT,2023,3250,0.0,reported,Gahcho Kué 2023 socio-economic report: 3.25 Mt treated
+Gahcho Kué,NT,2024,3000,0.0,estimated,4.7 Mct (NWT 2024 overview); not found
+Jericho,NU,2006,350,0.0,estimated,opened April 2006 (NRCan CMY 2006); 2000 t/d design
+Jericho,NU,2007,600,0.0,estimated,not found
+Jericho,NU,2008,200,0.0,estimated,Tahera ceased mining early 2008
+Victor,ON,2008,1200,0.0,estimated,production from June 2008; 2.5-2.7 Mt/y design
+Victor,ON,2009,2500,0.0,estimated,"696 kct (Anglo American); design 2.5 Mt/y treated, 2.7 Mt/y mined"
+Victor,ON,2010,2600,0.0,estimated,826 kct; design rate
+Victor,ON,2011,2600,0.0,estimated,779 kct; design rate
+Victor,ON,2012,2600,0.0,estimated,690 kct; design rate
+Victor,ON,2013,2600,0.0,estimated,design rate
+Victor,ON,2014,2600,0.0,estimated,design rate
+Victor,ON,2015,2600,0.0,estimated,design rate
+Victor,ON,2016,2600,0.0,estimated,design rate
+Victor,ON,2017,2600,0.0,estimated,design rate
+Victor,ON,2018,2600,0.0,estimated,design rate
+Victor,ON,2019,1000,0.0,estimated,last economic ore processed in the second quarter of 2019 (NRCan diamond facts)
+Renard,QC,2016,399,0.0,reported,miningdataonline: 399162 t (processing from July 2016)
+Renard,QC,2017,1956,0.3,reported,miningdataonline: 1956436 t; Mining Technology: 1.96 Mt
+Renard,QC,2018,2328,0.5,reported,Stornoway Q4 2018 release: 2328300 t
+Renard,QC,2019,2556,0.6,reported,miningdataonline: 2556459 t
+Renard,QC,2020,1700,0.6,estimated,COVID suspension March to September 2020
+Renard,QC,2021,2501,0.6,derived,Stornoway monitoring report 2021: 41941 t CO2e stationary at 16.77 kg/t of kimberlite processed
+Renard,QC,2022,2500,0.6,estimated,not found
+Renard,QC,2023,2000,0.6,estimated,care and maintenance from late October 2023

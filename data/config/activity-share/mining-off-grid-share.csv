@@ -1,0 +1,9 @@
+﻿region,product,share,generator-fuel,grade,basis
+NT,all,1.0,diesel,judgement,"Ekati, Diavik, Gahcho Kue, and the gold mines run on diesel gensets (Diavik also wind, 2012-)"
+NU,all,1.0,diesel,judgement,"Meadowbank, Meliadine, Hope Bay, Mary River, and Jericho: no grid"
+QC,<sector>.mining.product.diamond,1.0,natural-gas,judgement,Renard: LNG gensets (2017-)
+QC,<sector>.mining.product.metal,0.15,diesel,judgement,"Raglan and Nunavik Nickel (Nunavik): diesel, Raglan with wind; the rest of QC metal mining is on the grid"
+NL,<sector>.mining.product.metal,0.8,diesel,judgement,Voisey's Bay: diesel; Labrador iron ore is on the grid (hydro)
+ON,<sector>.mining.product.diamond,0.0,diesel,judgement,"Victor (2008-19): on the Five Nations Energy line from the Ontario grid, with diesel backup; GHGRP gives about 0.15 GJ fuel per t ore, against 0.5-0.8 at the off-grid open pits (M31)"
+YT,all,0.1,diesel,judgement,"Most Yukon mines are on the grid (Minto, Eagle, Keno Hill), with diesel backup and peaks"
+all,<sector>.mining.product.aggregate,0.15,diesel,judgement,"Portable crushing and screening plants in sand and gravel pits and seasonal quarries run on diesel gensets (M33, Brad 2026-12-11). 0.15 uses most of the diesel left under CEEDC 21231 and 212323 after the archetypes (about 1.2 PJ in 2019) and brings grid electricity toward the target; the region's own rows (NT, NU, YT) come first"

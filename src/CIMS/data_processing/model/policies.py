@@ -67,6 +67,23 @@ def migrate_old_folder() -> int:
     return 1
 
 
+_BUILT: set | None = None
+
+
+def _built_branches() -> set:
+    """Every branch the sector model inputs define (data/model/sector/*/*.csv), read once."""
+    global _BUILT
+    if _BUILT is None:
+        _BUILT = set()
+        for f in sorted((paths.MODEL / 'sector').rglob('*.csv')):
+            try:
+                b = pl.read_csv(f, columns=['Branch'], infer_schema_length=0)
+            except Exception:
+                continue
+            _BUILT |= set(b['Branch'].drop_nulls().unique().to_list())
+    return _BUILT
+
+
 def main() -> int:
     src, dst = paths.POLICY_FLAT, paths.POLICIES
     if not src.is_dir():
@@ -78,7 +95,7 @@ def main() -> int:
             print(f'{dst} was not written by this build (no {BUILT_MARKER}); run migrate_old_folder() first')
             return 1
         shutil.rmtree(dst)
-    unmapped, renamed, copied = [], 0, 0
+    unmapped, renamed, copied, dropped, dropped_nodes = [], 0, 0, 0, set()
     for f in sorted(src.rglob('*.csv')):
         out = dst / f.relative_to(src)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -101,10 +118,19 @@ def main() -> int:
         missing = sorted(set(hit['Branch']) - set(mapping))
         unmapped += [f'{f.relative_to(src)}: {b}' for b in missing]
         renamed += hit.height
+        d = d.with_columns(mask.alias('_renamed'))
         d = d.with_columns(
             pl.when(mask).then(pl.col('Branch').replace(mapping).map_elements(st.sector_of, return_dtype=pl.Utf8))
             .otherwise(pl.col('Sector')).alias('Sector'),
             pl.col('Branch').replace(mapping))
+        # A renamed row on a node the region's sector files don't build (MB and NB have no
+        # open-pit metal route) is dropped, as for FIC and limit rows (mining plan M38).
+        gone = d.filter(pl.col('_renamed') & ~pl.col('Branch').is_in(_built_branches()))
+        if gone.height:
+            dropped += gone.height
+            dropped_nodes |= set(gone['Branch'].unique().to_list())
+            d = d.filter(~(pl.col('_renamed') & ~pl.col('Branch').is_in(_built_branches())))
+        d = d.drop('_renamed')
         if 'Target' in d.columns:
             d = d.with_columns(pl.col('Target').replace(mapping))
         d = _per_kt_to_per_t(d, mask)
@@ -118,6 +144,9 @@ def main() -> int:
     (dst / BUILT_MARKER).write_text('Written by CIMS.data_processing.model.policies; rebuilt on every run. '
                                     'Edit the records in data/extracted/policy/.\n', encoding='utf-8')
     print(f'Policies written to {dst} ({renamed:,} rows renamed for hierarchy sectors; {copied:,} copied to regional blend nodes)')
+    if dropped:
+        print(f'  {dropped:,} renamed rows dropped on nodes no sector file builds in that region: '
+              + ', '.join(sorted(dropped_nodes)))
     return 0
 
 

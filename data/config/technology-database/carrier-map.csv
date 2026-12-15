@@ -17,3 +17,7 @@ hot-water,,none,"hot water a unit draws from the site: counted in the unit's own
 oxygen,,none,"not tracked in light industrial"
 water,,none,not tracked
 gasoline,,CIMS.CAN.{R}.fuel-blend.{M}.gasoline,"the regional gasoline blend node of the sector's fuel market (IA26)"
+geothermal,,none,"geothermal heat: not tracked (the well is in the capital); mining plan 2026-12-09, for review"
+solar,,none,"solar heat: not tracked (the collector is in the capital); mining plan 2026-12-09, for review"
+waste-heat,,none,"recovered site heat: not tracked (counted in the source unit); mining plan 2026-12-09, for review"
+nuclear,,none,"reactor fuel: not tracked (no uranium fuel node in CIMS yet); mining plan 2026-12-09, for review"

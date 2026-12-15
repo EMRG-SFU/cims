@@ -64,3 +64,20 @@ Coal Mining.Machine Drive.Size 5,coal-mining.service.machine-drive.materials-pro
 Coal Mining.Machine Drive.Size 6,coal-mining.service.machine-drive.materials-processing,same,,
 Coal Mining.Methane Blend,fuel-blend.industrial.pipeline-gas,same,,IA26: the regional industrial pipeline-gas node (its technologies come from the old Light Industrial Methane Blend)
 Coal Mining.Feedstock,coal-mining.product,split,,feedstock (lubricants) is requested by the product node per tonne
+Mining,mining,same,,sector head (mining plan 2026-12-09)
+Mining.Final Product,mining.product,same,,product node
+Mining.Final Product.Metal Open Pit,mining.product.metal.open-pit,same,,"non-iron open-pit metal route; iron ore is its own route now (M2). OBPS benchmarks here are per t of the old activity unit, not t ore: to restate (mining plan, open item)"
+Mining.Final Product.Metal Underground,mining.product.metal.underground,same,,as Metal Open Pit
+Mining.Final Product.Potash,mining.product.potash,same,,potash product node
+Mining.Steam,mining.service.steam,same,,
+Mining.HVAC,mining.service.hvac,same,,
+Mining.HVAC.Space Heating,mining.service.hvac.heating,same,,
+Mining.HVAC.Space Cooling,mining.service.hvac.cooling,same,,
+Mining.Lighting,mining.service.lighting,same,,
+Mining.Ventilation,mining.service.machine-drive.fans-and-blowers,same,,ventilation goes to fans and blowers (as coal mining)
+Mining.Pumping,mining.service.machine-drive.pumps,same,,
+Mining.Compression,mining.service.machine-drive.compressed-air,same,,
+Mining.Conveyance,mining.service.machine-drive.materials-handling,same,,
+Mining.Machine Drive,mining.service.machine-drive.materials-processing,same,,
+Mining.Final Product.Potash.Separated Product.Raw Product.Conventional Mining,mining.product.potash.conventional,same,,old potash conventional mining (policy rows)
+Mining.Final Product.Potash.Separated Product.Raw Product.Solution Mining,mining.product.potash.solution,same,,old potash solution mining (policy rows)

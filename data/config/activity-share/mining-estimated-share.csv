@@ -1,0 +1,55 @@
+﻿node,technology,region,2000,2010,2015,2020,2024,grade,basis
+<sector>.mining.service.tailings-disposal,separator_thickening-filtration,all,1.00,0.97,0.93,0.88,0.85,judgement,as coal mining's coal tailings: dry stacking spreads after 2010
+<sector>.mining.service.tailings-disposal,separator_dry-stack-tailings,all,0.00,0.03,0.07,0.12,0.15,judgement,as coal mining's coal tailings: dry stacking spreads after 2010
+<sector>.mining.service.machine-drive.materials-handling,motor_induction-standard,all,0.40,0.40,0.33,0.25,0.20,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.materials-handling,motor_induction-legacy,all,0.45,0.20,0.12,0.05,0.02,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.materials-handling,motor_premium-efficiency,all,0.15,0.28,0.30,0.28,0.25,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.materials-handling,motor_induction-premium,all,0.00,0.08,0.17,0.27,0.33,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.materials-handling,motor_variable-speed,all,0.00,0.04,0.08,0.15,0.20,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.materials-processing,motor_induction-standard,all,0.40,0.40,0.33,0.25,0.20,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.materials-processing,motor_induction-legacy,all,0.45,0.20,0.12,0.05,0.02,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.materials-processing,motor_premium-efficiency,all,0.15,0.28,0.30,0.28,0.25,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.materials-processing,motor_induction-premium,all,0.00,0.08,0.17,0.27,0.33,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.materials-processing,motor_variable-speed,all,0.00,0.04,0.08,0.15,0.20,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.fans-and-blowers,fan_system,all,0.50,0.45,0.41,0.35,0.33,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.fans-and-blowers,fan_system-low,all,0.50,0.40,0.34,0.27,0.22,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.fans-and-blowers,fan_system_efficiency-moderate,all,0.00,0.12,0.18,0.28,0.33,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.fans-and-blowers,fan_system_efficiency-strong,all,0.00,0.03,0.07,0.10,0.12,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.pumps,pump_system,all,0.40,0.37,0.35,0.30,0.28,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.pumps,pump_system-low,all,0.60,0.48,0.40,0.32,0.27,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.pumps,pump_system_efficiency-moderate,all,0.00,0.12,0.18,0.28,0.33,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.pumps,pump_system_efficiency-strong,all,0.00,0.03,0.07,0.10,0.12,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.compressed-air,compressor_air-system,all,0.50,0.45,0.41,0.35,0.33,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.compressed-air,compressor_air-system-low,all,0.50,0.40,0.34,0.27,0.22,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.compressed-air,compressor_air-system_efficiency-moderate,all,0.00,0.12,0.18,0.28,0.33,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.machine-drive.compressed-air,compressor_air-system_efficiency-strong,all,0.00,0.03,0.07,0.10,0.12,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.hvac.cooling,chiller_hvac,all,0.30,0.53,0.67,0.81,0.87,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.hvac.cooling,chiller_hvac-legacy,all,0.70,0.45,0.30,0.15,0.08,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.hvac.cooling,cooling-tower_free-evaporative,all,0.00,0.02,0.03,0.04,0.05,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.lighting,lighting_fluorescent-t12,all,0.40,0.15,0.05,0.01,0.00,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.lighting,lighting_fluorescent-t8,all,0.20,0.25,0.20,0.14,0.10,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.lighting,lighting_hid,all,0.40,0.35,0.25,0.15,0.10,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.lighting,lighting_fluorescent-high-bay,all,0.00,0.12,0.15,0.12,0.10,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.lighting,lighting_led,all,0.00,0.05,0.12,0.20,0.25,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.lighting,lighting_led-high-bay,all,0.00,0.08,0.20,0.33,0.40,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.lighting,lighting_led-controls,all,0.00,0.00,0.03,0.05,0.05,judgement,as coal mining (coal-mining-estimated-share.csv)
+<sector>.mining.service.hvac.heating,hvac-heater_fuel-fired,all,0.6,0.65,0.65,0.62,0.58,judgement,Mine air heating is mostly direct gas-fired; electric and heat-pump heating are rare (M12)
+<sector>.mining.service.hvac.heating,hvac-heater_fuel-fired-legacy,all,0.4,0.25,0.18,0.12,0.08,judgement,Mine air heating is mostly direct gas-fired; electric and heat-pump heating are rare (M12)
+<sector>.mining.service.hvac.heating,hvac-heater_fuel-fired_efficiency-moderate,all,0,0.1,0.17,0.24,0.3,judgement,Mine air heating is mostly direct gas-fired; electric and heat-pump heating are rare (M12)
+<sector>.mining.service.hvac.heating,heat-pump_hvac,all,0,0,0,0.02,0.04,judgement,Mine air heating is mostly direct gas-fired; electric and heat-pump heating are rare (M12)
+<sector>.mining.service.mine-haulage.underground,haul-truck_underground-diesel,all,0.6,0.6,0.6,0.59,0.57,judgement,"Underground haulage: shaft hoists and diesel trucks; battery-electric loaders and trucks from about 2018 (Borden, Kidd Creek, Onaping Depth)"
+<sector>.mining.service.mine-haulage.underground,hoist,all,0.4,0.4,0.4,0.4,0.4,judgement,"Underground haulage: shaft hoists and diesel trucks; battery-electric loaders and trucks from about 2018 (Borden, Kidd Creek, Onaping Depth)"
+<sector>.mining.service.mine-haulage.underground,haul-truck_underground-battery,all,0,0,0,0.01,0.03,judgement,"Underground haulage: shaft hoists and diesel trucks; battery-electric loaders and trucks from about 2018 (Borden, Kidd Creek, Onaping Depth)"
+<sector>.mining.service.mine-haulage.open-pit,haul-truck_diesel,all,1,1,1,0.995,0.99,judgement,Open-pit haulage: diesel trucks; trolley assist and in-pit crushing are trials only to 2024
+<sector>.mining.service.mine-haulage.open-pit,haul-truck_trolley-assist,all,0,0,0,0.005,0.01,judgement,Open-pit haulage: diesel trucks; trolley assist and in-pit crushing are trials only to 2024
+<sector>.mining.service.milling,grinding-mill_sag-ball,all,1,0.98,0.95,0.92,0.9,judgement,Grinding: SAG and ball mills; HPGR at a few new concentrators after 2010 (judgement)
+<sector>.mining.service.milling,grinding-mill_hpgr,all,0,0.02,0.04,0.06,0.07,judgement,Grinding: SAG and ball mills; HPGR at a few new concentrators after 2010 (judgement)
+<sector>.mining.service.milling,grinding-mill_stirred,all,0,0,0.01,0.02,0.03,judgement,Grinding: SAG and ball mills; HPGR at a few new concentrators after 2010 (judgement)
+<sector>.mining.service.off-road-transport,mobile-equipment_diesel,all,1,1,1,0.99,0.98,judgement,Mine support fleets: diesel; battery-electric underground equipment from about 2018
+<sector>.mining.service.off-road-transport,mobile-equipment_battery-electric,all,0,0,0,0.01,0.02,judgement,Mine support fleets: diesel; battery-electric underground equipment from about 2018
+<sector>.mining.service.crushing,crusher_mining,all,1,1,0.99,0.98,0.97,judgement,Crushing: ore sorting at a few mines after 2015 (judgement)
+<sector>.mining.service.crushing,separator_ore-sorting,all,0,0,0.01,0.02,0.03,judgement,Crushing: ore sorting at a few mines after 2015 (judgement)
+<sector>.mining.service.hvac.heating-off-grid,hvac-heater_fuel-fired_lpg,all,0.6,0.65,0.65,0.62,0.58,judgement,"as the heating node, on propane (M40)"
+<sector>.mining.service.hvac.heating-off-grid,hvac-heater_fuel-fired-legacy_lpg,all,0.4,0.25,0.18,0.12,0.08,judgement,as above
+<sector>.mining.service.hvac.heating-off-grid,hvac-heater_fuel-fired_efficiency-moderate_lpg,all,0,0.1,0.17,0.24,0.3,judgement,as above
+<sector>.mining.service.hvac.heating-off-grid,heat-pump_hvac,all,0,0,0,0.02,0.04,judgement,as above

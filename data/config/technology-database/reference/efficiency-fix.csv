@@ -37,3 +37,4 @@ chiller_hvac-legacy,eff-identity,,"Efficiency = 100 / energy use (COP 3.0): an a
 chiller_vapour-compression-legacy,eff-identity,,"Efficiency = 100 / energy use (COP 2.5): an active host passes chiller_vapour-compression's 410% to the variant, so set it from the judged energy use (IA41).",Brad 2026-12-09
 motor_induction-legacy,eff-identity,,"Efficiency = 100 / energy use: an active host passes its efficiency to the variant, so set it from the judged energy use (IA42).",Brad 2026-12-09
 hvac-heater_fuel-fired-legacy,eff-identity,,"Efficiency = 100 / energy use: an active host passes its efficiency to the variant, so set it from the judged energy use (IA42).",Brad 2026-12-09
+reciprocating-engine_generator,sec-identity,,"Energy use = 100 / efficiency (36%, central choice) = 2.78; the estimate gives way.","Brad 2026-12-10 (Phase 3a mining M31, as combustion-turbine_simple-cycle E2)"

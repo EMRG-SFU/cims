@@ -7,7 +7,7 @@ Electricity,Industrial,fixed-data,cer,industrial
 Ethanol,Industrial,fixed-data,cer,industrial
 Biodiesel,Industrial,fixed-data,cer,industrial
 Hydrogen,Industrial,fixed-data,cer,industrial
-Mining,Industrial,fixed-data,cer,industrial
+Mining,Industrial,hierarchy,cer,industrial
 Industrial Minerals,Industrial,fixed-data,cer,industrial
 Chemical Products,Industrial,fixed-data,cer,industrial
 Pulp and Paper,Industrial,fixed-data,cer,industrial

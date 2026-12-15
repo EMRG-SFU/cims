@@ -24,9 +24,9 @@ coal-mining,<sector>.coal-mining.product.coal-preparation.tailings-disposal,all,
 coal-mining,<sector>.coal-mining.service.mine-haulage,all,haul-truck_diesel,1.0,derived,,the build splits haulage between diesel trucks (open pit) and hoists (underground) by each region's extraction shares; this row is the fallback
 coal-mining,<sector>.coal-mining.service.off-road-transport,all,mobile-equipment_diesel,1.0,judgement,Mine support fleet by fuel (CEUD has no coal-mining split),
 coal-mining,<sector>.coal-mining.service.machine-drive.compressed-air,all,compressor_air-system,0.5,judgement,Industrial compressed-air system stock around 2000,
-coal-mining,<sector>.coal-mining.service.machine-drive.compressed-air,all,compressor_air-system-low,0.5,judgement,as above,"LOW-level system (McKane and Hasanbeigi 2010) (C14)"
+coal-mining,<sector>.coal-mining.service.machine-drive.compressed-air,all,compressor_air-system-low,0.5,judgement,as above,LOW-level system (McKane and Hasanbeigi 2010) (C14)
 coal-mining,<sector>.coal-mining.service.machine-drive.fans-and-blowers,all,fan_system,0.5,judgement,Mine ventilation fan stock around 2000 (old Ventilation: mostly low-efficiency fans),
-coal-mining,<sector>.coal-mining.service.machine-drive.fans-and-blowers,all,fan_system-low,0.5,judgement,as above,"LOW-level system (McKane and Hasanbeigi 2010) (C14)"
+coal-mining,<sector>.coal-mining.service.machine-drive.fans-and-blowers,all,fan_system-low,0.5,judgement,as above,LOW-level system (McKane and Hasanbeigi 2010) (C14)
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_induction-standard,0.4,judgement,old Conveyance and Machine Drive shares (85% standard motors),
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_premium-efficiency,0.15,judgement,as above,
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-handling,all,motor_induction-legacy,0.45,judgement,as above,pre-EPAct older stock (C13; as IA42)
@@ -34,7 +34,7 @@ coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,motor_premium-efficiency,0.15,judgement,as above,
 coal-mining,<sector>.coal-mining.service.machine-drive.materials-processing,all,motor_induction-legacy,0.45,judgement,as above,pre-EPAct older stock (C13; as IA42)
 coal-mining,<sector>.coal-mining.service.machine-drive.pumps,all,pump_system,0.4,judgement,old Pumping shares (85% low-efficiency pumps),
-coal-mining,<sector>.coal-mining.service.machine-drive.pumps,all,pump_system-low,0.6,judgement,as above,"LOW-level system (McKane and Hasanbeigi 2010) (C14)"
+coal-mining,<sector>.coal-mining.service.machine-drive.pumps,all,pump_system-low,0.6,judgement,as above,LOW-level system (McKane and Hasanbeigi 2010) (C14)
 coal-mining,<sector>.coal-mining.service.hvac.cooling,all,chiller_hvac,0.3,judgement,old Space Cooling (all electric),
 coal-mining,<sector>.coal-mining.service.hvac.cooling,all,chiller_hvac-legacy,0.7,judgement,as above,"older-stock variant, COP 3.0 (C13; as IA41)"
 coal-mining,<sector>.coal-mining.service.hvac.heating,all,resistance-heater_hvac,0.8,judgement,"old Space Heating shares (about 80% electric, 20% gas in BC and AB)",
@@ -43,3 +43,54 @@ coal-mining,<sector>.coal-mining.service.hvac.heating,all,hvac-heater_fuel-fired
 coal-mining,<sector>.coal-mining.service.lighting,all,lighting_fluorescent-t12,0.4,judgement,"old Lighting shares (56% base, 35% more efficient, 9% most efficient)",
 coal-mining,<sector>.coal-mining.service.lighting,all,lighting_hid,0.4,judgement,as above,
 coal-mining,<sector>.coal-mining.service.lighting,all,lighting_fluorescent-t8,0.2,judgement,as above,
+mining,<sector>.mining.product.iron-ore.open-pit,all,mine_iron-ore,1.0,structure,,the only archetype
+mining,<sector>.mining.product.metal.open-pit,all,mine_open-pit-metal,1.0,structure,,the only archetype
+mining,<sector>.mining.product.metal.underground,all,mine_underground-metal,1.0,structure,,the only archetype
+mining,<sector>.mining.product.potash.conventional,all,mine_potash-conventional,1.0,structure,,the only archetype
+mining,<sector>.mining.product.potash.solution,all,mine_potash-solution,1.0,structure,,the only archetype
+mining,<sector>.mining.product.uranium.underground,all,mine_uranium-underground,1.0,structure,,the only archetype
+mining,<sector>.mining.product.diamond.open-pit,all,mine_diamond-open-pit,1.0,structure,,the only archetype
+mining,<sector>.mining.product.diamond.underground,all,mine_diamond-underground,1.0,structure,,the only archetype
+mining,<sector>.mining.product.aggregate.open-pit,all,mine_aggregate-quarry,1.0,structure,,the only archetype
+mining,<sector>.mining.service.extraction.open-pit,all,mine_open-pit-excavation,1.0,structure,,the only archetype
+mining,<sector>.mining.service.extraction.underground,all,mine_underground-excavation,1.0,structure,,the only archetype
+mining,<sector>.mining.product.other-non-metallic.simplified-extraction,all,mine_other-non-metallic,1.0,judgement,,conventional whole mines in 2000 (M3)
+mining,<sector>.mining.service.mine-haulage.open-pit,all,haul-truck_diesel,1.0,judgement,Canadian open-pit haul fleets around 2000 (all diesel; trolley assist and in-pit crushing came later),
+mining,<sector>.mining.service.mine-haulage.underground,all,haul-truck_underground-diesel,0.6,judgement,Underground haulage by truck and by shaft hoist around 2000 (NRCan 2005 mine sample),"deep Sudbury, Abitibi, and potash-style shafts hoist; ramp mines truck"
+mining,<sector>.mining.service.mine-haulage.underground,all,hoist,0.4,judgement,as above,
+mining,<sector>.mining.service.crushing,all,crusher_mining,1.0,judgement,Ore sorting was not in use around 2000,
+mining,<sector>.mining.service.milling,all,grinding-mill_sag-ball,1.0,judgement,SAG and ball mill circuits; HPGR and stirred mills came after 2000,
+mining,<sector>.mining.service.separation,all,flotation-cell_froth,0.6,derived,,"the build derives the split from the product flows (M12): iron ore and diamonds gravity-magnetic, non-iron flotation; this row is the fallback"
+mining,<sector>.mining.service.separation,all,separator_gravity-magnetic,0.4,derived,,as above
+mining,<sector>.mining.service.tailings-disposal,all,separator_thickening-filtration,1.0,judgement,Tailings practice around 2000 (thickeners and ponds; dry stacking later),
+mining,<sector>.mining.service.pelletizing,all,pellet-plant_induration_heavy-fuel-oil,1.0,derived,,"the build splits the fuels by CEEDC iron ore mining's HFO, coal, coke, and gas (M9); this row is the fallback"
+mining,<sector>.mining.service.crystallization,all,flotation-cell_potash,0.8,derived,,the build derives the split from the potash routes (M12); this row is the fallback
+mining,<sector>.mining.service.crystallization,all,evaporator_crystallizer,0.2,derived,,as above
+mining,<sector>.mining.service.drying,all,dryer_rotary-direct-fired,1.0,judgement,Potash product dryers around 2000 (gas-fired rotary and fluid-bed),
+mining,<sector>.mining.service.compaction,all,compactor_roll,1.0,structure,,the only archetype
+mining,<sector>.mining.service.steam,all,boiler_fuel-fired,0.8,judgement,"Solution potash mine steam supply (gas boilers, one cogeneration plant at Belle Plaine) (M11)",
+mining,<sector>.mining.service.steam,all,combustion-turbine_chp,0.2,judgement,as above,
+mining,<sector>.mining.service.on-site-power,all,reciprocating-engine_generator_diesel,1.0,judgement,Off-grid mine power around 2000: diesel gensets (M8),
+mining,<sector>.mining.service.on-site-power,QC,reciprocating-engine_generator_diesel,1.0,judgement,"as above; QC diamonds (Renard, from 2017) run on LNG: estimated shares move them (M8)",
+mining,<sector>.mining.service.off-road-transport,all,mobile-equipment_diesel,1.0,judgement,Mine support fleet by fuel (CEUD has no mining split),
+mining,<sector>.mining.service.machine-drive.compressed-air,all,compressor_air-system,0.5,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.machine-drive.compressed-air,all,compressor_air-system-low,0.5,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.machine-drive.fans-and-blowers,all,fan_system,0.5,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.machine-drive.fans-and-blowers,all,fan_system-low,0.5,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.machine-drive.materials-handling,all,motor_induction-standard,0.4,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.machine-drive.materials-handling,all,motor_premium-efficiency,0.15,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.machine-drive.materials-handling,all,motor_induction-legacy,0.45,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.machine-drive.materials-processing,all,motor_induction-standard,0.4,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.machine-drive.materials-processing,all,motor_premium-efficiency,0.15,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.machine-drive.materials-processing,all,motor_induction-legacy,0.45,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.machine-drive.pumps,all,pump_system,0.4,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.machine-drive.pumps,all,pump_system-low,0.6,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.hvac.cooling,all,chiller_hvac,0.3,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.hvac.cooling,all,chiller_hvac-legacy,0.7,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.lighting,all,lighting_fluorescent-t12,0.4,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.lighting,all,lighting_hid,0.4,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.lighting,all,lighting_fluorescent-t8,0.2,judgement,"as coal mining (industrial-base-year-share.csv, C13 and C14)",
+mining,<sector>.mining.service.hvac.heating,all,hvac-heater_fuel-fired,0.6,judgement,Mine air heating around 2000: direct gas-fired make-up air heaters (CFI 2004 for potash),"fuel-fired only, so the residual natural gas maps onto it cleanly (M6, M12)"
+mining,<sector>.mining.service.hvac.heating,all,hvac-heater_fuel-fired-legacy,0.4,judgement,Mine air heating around 2000: direct gas-fired make-up air heaters (CFI 2004 for potash),"fuel-fired only, so the residual natural gas maps onto it cleanly (M6, M12)"
+mining,<sector>.mining.service.hvac.heating-off-grid,all,hvac-heater_fuel-fired_lpg,0.6,judgement,,Remote mine air and camp heating around 2000: direct-fired propane heaters (Cameco; northern mines) (M40)
+mining,<sector>.mining.service.hvac.heating-off-grid,all,hvac-heater_fuel-fired-legacy_lpg,0.4,judgement,,"as above, older stock (M40)"

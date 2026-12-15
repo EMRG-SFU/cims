@@ -2,7 +2,8 @@ archetype,fuel-in,product-out,note
 reciprocating-engine_chp,cf-hhv-lhv-methane,,gas engine on natural gas; electricity and heat out
 anaerobic-digester_chp,cf-hhv-lhv-methane,,gas engine on biogas (a methane fuel); electricity and heat out
 fuel-cell_chp,cf-hhv-lhv-methane,,gas-fuelled cells (the ETSAP brief's basis); electricity and heat out
-combustion-turbine_simple-cycle,cf-hhv-lhv-methane,,"gas turbine or engine on natural gas; the diesel sets merged in 2026-10-05 (XC06) take the methane ratio, about 4% high for diesel"
+combustion-turbine_simple-cycle,cf-hhv-lhv-methane,,gas turbine on natural gas; power-only engines split out to reciprocating-engine_generator 2026-12-10
+reciprocating-engine_generator,cf-hhv-lhv-solid-liquid,,"diesel engine (its main use, off-grid gensets); the gas engines take the oil ratio, about 5% low for natural gas"
 combustion-turbine_chp,cf-hhv-lhv-methane,,gas turbine on natural gas
 steam-turbine_back-pressure,cf-hhv-lhv-solid-liquid,,boiler fuel is solid (biomass or coal) in the sources that state LHV
 electrolyzer_low-temperature,,cf-hhv-lhv-hydrogen,electricity in; hydrogen out

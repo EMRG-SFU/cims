@@ -29,3 +29,37 @@
 <sector>.coal-mining.service.hvac.cooling,10,0.5,old Coal Mining.HVAC.Space Cooling (fixed_data)
 <sector>.coal-mining.service.hvac.heating,10,0.5,old Coal Mining.HVAC.Space Heating (fixed_data)
 <sector>.coal-mining.service.lighting,10,0.5,old Coal Mining.Lighting (fixed_data)
+<sector>.mining.product.iron-ore.open-pit,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.product.metal.open-pit,10,0.25,old Mining.Final Product.Metal Open Pit (fixed_data)
+<sector>.mining.product.metal.underground,10,0.25,old Mining.Final Product.Metal Underground (fixed_data)
+<sector>.mining.product.potash.conventional,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.product.potash.solution,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.product.uranium.underground,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.product.diamond.open-pit,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.product.diamond.underground,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.product.aggregate.open-pit,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.product.other-non-metallic.simplified-extraction,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.extraction.open-pit,10,0.25,old Mining ... Raw Product.Extraction (fixed_data)
+<sector>.mining.service.extraction.underground,10,0.25,old Mining ... Raw Product.Extraction (fixed_data)
+<sector>.mining.service.mine-haulage.open-pit,10,0.25,old Mining ... Raw Product.Transportation (fixed_data)
+<sector>.mining.service.mine-haulage.underground,10,0.25,old Mining ... Raw Product.Transportation (fixed_data)
+<sector>.mining.service.crushing,10,0.25,old Mining ... Primary Crushing (fixed_data)
+<sector>.mining.service.milling,10,0.25,old Mining ... Primary Milling (fixed_data)
+<sector>.mining.service.separation,10,0.25,old Mining ... Mineral Separation (fixed_data)
+<sector>.mining.service.tailings-disposal,10,0.25,old Mining ... Tailing Disposal (fixed_data)
+<sector>.mining.service.pelletizing,10,0.25,old Mining ... Agglomeration (fixed_data)
+<sector>.mining.service.crystallization,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.drying,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.compaction,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.steam,10,0.25,old Mining.Steam (fixed_data)
+<sector>.mining.service.on-site-power,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.off-road-transport,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.machine-drive.compressed-air,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.machine-drive.fans-and-blowers,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.machine-drive.materials-handling,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.machine-drive.materials-processing,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.machine-drive.pumps,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.hvac.cooling,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.hvac.heating,10,0.25,"judgement: as coal mining (10, 0.25)"
+<sector>.mining.service.hvac.heating-off-grid,10,0.25,as the heating node (M40)
+<sector>.mining.service.lighting,10,0.25,"judgement: as coal mining (10, 0.25)"

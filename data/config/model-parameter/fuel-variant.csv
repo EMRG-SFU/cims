@@ -1,3 +1,18 @@
 node,archetype,carrier,note
-<sector>.coal-mining.product.coal-preparation.drying,dryer_fluid-bed-coal,natural-gas,"one CIMS technology per fuel: the dryer's fuel (0.33 GJ/t) all as natural gas (Brad 2026-12-06)"
-<sector>.coal-mining.product.coal-preparation.drying,dryer_fluid-bed-coal,coal,"the same heat from coal (the old coal-fired dryers; CEEDC coal until 2013)"
+<sector>.coal-mining.product.coal-preparation.drying,dryer_fluid-bed-coal,natural-gas,one CIMS technology per fuel: the dryer's fuel (0.33 GJ/t) all as natural gas (Brad 2026-12-06)
+<sector>.coal-mining.product.coal-preparation.drying,dryer_fluid-bed-coal,coal,the same heat from coal (the old coal-fired dryers; CEEDC coal until 2013)
+<sector>.mining.service.pelletizing,pellet-plant_induration,heavy-fuel-oil,"one CIMS technology per fuel (M9, Phase 3a mining plan 2026-12-09): CEEDC iron ore mining burns heavy fuel oil, coal, and coke"
+<sector>.mining.service.pelletizing,pellet-plant_induration,coal,"one CIMS technology per fuel (M9, Phase 3a mining plan 2026-12-09): CEEDC iron ore mining burns heavy fuel oil, coal, and coke"
+<sector>.mining.service.pelletizing,pellet-plant_induration,coke,"one CIMS technology per fuel (M9, Phase 3a mining plan 2026-12-09): CEEDC iron ore mining burns heavy fuel oil, coal, and coke"
+<sector>.mining.service.pelletizing,pellet-plant_induration,natural-gas,"one CIMS technology per fuel (M9, Phase 3a mining plan 2026-12-09): the archetype's own fuel"
+<sector>.mining.service.on-site-power,reciprocating-engine_generator,diesel,"off-grid gensets (M8, Phase 3a mining plan 2026-12-09; engine archetype split out of combustion-turbine_simple-cycle 2026-12-10, M31): the database covers diesel gensets through this archetype's diesel carrier (MN04, 2026-11-05)"
+<sector>.mining.service.on-site-power,reciprocating-engine_generator,natural-gas,"off-grid gensets (M8, Phase 3a mining plan 2026-12-09; engine archetype split out of combustion-turbine_simple-cycle 2026-12-10, M31): the database covers diesel gensets through this archetype's diesel carrier (MN04, 2026-11-05)"
+<sector>.mining.service.hvac.heating,hvac-heater_fuel-fired_efficiency-strong,natural-gas,one CIMS technology per fuel: the direct-fired make-up air heater as gas (potash and the rest) and as propane (northern Saskatchewan uranium sites; GHGRP and Cameco). The propane variant's share is the uranium heat's share of the node (mining_hierarchy.heat_shares; Brad 2026-12-10)
+<sector>.mining.service.hvac.heating-off-grid,hvac-heater_fuel-fired,lpg,off-grid heating (M40): propane or diesel make-up air and building heaters; no gas at this node
+<sector>.mining.service.hvac.heating-off-grid,hvac-heater_fuel-fired,diesel,off-grid heating (M40): propane or diesel make-up air and building heaters; no gas at this node
+<sector>.mining.service.hvac.heating-off-grid,hvac-heater_fuel-fired-legacy,lpg,off-grid heating (M40): propane or diesel make-up air and building heaters; no gas at this node
+<sector>.mining.service.hvac.heating-off-grid,hvac-heater_fuel-fired-legacy,diesel,off-grid heating (M40): propane or diesel make-up air and building heaters; no gas at this node
+<sector>.mining.service.hvac.heating-off-grid,hvac-heater_fuel-fired_efficiency-moderate,lpg,off-grid heating (M40): propane or diesel make-up air and building heaters; no gas at this node
+<sector>.mining.service.hvac.heating-off-grid,hvac-heater_fuel-fired_efficiency-moderate,diesel,off-grid heating (M40): propane or diesel make-up air and building heaters; no gas at this node
+<sector>.mining.service.hvac.heating-off-grid,hvac-heater_fuel-fired_efficiency-strong,lpg,off-grid heating (M40): propane or diesel make-up air and building heaters; no gas at this node
+<sector>.mining.service.hvac.heating-off-grid,hvac-heater_fuel-fired_efficiency-strong,diesel,off-grid heating (M40): propane or diesel make-up air and building heaters; no gas at this node

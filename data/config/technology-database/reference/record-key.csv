@@ -750,6 +750,9 @@ tp-gielen_1997_001-0358,gielen_1997_001:reactor_nitric-acid@nitric-acid-conventi
 tp-gielen_1997_001-0369,gielen_1997_001:reactor_nitric-acid_n2o-abated@nitric-acid-conventional-with-n2o-mitigation-table-2-10-3-2000|natural-gas|0.1|||GJ/t
 tp-gielen_1997_001-0370,gielen_1997_001:reactor_nitric-acid_n2o-abated@nitric-acid-conventional-with-n2o-mitigation-table-2-10-3-2000|co2e|0.15|||t/t
 tp-gielen_1997_001-0371,gielen_1997_001:reactor_nitric-acid_n2o-abated@nitric-acid-conventional-with-n2o-mitigation-table-2-10-3-2000||55|||1994_ECU/t-per-yr
+tp-gielen_1997_001-0407,gielen_1997_001:flotation-cell_potash-crystallization@potash-kcl-german-situation-per-t-k2o-table-2-12-2-2000|diesel|0.4|||GJ/t
+tp-gielen_1997_001-0415,gielen_1997_001:flotation-cell_potash-crystallization@potash-kcl-german-situation-per-t-k2o-table-2-12-2-2020|diesel|0.4|||GJ/t
+tp-gielen_1997_001-0420,gielen_1997_001:flotation-cell_potash-crystallization@potash-kcl-german-situation-per-t-k2o-table-2-12-2-2050|diesel|0.4|||GJ/t
 tp-gielen_1997_003-0003,gielen_1997_003:electrolysis-cell_hall-heroult-incl-anodes@primary-aluminium-production-energy-balance-sect-4-1-table-4-2|fuel|23.0|||GJ/t
 tp-gielen_1997_003-0009,gielen_1997_003:electrolysis-cell_prebaked-anode@primary-aluminium-cell-performance-1995-sect-4-1-table-4-1||820|||t/yr
 tp-gielen_1997_003-0024,gielen_1997_003:melting-furnace_reverberatory-rotary@secondary-aluminium-plant-sect-5-2||2000|||1997_NLG/t-per-yr

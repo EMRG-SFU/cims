@@ -418,9 +418,13 @@
 <sector>.mining.product.diamond,data/service-technology-map/mining/product/diamond
 <sector>.mining.product.diamond.open-pit,data/service-technology-map/mining/product/diamond/open-pit
 <sector>.mining.product.diamond.underground,data/service-technology-map/mining/product/diamond/underground
+<sector>.mining.product.iron-ore,data/service-technology-map/mining/product/iron-ore
+<sector>.mining.product.iron-ore.open-pit,data/service-technology-map/mining/product/iron-ore/open-pit
 <sector>.mining.product.metal,data/service-technology-map/mining/product/metal
 <sector>.mining.product.metal.open-pit,data/service-technology-map/mining/product/metal/open-pit
 <sector>.mining.product.metal.underground,data/service-technology-map/mining/product/metal/underground
+<sector>.mining.product.other-non-metallic,data/service-technology-map/mining/product/other-non-metallic
+<sector>.mining.product.other-non-metallic.simplified-extraction,data/service-technology-map/mining/product/other-non-metallic/simplified-extraction
 <sector>.mining.product.potash,data/service-technology-map/mining/product/potash
 <sector>.mining.product.potash.conventional,data/service-technology-map/mining/product/potash/conventional
 <sector>.mining.product.potash.solution,data/service-technology-map/mining/product/potash/solution
@@ -440,6 +444,7 @@
 <sector>.mining.service.hvac,data/service-technology-map/general-services/industrial/hvac
 <sector>.mining.service.hvac.cooling,data/service-technology-map/general-services/industrial/hvac/cooling
 <sector>.mining.service.hvac.heating,data/service-technology-map/general-services/industrial/hvac/heating
+<sector>.mining.service.hvac.heating-off-grid,data/service-technology-map/general-services/industrial/hvac/heating
 <sector>.mining.service.leaching,data/service-technology-map/mining/service/leaching
 <sector>.mining.service.lighting,data/service-technology-map/general-services/industrial/lighting
 <sector>.mining.service.machine-drive,data/service-technology-map/general-services/machine-drive

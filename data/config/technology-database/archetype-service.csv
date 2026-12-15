@@ -91,6 +91,7 @@ combustion-turbine_drive_efficiency-moderate,<sector>.*.service.machine-drive.pu
 combustion-turbine_drive_efficiency-moderate,<sector>.natural-gas.service.compressor-drive.turbine,compressor-drive-turbine,,,,oil-and-gas/compressor-drive-turbine: every leaf of the end use
 combustion-turbine_oxy-fuel,<sector>.mining.service.on-site-power,on-site-power-generation,,,,cross-sector/on-site-power-generation: every leaf of the end use
 combustion-turbine_simple-cycle,<sector>.mining.service.on-site-power,on-site-power-generation,,,,cross-sector/on-site-power-generation: every leaf of the end use
+reciprocating-engine_generator,<sector>.mining.service.on-site-power,on-site-power-generation,,,,cross-sector/on-site-power-generation: every leaf of the end use; off-grid mine gensets (Phase 3a mining M31)
 compressor_blowdown-recovery,<sector>.natural-gas.product.supply.venting.blowdowns,venting,,,,oil-and-gas/venting: the leaf its name or label names
 compressor_co2-dehydration,<root>.transmission.co2-pipeline-and-storage.*.compression,co2-transport-and-storage,,,,"moved to the compression node the pipeline asks for (Brad 2026-11-05, TR01)"
 compressor_electric,<sector>.natural-gas.service.compressor-drive.engine,compressor-drive-engine,,,,oil-and-gas/compressor-drive-engine: every leaf of the end use
@@ -627,6 +628,12 @@ reciprocating-engine_dual-fuel,<sector>.crude-oil.product.exploration,drilling-a
 reciprocating-engine_gasoline-propane,<sector>.crude-oil.service.field-engines,field-engines,,,,oil-and-gas/field-engines: every leaf of the end use
 refinery_nickel-matte,<sector>.non-ferrous-metals.product.nickel.pyrometallurgy.refining,pyrometallurgy,,,,added 2026-10-01
 resistance-heater_hvac,<sector>.*.service.hvac.heating,hvac-heating,,,,cross-sector/space-heating: every leaf of the end use
+heat-pump_hvac,<sector>.mining.service.hvac.heating-off-grid,hvac-heating,,,,"M40 (Brad 2026-12-15): heat for off-grid and off-pipeline sites (uranium, the territories, NL, northern metal mines), on propane, diesel, or off-grid power; no natural gas"
+hvac-heater_fuel-fired,<sector>.mining.service.hvac.heating-off-grid,hvac-heating,,,,"M40 (Brad 2026-12-15): heat for off-grid and off-pipeline sites (uranium, the territories, NL, northern metal mines), on propane, diesel, or off-grid power; no natural gas"
+hvac-heater_fuel-fired-legacy,<sector>.mining.service.hvac.heating-off-grid,hvac-heating,,,,"M40 (Brad 2026-12-15): heat for off-grid and off-pipeline sites (uranium, the territories, NL, northern metal mines), on propane, diesel, or off-grid power; no natural gas"
+hvac-heater_fuel-fired_efficiency-moderate,<sector>.mining.service.hvac.heating-off-grid,hvac-heating,,,,"M40 (Brad 2026-12-15): heat for off-grid and off-pipeline sites (uranium, the territories, NL, northern metal mines), on propane, diesel, or off-grid power; no natural gas"
+hvac-heater_fuel-fired_efficiency-strong,<sector>.mining.service.hvac.heating-off-grid,hvac-heating,,,,"M40 (Brad 2026-12-15): heat for off-grid and off-pipeline sites (uranium, the territories, NL, northern metal mines), on propane, diesel, or off-grid power; no natural gas"
+resistance-heater_hvac,<sector>.mining.service.hvac.heating-off-grid,hvac-heating,,,,"M40 (Brad 2026-12-15): heat for off-grid and off-pipeline sites (uranium, the territories, NL, northern metal mines), on propane, diesel, or off-grid power; no natural gas"
 rolling-mill_cold,<sector>.iron-and-steel.product.continuous-cast.cold-rolling,rolling,,,,iron-and-steel/rolling: the leaf its name or label names
 rolling-mill_cold_efficiency-moderate,<sector>.iron-and-steel.product.continuous-cast.cold-rolling,rolling,,,,iron-and-steel/rolling: the leaf its name or label names
 rolling-mill_hot,<sector>.iron-and-steel.product.continuous-cast.hot-rolling,rolling,,,,iron-and-steel/rolling: the leaf its name or label names
@@ -845,3 +852,6 @@ mobile-equipment_hydrogen-fuel-cell,<sector>.coal-mining.service.off-road-transp
 mobile-equipment_spark-ignition,<sector>.coal-mining.service.off-road-transport,mobile-equipment,,,,"Brad 2026-12-03: off-road transport nodes for mining, crude oil, light industrial, and coal mining"
 dryer_indirect-steam,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,Brad 2026-12-04: generic steam-heated dryer (IA31)
 dryer_indirect-steam-legacy,<sector>.light-industrial.service.heat.drying,drying,process heat,GJ,process-heat,light industry only; older stock of dryer_indirect-steam (IA45)
+mine_iron-ore,<sector>.mining.product.iron-ore.open-pit,extraction-and-haulage,,,,"Phase 3a mining plan (C:\_dev\phase-3a_mining_plan.md), 2026-12-09; claude-draft, for review (M2)"
+mine_other-non-metallic,<sector>.mining.product.other-non-metallic.simplified-extraction,extraction-and-haulage,,,,"Phase 3a mining plan (C:\_dev\phase-3a_mining_plan.md), 2026-12-09; claude-draft, for review (M3)"
+mine_other-non-metallic-electric,<sector>.mining.product.other-non-metallic.simplified-extraction,extraction-and-haulage,,,,"Phase 3a mining plan (C:\_dev\phase-3a_mining_plan.md), 2026-12-09; claude-draft, for review (M3)"

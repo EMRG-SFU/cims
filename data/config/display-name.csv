@@ -51,3 +51,51 @@
 <sector>.coal-mining.service.hvac.cooling,Coal Mining.Service.Hvac.Cooling
 <sector>.coal-mining.service.hvac.heating,Coal Mining.Service.Hvac.Heating
 <sector>.coal-mining.service.lighting,Coal Mining.Service.Lighting
+<sector>.mining,Mining
+<sector>.mining.product,Mining.Product
+<sector>.mining.product.iron-ore,Mining.Product.Iron Ore
+<sector>.mining.product.iron-ore.open-pit,Mining.Product.Iron Ore.Open Pit
+<sector>.mining.product.metal,Mining.Product.Metal
+<sector>.mining.product.metal.open-pit,Mining.Product.Metal.Open Pit
+<sector>.mining.product.metal.underground,Mining.Product.Metal.Underground
+<sector>.mining.product.potash,Mining.Product.Potash
+<sector>.mining.product.potash.conventional,Mining.Product.Potash.Conventional
+<sector>.mining.product.potash.solution,Mining.Product.Potash.Solution
+<sector>.mining.product.uranium,Mining.Product.Uranium
+<sector>.mining.product.uranium.underground,Mining.Product.Uranium.Underground
+<sector>.mining.product.diamond,Mining.Product.Diamond
+<sector>.mining.product.diamond.open-pit,Mining.Product.Diamond.Open Pit
+<sector>.mining.product.diamond.underground,Mining.Product.Diamond.Underground
+<sector>.mining.product.aggregate,Mining.Product.Aggregate
+<sector>.mining.product.aggregate.open-pit,Mining.Product.Aggregate.Open Pit
+<sector>.mining.product.other-non-metallic,Mining.Product.Other Non Metallic
+<sector>.mining.product.other-non-metallic.simplified-extraction,Mining.Product.Other Non Metallic.Simplified Extraction
+<sector>.mining.service,Mining.Service
+<sector>.mining.service.extraction,Mining.Service.Extraction
+<sector>.mining.service.extraction.open-pit,Mining.Service.Extraction.Open Pit
+<sector>.mining.service.extraction.underground,Mining.Service.Extraction.Underground
+<sector>.mining.service.mine-haulage,Mining.Service.Mine Haulage
+<sector>.mining.service.mine-haulage.open-pit,Mining.Service.Mine Haulage.Open Pit
+<sector>.mining.service.mine-haulage.underground,Mining.Service.Mine Haulage.Underground
+<sector>.mining.service.crushing,Mining.Service.Crushing
+<sector>.mining.service.milling,Mining.Service.Milling
+<sector>.mining.service.separation,Mining.Service.Separation
+<sector>.mining.service.tailings-disposal,Mining.Service.Tailings Disposal
+<sector>.mining.service.pelletizing,Mining.Service.Pelletizing
+<sector>.mining.service.crystallization,Mining.Service.Crystallization
+<sector>.mining.service.drying,Mining.Service.Drying
+<sector>.mining.service.compaction,Mining.Service.Compaction
+<sector>.mining.service.steam,Mining.Service.Steam
+<sector>.mining.service.on-site-power,Mining.Service.On Site Power
+<sector>.mining.service.off-road-transport,Mining.Service.Off Road Transport
+<sector>.mining.service.machine-drive,Mining.Service.Machine Drive
+<sector>.mining.service.machine-drive.compressed-air,Mining.Service.Machine Drive.Compressed Air
+<sector>.mining.service.machine-drive.fans-and-blowers,Mining.Service.Machine Drive.Fans and Blowers
+<sector>.mining.service.machine-drive.materials-handling,Mining.Service.Machine Drive.Materials Handling
+<sector>.mining.service.machine-drive.materials-processing,Mining.Service.Machine Drive.Materials Processing
+<sector>.mining.service.machine-drive.pumps,Mining.Service.Machine Drive.Pumps
+<sector>.mining.service.hvac,Mining.Service.HVAC
+<sector>.mining.service.hvac.cooling,Mining.Service.HVAC.Cooling
+<sector>.mining.service.hvac.heating,Mining.Service.HVAC.Heating
+<sector>.mining.service.hvac.heating-off-grid,Mining.Service.HVAC.Heating Off-Grid
+<sector>.mining.service.lighting,Mining.Service.Lighting

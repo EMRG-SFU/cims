@@ -1,0 +1,52 @@
+﻿region,archetype,request,year,factor,grade,basis
+NL,mine_iron-ore,<sector>.mining.service.pelletizing,2000,0.52,derived,"IOC only: about 12 of 17 Mt of concentrate pelletized at Labrador City, over NL concentrate including Wabush's 6.3 Mt (NL government): 12 / 23.3. Wabush's Scully concentrate (NL) was pelletized at Pointe-Noire, Sept-Iles (QC), about 4.8 Mt of pellets a year to 2012; GHGRP and Quebec's register report the plant in QC (Wabush NL about 110 kt CO2e: boilers and concentrate dryers), so its induration is on the QC route here, per t of QC concentrate"
+NL,mine_iron-ore,<sector>.mining.service.pelletizing,2012,0.52,derived,as 2000
+NL,mine_iron-ore,<sector>.mining.service.pelletizing,2013,0.5,judgement,IOC only; Wabush concentrate falling
+NL,mine_iron-ore,<sector>.mining.service.pelletizing,2014,0.55,judgement,"Wabush Scully mine idled early 2014 (Cliffs); IOC about 10 Mt of pellets from about 16 Mt of concentrate, plus Tata direct-shipping ore"
+NL,mine_iron-ore,<sector>.mining.service.pelletizing,2016,0.51,judgement,IOC about 10 Mt of pellets of about 17.5 Mt of concentrate plus about 2 Mt of Tata direct-shipping ore
+NL,mine_iron-ore,<sector>.mining.service.pelletizing,2019,0.48,judgement,"IOC about 10 Mt of pellets; Tacora restarts Scully (2019, concentrate only) and Tata ships direct-shipping ore"
+NL,mine_iron-ore,<sector>.mining.service.pelletizing,2022,0.39,derived,"NRCan 2022: NL agglomerates 8.8 Mt over NL concentrate 22.3 Mt (M2, M36; was 0.5, IOC's own half, which overcounted with Tacora's concentrate)"
+QC,mine_iron-ore,<sector>.mining.service.pelletizing,2000,1.05,derived,"Quebec Cartier's Port-Cartier pellets (about 8-9 Mt; 9.2 Mt of pellets from 12.9 Mt of concentrate in 2004, NRCan CMY 2004) plus Wabush's Pointe-Noire pellets (about 4.8 Mt), over QC concentrate: (9.2 + 4.8) / 12.9 = 1.09 in 2004. Wabush's Scully concentrate (NL) was pelletized at Pointe-Noire, Sept-Iles (QC), about 4.8 Mt of pellets a year to 2012; GHGRP and Quebec's register report the plant in QC (Wabush NL about 110 kt CO2e: boilers and concentrate dryers), so its induration is on the QC route here, per t of QC concentrate"
+QC,mine_iron-ore,<sector>.mining.service.pelletizing,2004,1.09,derived,as 2000
+QC,mine_iron-ore,<sector>.mining.service.pelletizing,2008,0.95,judgement,about 9 Mt Port-Cartier and 4.8 Mt Pointe-Noire pellets over about 14.5 Mt of QC concentrate
+QC,mine_iron-ore,<sector>.mining.service.pelletizing,2010,0.84,judgement,Bloom Lake starts (concentrate only): (9 + 4.8) / (15 + 1.4)
+QC,mine_iron-ore,<sector>.mining.service.pelletizing,2012,0.64,judgement,(9.2 + 4.5) / (17 + about 4.5 Mt Bloom Lake)
+QC,mine_iron-ore,<sector>.mining.service.pelletizing,2013,0.45,judgement,Pointe-Noire idled June 2013 (Cliffs): (9.1 + about 2) / 24.5; ArcelorMittal 9.1 Mt pellets and 8.9 Mt concentrate (20-F 2013)
+QC,mine_iron-ore,<sector>.mining.service.pelletizing,2014,0.38,judgement,Port-Cartier only from here; Bloom Lake idled late 2014 to early 2018
+QC,mine_iron-ore,<sector>.mining.service.pelletizing,2017,0.38,judgement,ArcelorMittal about 9.5 Mt of pellets of about 25 Mt of concentrate
+QC,mine_iron-ore,<sector>.mining.service.pelletizing,2019,0.29,judgement,"Bloom Lake restarted by Champion Iron (2018), about 7.4 Mt of concentrate in 2019"
+QC,mine_iron-ore,<sector>.mining.service.pelletizing,2020,0.28,derived,"ArcelorMittal: 8.7 Mt of pellets and 14.5 Mt of concentrate in 2020 (20-F 2020), plus about 8 Mt from Bloom Lake"
+QC,mine_iron-ore,<sector>.mining.service.pelletizing,2022,0.27,derived,NRCan 2022: QC agglomerates 9.8 Mt / concentrates 36.1 Mt (M2)
+SK,mine_uranium-underground,<sector>.mining.service.hvac.heating,2000,1.0,judgement,no GHGRP data for these sites before 2017; held at the 2017 basis of the archetype
+SK,mine_uranium-underground,<sector>.mining.service.hvac.heating,2016,1.0,judgement,as 2000
+SK,mine_uranium-underground,<sector>.mining.service.hvac.heating,2017,1.0,derived,"Site heating holds when output falls: GHGRP CO2e of McArthur River, Key Lake, Cigar Lake, McClean Lake, and Rabbit Lake (P:\Info\emissions\eccc-ghgrp, 2004-2024 file; sites under 50 kt before 2017 are not reported) relative to 2017 (132.4 kt), over Saskatchewan uranium production relative to 2017 (12,207 t U). McArthur River and Key Lake were in care and maintenance January 2018 to November 2022; Cigar Lake was suspended in 2020-2021. 2017: 132.4 kt, 12,207 t U"
+SK,mine_uranium-underground,<sector>.mining.service.hvac.heating,2018,1.43,derived,"108.0 kt; 6,975 t U"
+SK,mine_uranium-underground,<sector>.mining.service.hvac.heating,2019,1.08,derived,"82.1 kt; 6,979 t U"
+SK,mine_uranium-underground,<sector>.mining.service.hvac.heating,2020,1.92,derived,"75.4 kt; 3,613 t U"
+SK,mine_uranium-underground,<sector>.mining.service.hvac.heating,2021,1.5,derived,"77.7 kt; 4,768 t U"
+SK,mine_uranium-underground,<sector>.mining.service.hvac.heating,2022,1.22,derived,"97.8 kt; 7,368 t U"
+SK,mine_uranium-underground,<sector>.mining.service.hvac.heating,2023,0.92,derived,"105.0 kt; 10,511 t U"
+SK,mine_uranium-underground,<sector>.mining.service.hvac.heating,2024,0.94,derived,"107.5 kt; 10,511 t U (2024 production held at 2023 in the activity)"
+SK,mine_uranium-underground,<sector>.mining.service.hvac.heating,2026,1.0,judgement,back to the archetype basis
+all,mine_open-pit-metal,<sector>.mining.service.mine-haulage.open-pit,2000,1.3,derived,"as 2005; CEEDC metal diesel in 2000 (9.7 PJ) allows 1.3 (review of 2000, M41)"
+all,mine_open-pit-metal,<sector>.mining.service.mine-haulage.open-pit,2005,2.2,derived,"Metal open-pit diesel (M36): CEEDC 21222 and 21223 diesel per t ore nearly doubles from 2005 to 2024 (0.08 to 0.17 GJ/t), and GHGRP agrees from 2017, when its 10 kt threshold covers the sector (2.06 against 2.11 Mt CO2e in 2017, 2.93 against 2.88 in 2024). The haulage request carries what the build misses: deeper pits, longer hauls, and the high strip ratios of the gold pits opened since 2010 (Malartic, Detour Lake, Meadowbank, Rainy River). Factors at the lower envelope of what closes the diesel gap (2.5 in 2005, 2.2 in 2010, 2.6 in 2016, 4.1 in 2019, 4.5 in 2024), on top of the 1.08 from Table 31, so metal diesel stays at or under the target"
+all,mine_open-pit-metal,<sector>.mining.service.mine-haulage.open-pit,2010,2.2,derived,as 2005
+all,mine_open-pit-metal,<sector>.mining.service.mine-haulage.open-pit,2016,2.5,derived,as 2005
+all,mine_open-pit-metal,<sector>.mining.service.mine-haulage.open-pit,2018,3.5,derived,as 2005
+all,mine_open-pit-metal,<sector>.mining.service.mine-haulage.open-pit,2024,3.5,derived,as 2005
+BC,mine_open-pit-metal,<sector>.mining.service.mine-haulage.open-pit,2000,1.0,judgement,"BC copper and molybdenum porphyry pits (Highland Valley, Gibraltar, Mount Milligan, Copper Mountain) strip and haul far less than the gold pits, and BC matched NRCan's provincial table without the factor (20.1 against 18.3 PJ in 2015, 21.0 against 20.9 in 2018; with it, 23.5 and 25.8) (M36)"
+BC,mine_open-pit-metal,<sector>.mining.service.milling,2000,1.0,derived,"BC metal electricity (M44, Brad 2026-12-15): without a factor the BC build matched NRCan's provincial table for 2122 electricity from 2000 to 2011 (ratio 0.95-1.05) but ran 1.25-1.55 times NRCan from 2013 to 2018, as BC ore rose from 52 to 115 Mt (Mount Milligan 2013, Red Chris 2015, Copper Mountain and Gibraltar expansions) while NRCan electricity rose only from 8.2 to 10.8 PJ. A flat 0.8 put 2006-2010 at 0.65-0.74 of NRCan, so the cut starts in 2012 and reaches 0.7 by 2014, held after 2018 (no NRCan provincial data). The new concentrators are large, low-intensity copper-gold mills; check BC Hydro or GHGRP before treating 0.7 as settled"
+BC,mine_open-pit-metal,<sector>.mining.service.milling,2011,1.0,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.milling,2014,0.7,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.separation,2000,1.0,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.separation,2011,1.0,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.separation,2014,0.7,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.tailings-disposal,2000,1.0,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.tailings-disposal,2011,1.0,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.tailings-disposal,2014,0.7,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.machine-drive.pumps,2000,1.0,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.machine-drive.pumps,2011,1.0,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.machine-drive.pumps,2014,0.7,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.crushing,2000,1.0,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.crushing,2011,1.0,derived,as milling 2000
+BC,mine_open-pit-metal,<sector>.mining.service.crushing,2014,0.7,derived,as milling 2000

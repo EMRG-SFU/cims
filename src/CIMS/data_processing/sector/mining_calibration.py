@@ -41,11 +41,32 @@ from CIMS.data_processing.utils.calibration_helpers import (
     build_nir_emissions,
 )
 from CIMS.data_processing.utils.output_builder import write_per_region_csvs
+from CIMS.data_processing.model import structure as _structure
 
 # ── configuration ─────────────────────────────────────────────────────────────
 OUTPUT_DIR = paths.CALIBRATION_TARGETS / 'mining'
+ESTIMATED_DIR = paths.CALIBRATION_ESTIMATED / 'mining'
 
 SECTOR_NAME = 'Mining'
+
+
+# ── hierarchy (Phase 3a mining plan, 2026-12-09) ───────────────────────────────
+
+def _to_hierarchy(output: pl.DataFrame) -> pl.DataFrame:
+    """Rename the sector-head targets onto mining. Mining has no data share targets at its
+    technology nodes (M12): the route splits are activity, and the derived and judged
+    shares go to the estimated folder."""
+    from CIMS.data_processing.sector import mining_hierarchy as h
+    parts = []
+    for region in output['Region'].unique().sort().to_list():
+        m = _structure.rename_map(region)
+        part = output.filter((pl.col('Region') == region) & (pl.col('Branch') == f'CIMS.CAN.{region}.Mining'))
+        parts.append(part.with_columns(pl.col('Branch').replace(m)))
+    renamed = pl.concat(parts, how='vertical_relaxed').with_columns(pl.lit(h.SECTOR).alias('Sector'))
+    dropped = output.height - renamed.height
+    if dropped:
+        print(f'  Left out {dropped:,} target rows on old sub-nodes')
+    return renamed.cast(pl.Utf8).select(OUTPUT_COLS)
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -64,6 +85,10 @@ def main() -> pl.DataFrame:
 
     print('\nRunning CER demand (cer_resd_demand)...')
     cer_df = _cer_mod.main()
+    if _structure.on_hierarchy(SECTOR_NAME):
+        from CIMS.data_processing.sector import mining_hierarchy as _h
+        print('  Mining energy from CEEDC (national NAICS 2122-2123 by group), split by province and product (M5)...')
+        cer_df = _h.ceedc_energy(cer_df)
 
     print('\nBuilding CER energy demand rows...')
     cer_rows = build_cer_energy(cer_df, SECTOR_NAME)
@@ -94,7 +119,24 @@ def main() -> pl.DataFrame:
 
     output = filter_excluded_branches(output)
 
+    if _structure.on_hierarchy(SECTOR_NAME):
+        print('structure-source = hierarchy: renaming targets onto the new nodes...')
+        output = _to_hierarchy(output)
+
     regions = write_per_region_csvs(output, OUTPUT_DIR, 'mining', skip_if_all_zero=True)
+
+    if _structure.on_hierarchy(SECTOR_NAME):
+        from CIMS.data_processing.sector import mining_hierarchy as h
+        estimated = h.estimated_share_rows(h.regions())
+        built = paths.MODEL_SECTOR / 'mining'
+        if built.is_dir():
+            # only nodes the model files have (mining_model_inputs prunes unrequested ones)
+            names = set()
+            for f in built.glob('mining_*.csv'):
+                names |= set(pl.read_csv(f, infer_schema_length=0, columns=['Branch'])['Branch'].to_list())
+            estimated = estimated.filter(pl.col('Branch').is_in(list(names)))
+        write_per_region_csvs(estimated, ESTIMATED_DIR, 'mining')
+        print(f'  Estimated shares: {estimated.height:,} rows → {ESTIMATED_DIR}')
 
     print(f'\n✅ Mining calibration complete')
     print(f'   Total rows:  {len(output):,}')

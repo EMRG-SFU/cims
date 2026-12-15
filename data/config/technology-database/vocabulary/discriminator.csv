@@ -579,3 +579,7 @@ fuel-fired-legacy,"Fuel-fired heater or oven of the older stock (gravity-vented,
 direct-fired-legacy,"Direct-fired dryer, older stock; existing stock only",no
 lumber-steam-legacy,"Steam-heated lumber kiln, older stock; existing stock only",no
 indirect-steam-legacy,"Indirect steam-heated dryer, older stock; existing stock only",no
+generator,"Reciprocating-engine generator, power only",no
+iron-ore,Iron ore mine and concentrator route (requests its steps),no
+other-non-metallic,"Other non-metallic mine, simplified (whole mine)",no
+other-non-metallic-electric,"Other non-metallic mine, simplified, electrified (whole mine)",no
