@@ -217,7 +217,12 @@ def _phe_efficiency(archetype: str, depth: int = 0) -> tuple[str, float | None]:
 def unit_factor(archetype: str, node_template: str) -> tuple[float, str]:
     """Node units per product unit, and how it was found (1.0 when no restatement)."""
     svc = _tables()[4]
-    o = svc[(svc['archetype'] == archetype) & (svc['branch'] == node_template)]
+    rows = svc[svc['archetype'] == archetype]
+    o = rows[rows['branch'] == node_template]
+    if o.empty:     # a pattern row: `*` is exactly one segment, as in the hierarchy (pipeline/hierarchy.py)
+        want = node_template.split('.')
+        o = rows[rows['branch'].map(lambda b: len(b.split('.')) == len(want) and
+                                    all(p == '*' or p == s for p, s in zip(b.split('.'), want)))]
     if o.empty or o['factor'].iloc[0] == '':
         return 1.0, ''
     f = o['factor'].iloc[0]
