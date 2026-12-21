@@ -370,6 +370,9 @@ def _(model_path, update_files):
         'chemical_products',
         'metal_smelting',
         'iron_and_steel',
+        'coal_mining',
+        'agriculture',
+        'construction',
     ]
     calibration_outputs = [
         f'{_sector}/{_kind}'
