@@ -40,7 +40,8 @@ Heat market shares  (calibration_market_share_total, Heat node)
 
 Change log (Dec 2026 recalibration; details in "Agriculture Calibration Changes")
     - calibration_emissions_by_type converted from tonnes of gas to tCO2e (AR5:
-      CH4 x 28, N2O x 265); gases with no factor (HFCs, PFCs) dropped with a warning.
+      CH4 x 28, N2O x 265). The conversion now sits in the shared
+      calibration_helpers.build_nir_emissions, so every sector gets it.
     - Census tillage market shares added as targets for fitting tillage FICs.
     - CER heat fuel market shares (NG / LPG / oil) added as targets for fitting heat FICs.
 
@@ -80,29 +81,6 @@ OUTPUT_DIR = paths.CALIBRATION_TARGETS / 'agriculture'
 
 
 SECTOR_NAME = 'Agriculture'
-
-# AR5 GWP100 factors to convert per-gas NIR emissions (tonnes of gas) to tCO2e,
-# matching the units of model emissions and calibration_emissions_total.
-# Gases without a single factor (HFCs, PFCs) are dropped; they are zero for agriculture.
-GWP_AR5: dict[str, float] = {'CO2': 1.0, 'CH4': 28.0, 'N2O': 265.0, 'SF6': 23_500.0, 'NF3': 16_100.0}
-
-
-# ── emission builders ─────────────────────────────────────────────────────────
-
-def _build_nir_emissions_co2e(nir_df: pl.DataFrame) -> pl.DataFrame:
-    """Shared per-gas NIR rows for Agriculture, converted from tonnes of gas to tCO2e (AR5)."""
-    rows = build_nir_emissions(nir_df, SECTOR_NAME)
-    value = pl.col('Value').cast(pl.Float64, strict=False).fill_null(0.0)
-    has_gwp = pl.col('Context').is_in(list(GWP_AR5))
-    dropped = (rows.filter(~has_gwp & (value != 0))
-                   .get_column('Context').unique().sort().to_list())
-    if dropped:
-        print(f'  WARNING: non-zero emissions dropped for gases without a GWP factor: {dropped}')
-    return rows.filter(has_gwp).with_columns(
-        Unit=pl.lit('tCO2e'),
-        Value=(value * pl.col('Context').replace_strict(GWP_AR5, return_dtype=pl.Float64))
-              .cast(pl.Utf8),
-    )
 
 
 # ── market share builder ──────────────────────────────────────────────────────
@@ -216,7 +194,7 @@ def main() -> pl.DataFrame:
     print(f'  Rows: {len(crosswalk_rows):,}')
 
     print('Building NIR annual emission rows (tCO2e via AR5 GWP100)...')
-    nir_rows = _build_nir_emissions_co2e(nir_df)
+    nir_rows = build_nir_emissions(nir_df, SECTOR_NAME)  # tCO2e (AR5), in the shared helper
     print(f'  Rows: {len(nir_rows):,}')
 
     print('Building CER energy demand rows...')
