@@ -150,8 +150,21 @@ def build_crosswalk_emissions(crosswalk_df: pl.DataFrame, sector: str) -> pl.Dat
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS})
 
 
+# AR5 GWP100 factors, the same as the model's emissions_gwp (CH4 28, N2O 265,
+# SF6 23,500), to put the per-gas NIR rows in tCO2e like the model's emissions
+# and calibration_emissions_total. nir_to_cims labels every gas "tonnes", but
+# the NIR gives HFCs and PFCs already in kt CO2e, so their factor is 1.
+GWP_AR5: dict[str, float] = {
+    'CO2': 1.0, 'CH4': 28.0, 'N2O': 265.0, 'SF6': 23_500.0, 'NF3': 16_100.0,
+    'HFCs': 1.0, 'PFCs': 1.0,
+}
+
+
 def build_nir_emissions(nir_df: pl.DataFrame, sector: str) -> pl.DataFrame:
-    """Extract per-gas NIR emissions for the CIMS branches of `sector`."""
+    """Extract per-gas NIR emissions for the CIMS branches of `sector`, in tCO2e (AR5 GWP100).
+
+    Gases without a factor in GWP_AR5 are dropped, with a warning if any are non-zero.
+    """
     known_regions = set(REGION_MAP.keys())
     sector_df = nir_df.filter(
         pl.col('CIMS Branch').str.contains(rf'\.{sector}')
@@ -160,14 +173,25 @@ def build_nir_emissions(nir_df: pl.DataFrame, sector: str) -> pl.DataFrame:
     if sector_df.is_empty():
         return empty_df()
 
+    unknown = (sector_df.filter(~pl.col('Variable').is_in(list(GWP_AR5))
+                                & (pl.col('Value').cast(pl.Float64, strict=False).fill_null(0.0) != 0))
+                        .get_column('Variable').unique().sort().to_list())
+    if unknown:
+        print(f'  WARNING: {sector}: non-zero NIR emissions dropped for gases without a GWP factor: {unknown}')
+
     rows = []
     for row in sector_df.to_dicts():
+        gas = str(row['Variable'])
+        if gas not in GWP_AR5:
+            continue
         full_region = row['Region']
         abbr        = REGION_MAP[full_region]
         branch      = row['CIMS Branch'].replace(
             f'CIMS.CAN.{full_region}.', f'CIMS.CAN.{abbr}.'
         )
         meta = branch_meta(branch)
+        value = row['Value']
+        value = 0.0 if value is None else float(value) * GWP_AR5[gas]
         rows.append({
             'Branch':      branch,
             'Type':        meta['Type'],
@@ -176,12 +200,12 @@ def build_nir_emissions(nir_df: pl.DataFrame, sector: str) -> pl.DataFrame:
             'Service':     meta['Service'],
             'Technology':  '',
             'Parameter':   'calibration_emissions_by_type',
-            'Context':     str(row['Variable']),
+            'Context':     gas,
             'Sub_Context': '',
             'Target':      '',
-            'Source':      'NIR',
-            'Unit':        str(row['Unit']),
+            'Source':      'NIR (tCO2e, AR5 GWP100)',
+            'Unit':        'tCO2e',
             'Year':        str(row['Year']),
-            'Value':       str(row['Value']),
+            'Value':       str(value),
         })
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in OUTPUT_COLS})
