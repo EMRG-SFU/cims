@@ -278,6 +278,59 @@ def dryer_coal_share(year: int) -> float:
     return coal / (coal + gas) if coal + gas > 0 else 0.0
 
 
+# ── off-road equipment from CEEDC's LPG (C18) ─────────────────────────────────────────
+OFFROAD = f'{HEAD_T}.service.off-road-transport'
+SPARK, DIESEL_EQ = 'mobile-equipment_spark-ignition', 'mobile-equipment_diesel'
+
+
+def _offroad_units_per_t(region: str, year: int) -> float:
+    """Units of off-road work per tonne of product in a province and year, from the
+    extraction archetypes' requests at that year's shares."""
+    if not has_node(OFFROAD, region):
+        return 0.0
+    met = float(met_share(region).get(year, 0.0))
+    units = 0.0
+    for t, q in _tech_compete_per_t(region, met).items():
+        if t == OFFROAD:
+            continue
+        for tech, s in shares_in(t, region, year).items():
+            a, _ = tx.base_archetype(tech, t)
+            k, _ = tx.unit_factor(a, t)
+            units += sum(q * s * r / k for child, r in _own_requests(a, t, region) if child == OFFROAD)
+    return units
+
+
+def _spark_lpg_per_unit() -> float:
+    """LPG (GJ) per unit of off-road work for the spark-ignition (LPG) equipment."""
+    a, c = tx.base_archetype(SPARK, OFFROAD)
+    k, _ = tx.unit_factor(a, OFFROAD)
+    return sum(q / k for carrier, q in tx.sec_for(a, c).items() if CARRIER_FUEL.get(carrier) == 'LPG')
+
+
+@lru_cache(maxsize=None)
+def offroad_lpg_share(year: int) -> float:
+    """Share of off-road work done by LPG equipment: CEEDC's national LPG / (the LPG
+    equipment's LPG per unit x the sector's off-road work), national, capped at 1. All of
+    CEEDC's LPG is taken as off-road equipment (forklifts and small mobile equipment); the
+    rest of the work is diesel. Held at the nearest CEEDC year outside 2000-2024."""
+    y = min(max(year, 2000), CEEDC_LAST)
+    d = ceedc_national()
+    lpg = float(d[(d['year'] == y) & (d['fuel'] == 'LPG')]['value'].sum())
+    e = _spark_lpg_per_unit()
+    work = sum(float(production_t(r).get(y, 0.0)) * _offroad_units_per_t(r, y) for r in DETAILED + SIMPLIFIED)
+    if lpg <= 0 or e <= 0 or work <= 0:
+        return 0.0
+    return min(lpg / (e * work), 1.0)
+
+
+def offroad_shares(region: str, year: int) -> dict[str, float]:
+    """Off-road stock shares in a year: LPG equipment at CEEDC's LPG, diesel the rest."""
+    c = offroad_lpg_share(year)
+    usable = set(archetypes(OFFROAD, region))
+    s = {SPARK: c, DIESEL_EQ: 1 - c}
+    return {k: v for k, v in s.items() if k in usable and v > 0}
+
+
 @lru_cache(maxsize=1)
 def _estimated() -> pd.DataFrame:
     return pd.read_csv(ESTIMATED_FILE, encoding='utf-8-sig')
@@ -306,10 +359,14 @@ def estimated_shares(node_template: str, region: str, year: int) -> dict[str, fl
 
 def shares_in(node_template: str, region: str, year: int | None) -> dict[str, float]:
     """Stock shares used for the bottom-up energy (and so for sizing the residual): in a
-    given year, the dryers' coal and gas split from CEEDC, the haulage split from that
-    year's extraction shares, and the estimated shares at the assumed nodes; the 2000
-    shares otherwise."""
+    given year, the dryers' coal and gas split from CEEDC, the off-road LPG and diesel split
+    from CEEDC's LPG (C18), the haulage split from that year's extraction shares, and the
+    estimated shares at the assumed nodes; the 2000 shares otherwise."""
     if year is not None:
+        if node_template == OFFROAD:
+            o_ = offroad_shares(region, year)
+            if o_:
+                return o_
         if node_template == f'{HEAD_T}.service.mine-haulage':
             h_ = _haulage_shares(region, year)
             if h_:
@@ -354,6 +411,10 @@ def _haulage_shares(region: str, year: int | None = None) -> dict[str, float]:
 
 
 def base_year_shares(node_template: str, region: str) -> dict[str, float]:
+    if node_template == OFFROAD:
+        s = offroad_shares(region, 2000)
+        if s:
+            return s
     if node_template == DRYING:
         c = dryer_coal_share(2000)
         usable = set(archetypes(node_template, region))
@@ -738,4 +799,26 @@ def dryer_estimated_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
                 rows.append(st.row(st.branch(DRYING, region), region, SECTOR, 'estimated_market_share_total',
                                    want.get(t, 0.0), service='drying', technology=t, unit='%', year=y,
                                    source='Estimate (C8, C12): CEEDC coal mining coal / (coal + natural gas), national'))
+    return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})
+
+
+def offroad_estimated_rows(regions, years=range(2000, 2025)) -> pl.DataFrame:
+    """C18: the off-road equipment's LPG and diesel split, from CEEDC's LPG by year, as
+    estimated shares (a share derived from fuel use, not observed; as the dryers, C12)."""
+    rows = []
+    for region in regions:
+        if not has_node(OFFROAD, region):
+            continue
+        techs = archetypes(OFFROAD, region)
+        for y in years:
+            c = offroad_lpg_share(y)
+            want = {SPARK: c, DIESEL_EQ: 1 - c}
+            for t in techs:
+                a, _ = tx.base_archetype(t, OFFROAD)
+                if tx.first_year(a) > y:
+                    continue
+                rows.append(st.row(st.branch(OFFROAD, region), region, SECTOR, 'estimated_market_share_total',
+                                   want.get(t, 0.0), service='off-road-transport', technology=t, unit='%', year=y,
+                                   source='Estimate (C18): CEEDC coal mining LPG / LPG equipment use per unit of '
+                                          'off-road work, national; diesel the rest'))
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in st.OUTPUT_COLS})
