@@ -134,7 +134,8 @@ def main() -> pl.DataFrame:
     if _structure.on_hierarchy(SECTOR_NAME):
         # judged estimated shares at the assumed nodes go beside the targets, not in them
         from CIMS.data_processing.sector import coal_mining_hierarchy as h
-        estimated = pl.concat([h.estimated_share_rows(regions), h.dryer_estimated_rows(regions)],
+        estimated = pl.concat([h.estimated_share_rows(regions), h.dryer_estimated_rows(regions),
+                               h.offroad_estimated_rows(regions)],
                               how='vertical_relaxed')
         write_per_region_csvs(estimated, ESTIMATED_DIR, 'coal-mining')
         print(f'  Estimated shares: {estimated.height:,} rows → {ESTIMATED_DIR}')
