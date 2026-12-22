@@ -614,6 +614,8 @@ BRIEF_SHAPE = [
     ("gov-can/cer/cer_2026_natural-gas-production-by-type", "cer_2026_003", "Canada"),
     ("gov-can/alberta/alberta-innovates_2022_life-cycle-analysis-canadian-natural-gas", "alberta-innovates_2022_001", "Canada"),
     ("gov-can/cnlopb/cnlopb_2014_north-amethyst-production", "cnlopb_2026_001", "Canada"),
+    ("peer-reviewed/tanzer_2020_beccs-carbon-negative-steel_ijggc", "tanzer_2020_001", "EU"),
+    ("peer-reviewed/tanzer_2022_negative-emissions-industrial-sector_thesis", "tanzer_2022_001", "EU"),
 ]
 # parameters that describe the example rather than quantify it
 EXAMPLE_ATTRS = ("description", "trl", "state-of-development", "year-available")

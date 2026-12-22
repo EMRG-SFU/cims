@@ -7,6 +7,10 @@ aea_2000_001,UK,HHV,publisher or author institution
 aea_2010_001,UK,HHV,publisher or author institution
 aea_2011_001,UK,HHV,publisher or author institution
 aea_2012_003,UK,HHV,publisher or author institution
+aer_2025_001,Canada,HHV,publisher or author institution
+aer_2026_001,Canada,HHV,publisher or author institution
+aer_2026_003,Canada,HHV,publisher or author institution
+aer_2026_005,Canada,HHV,publisher or author institution
 ager_2023_001,Sweden,LHV,dominant region of the source's data rows
 agora_2021_001,EU,LHV,dominant region of the source's data rows
 ahluwalia_2023_001,global,LHV,dominant region of the source's data rows
@@ -34,6 +38,7 @@ bataille_2019_001,Canada,HHV,author institution (Simon Fraser University)
 bataille_2021_001,global,LHV,dominant region of the source's data rows
 bazzanella-ausfelder_2017_001,global,LHV,dominant region of the source's data rows
 bc-hydro_2004_001,Canada,HHV,publisher or author institution
+bcer_2026_001,Canada,HHV,publisher or author institution
 bcs_2007_001,US,HHV,publisher or author institution
 bhaskar_2020_001,EU,LHV,dominant region of the source's data rows
 bhp_2023_001,North America,HHV,dominant region of the source's data rows
@@ -85,6 +90,7 @@ cusano_2017_001,EU,LHV,dominant region of the source's data rows
 daginnus_2023_001,EU,LHV,dominant region of the source's data rows
 dalsgard_2000_001,UK,HHV,publisher or author institution
 daniels_2002_001,Western Europe,LHV,dominant region of the source's data rows
+de-almeida_2011_001,global,LHV,dominant region of the source's data rows (efficiencies only)
 de-beer_1998_001,global,LHV,dominant region of the source's data rows
 de-luna_2019_001,global,LHV,dominant region of the source's data rows
 dea_2024_002,Denmark,LHV,dominant region of the source's data rows
@@ -226,6 +232,16 @@ gary_2007_001,North America,HHV,dominant region of the source's data rows
 gcca_2024_001,international,LHV,publisher is an international body
 gccsi_2021_001,international,LHV,publisher is an international body
 geleynse_2018_001,North America,HHV,dominant region of the source's data rows
+gem_2025_001,global,HHV,publisher or author institution
+gem_2025_002,global,HHV,publisher or author institution
+gem_2026_001,global,HHV,publisher or author institution
+gem_2026_002,global,HHV,publisher or author institution
+gem_2026_003,global,HHV,publisher or author institution
+gem_2026_004,global,HHV,publisher or author institution
+gem_2026_005,global,HHV,publisher or author institution
+gem_2026_006,global,HHV,publisher or author institution
+gem_2026_007,global,HHV,publisher or author institution
+gem_2026_008,global,HHV,publisher or author institution
 gielen_1996_001,Netherlands,LHV,dominant region of the source's data rows
 gielen_1997_001,Western Europe,LHV,dominant region of the source's data rows
 gielen_1997_002,Western Europe,LHV,dominant region of the source's data rows
@@ -268,10 +284,10 @@ iea_2021_001,international,LHV,publisher is an international body
 iea_2024_001,international,LHV,publisher is an international body
 iea_2025_001,international,LHV,publisher is an international body
 iea_2026_001,international,LHV,publisher is an international body
-iea_2026_006,international,LHV,publisher is an international body
 iea_2026_003,international,LHV,publisher is an international body
 iea_2026_004,international,LHV,publisher is an international body
 iea_2026_005,international,LHV,publisher is an international body
+iea_2026_006,international,LHV,publisher is an international body
 ieaghg_2000_001,international,LHV,publisher is an international body
 ieaghg_2007_001,international,LHV,publisher is an international body
 ieaghg_2008_001,international,LHV,publisher is an international body
@@ -364,6 +380,7 @@ mckane-hasanbeigi_2010_001,North America,HHV,dominant region of the source's dat
 mcmillan_2021_001,US,HHV,publisher or author institution
 meg_2025_001,Canada,HHV,publisher or author institution
 meyers_1997_001,North America,HHV,dominant region of the source's data rows
+mi_2022_001,global,LHV,states MJ LHV
 minea_2012_001,Canada,HHV,publisher or author institution
 mishra_2026_001,global,LHV,dominant region of the source's data rows
 moore_2017_001,global,LHV,dominant region of the source's data rows
@@ -428,6 +445,7 @@ pca_2003_001,US,HHV,publisher or author institution
 pembina_2000_001,North America,HHV,dominant region of the source's data rows
 pembina_2021_001,North America,HHV,dominant region of the source's data rows
 perez-ramirez_2003_001,global,LHV,dominant region of the source's data rows
+petrinex_2026_001,Canada,HHV,publisher or author institution
 pfeifer_2002_001,Germany,LHV,dominant region of the source's data rows
 philibert_2017_001,international,LHV,publisher is an international body
 philibert_2017_002,international,LHV,publisher is an international body
@@ -475,11 +493,13 @@ schlosser_2020_001,EU,LHV,dominant region of the source's data rows
 schneider_2015_001,global,LHV,dominant region of the source's data rows
 schoeneberger_2022_001,US,HHV,publisher or author institution
 schorcht_2013_001,EU,LHV,dominant region of the source's data rows
+scott_2025_001,US,HHV,dominant region of the source's data rows
 scrivener_2018_001,Cuba and India,LHV,dominant region of the source's data rows
 sezgen_1995_001,North America,HHV,dominant region of the source's data rows
 sezgen_1995_002,North America,HHV,dominant region of the source's data rows
 sharp_1999_001,UK,HHV,publisher or author institution
 shell_2024_001,Canada,HHV,publisher or author institution
+sievert_2024_001,global,LHV,author institution (Switzerland); no energy values loaded
 simoni_2022_001,EU,LHV,dominant region of the source's data rows
 singh_2021_001,North America,HHV,dominant region of the source's data rows
 siyambalapitiya_2026_001,North America,HHV,dominant region of the source's data rows
@@ -500,6 +520,8 @@ surup_2020_001,"Norway, Brazil, EU",LHV,dominant region of the source's data row
 svensson_2021_001,Sweden,LHV,dominant region of the source's data rows
 talaei_2018_001,North America,HHV,dominant region of the source's data rows
 talaei_2020_001,Canada,HHV,publisher or author institution
+tanzer_2020_001,Netherlands,LHV,publisher or author institution
+tanzer_2022_001,Netherlands,LHV,publisher or author institution
 tao_2017_001,North America,HHV,dominant region of the source's data rows
 thomson_2000_001,North America,HHV,dominant region of the source's data rows
 tijani_2022_001,global / Netherlands,LHV,dominant region of the source's data rows
@@ -550,7 +572,9 @@ wsp_2015_005,UK,HHV,publisher or author institution
 wsp_2015_006,UK,HHV,publisher or author institution
 wsp_2015_007,UK,HHV,publisher or author institution
 wsp_2015_008,UK,HHV,publisher or author institution
+wu_2025_001,US,HHV,dominant region of the source's data rows
 xenergy_1998_001,US,HHV,publisher or author institution
+xu_2022_001,US,LHV,GREET model convention (LHV); survey of US plants
 zhang_2003_001,North America,HHV,dominant region of the source's data rows
 zhang_2003_002,Canada,HHV,publisher or author institution
 zhang_2020_001,global,LHV,dominant region of the source's data rows
@@ -559,25 +583,3 @@ zier_2023_001,Germany,LHV,dominant region of the source's data rows
 zuberi_2022_001,North America,HHV,dominant region of the source's data rows
 zuberi_2023_001,US,HHV,publisher or author institution
 zuhlsdorf_2019_001,EU,LHV,dominant region of the source's data rows
-petrinex_2026_001,Canada,HHV,publisher or author institution
-aer_2026_001,Canada,HHV,publisher or author institution
-aer_2026_003,Canada,HHV,publisher or author institution
-aer_2026_005,Canada,HHV,publisher or author institution
-aer_2025_001,Canada,HHV,publisher or author institution
-bcer_2026_001,Canada,HHV,publisher or author institution
-gem_2026_001,global,HHV,publisher or author institution
-gem_2026_002,global,HHV,publisher or author institution
-gem_2026_003,global,HHV,publisher or author institution
-gem_2026_004,global,HHV,publisher or author institution
-gem_2025_001,global,HHV,publisher or author institution
-gem_2026_005,global,HHV,publisher or author institution
-gem_2026_006,global,HHV,publisher or author institution
-gem_2026_007,global,HHV,publisher or author institution
-gem_2026_008,global,HHV,publisher or author institution
-gem_2025_002,global,HHV,publisher or author institution
-xu_2022_001,US,LHV,GREET model convention (LHV); survey of US plants
-sievert_2024_001,global,LHV,author institution (Switzerland); no energy values loaded
-scott_2025_001,US,HHV,dominant region of the source's data rows
-wu_2025_001,US,HHV,dominant region of the source's data rows
-mi_2022_001,global,LHV,states MJ LHV
-de-almeida_2011_001,global,LHV,dominant region of the source's data rows (efficiencies only)
