@@ -1,0 +1,9 @@
+# The technology database release this CIMS branch reads (brad-griffin/technology-database).
+# The fetch stage (CIMS.data_processing.source.technology_database.fetch) unpacks it into
+# data/processed/technology-database/ and checks the zip's sha256 against this file.
+# Where the zip comes from: TECHDB_RELEASE_ZIP, else `zip` in the untracked
+# release.local.toml beside this file, else (once published) the FRDR record below.
+# TECHDB_RELEASE_DIR skips the fetch and reads a folder as it is (development only).
+version = "0.2.1"
+sha256 = "b7a2a56e695402ba23bbd483bdbe6efeded0f2e09954c0c44501e696d78508cb"       # set from the .sha256 file `techdb release` writes beside the zip
+doi = ""          # the FRDR DOI, once the release is published there

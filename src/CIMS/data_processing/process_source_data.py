@@ -7,10 +7,10 @@ Usage:
     python -m CIMS.data_processing.process_source_data --use-existing-technology-database
     python -m CIMS.data_processing.process_source_data --strict
 
---use-existing-technology-database skips the technology database build and
-uses the tables already in processed/technology-database/ (for example
-one built from the tech_data repository's authoring copy). The run stops if
-those tables aren't there.
+--use-existing-technology-database skips fetching the technology database
+release and uses the tables already in processed/technology-database/ (or the
+folder TECHDB_RELEASE_DIR names). The run stops if those tables aren't there.
+The database itself is built in its own repository (brad-griffin/technology-database).
 """
 
 import os
@@ -21,8 +21,8 @@ import time
 from CIMS.data_processing.common import paths
 
 PACKAGE = "CIMS.data_processing.source"
-TECHDB_BUILD = "CIMS.data_processing.technology_database.build"
-# Tables the steam code (techdb_steam) reads from the technology database build
+TECHDB_FETCH = "CIMS.data_processing.source.technology_database.fetch"
+# Tables the steam code (techdb_steam) reads from the technology database release
 TECHDB_TABLES = ["archetype-parameter.csv", "archetype-alternative-carrier.csv", "archetype-flow.csv"]
 # Explicit order where dependencies matter (energy_prices before multipliers).
 # All other scripts are independent and run after.
@@ -66,11 +66,11 @@ MODULES = [
     f"{PACKAGE}.stats_can.biomass_demand",
     # StatCan refinery fuel (own + purchased) for petroleum refining
     f"{PACKAGE}.stats_can.refinery_fuel",
-    # Technology database build (processed/technology-database/). The
-    # steam code (techdb_steam) reads its archetype tables in the calibration
-    # and model-input stages. It has its own currency tables, so it can run
-    # anywhere in this list; it runs here, next to the steam stage it serves.
-    TECHDB_BUILD,
+    # Technology database release (processed/technology-database/), fetched and
+    # checked against the node map. The steam code (techdb_steam) and the hierarchy
+    # sectors (techdb_export) read its tables in the calibration and model-input
+    # stages; it runs here, next to the steam stage it serves.
+    TECHDB_FETCH,
     # Steam fuel targets for the six steam sectors (CER + MECS + the two
     # StatCan tables above). Read by steam_chp_shares and techdb_steam in the
     # calibration and model-input stages, so it must run before both.
@@ -97,8 +97,8 @@ def main() -> int:
             print(f"{RED}--use-existing-technology-database: {techdb_dir} lacks "
                   f"{', '.join(missing)}.{RESET} Build it, or run without the option.")
             return 1
-        modules = [m for m in MODULES if m != TECHDB_BUILD]
-        print(f"Using the existing technology database build in {techdb_dir}\n")
+        modules = [m for m in MODULES if m != TECHDB_FETCH]
+        print(f"Using the existing technology database release in {techdb_dir}\n")
 
     print(f"{BOLD}Running {len(modules)} source scripts{RESET}\n")
 

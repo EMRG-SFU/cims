@@ -59,7 +59,7 @@ CONFIG = DATA_ROOT / 'config'                               # hand-edited record
 ASSUMPTIONS = CONFIG / 'assumption'                         # hand-set growth rates and shares
 DEFAULTS = CONFIG / 'model-default'                         # hand-made model defaults
 CALIBRATION_CONFIG = CONFIG / 'calibration'                 # the FIC proxy map and decline list
-TECHDB_RECORDS = CONFIG / 'technology-database'             # the technology database's hand-edited records
+TECHDB_ADAPTER = CONFIG / 'techdb-adapter'                  # the technology database adapter: carrier map, node map, release pointer
 PROCESSED = DATA_ROOT / 'processed'                         # written by the source stages
 MODEL = DATA_ROOT / 'model'                                 # everything CIMS reads; written by the build
 MODEL_ROOT = MODEL / 'root'                                 # root_cims.csv: the root node and model-wide settings
@@ -74,8 +74,11 @@ POLICIES_BUILT = POLICIES                                   # former name (model
 CALIBRATION_TARGETS = MODEL / 'calibration' / 'target'      # calibration targets from data, written by the pipeline
 CALIBRATION_ESTIMATED = MODEL / 'calibration' / 'estimated' # judged estimated market shares, written by the pipeline
 CALIBRATION_OUTPUTS = MODEL / 'calibration' / 'fitted'      # written by calibration: fitted FICs and lifetimes
-TECHDB_EXTRACTED = EXTRACTED / 'technology-database'        # its extractions and manifest
-TECHDB_OUTPUT = PROCESSED / 'technology-database'           # its build output
+# The technology database release the adapter reads (brad-griffin/technology-database;
+# its build no longer runs here). The fetch stage unpacks the pinned release into this
+# folder; TECHDB_RELEASE_DIR points it at another folder, such as a local tech_data build.
+TECHDB_OUTPUT = Path(os.environ['TECHDB_RELEASE_DIR']) if os.environ.get('TECHDB_RELEASE_DIR') \
+    else PROCESSED / 'technology-database'
 RESULTS = REPO_ROOT / 'results'                             # model results and logs (gitignored)
 LOGS = RESULTS / 'logs'                                     # run and optimizer logs
 
