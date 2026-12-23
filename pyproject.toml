@@ -45,6 +45,7 @@ data-processing = [
     'openpyxl',
     'fastexcel',
     'xlrd',
+    "deflator-exchange",
 ]
 # Needed only by CIMS.calibration: plots, plus marimo because some
 # calibration modules are marimo notebooks
@@ -54,7 +55,10 @@ calibration = [
     'kaleido',
 ]
 # the technology database build (data_processing/technology_database) writes an Excel workbook
-technology-database = ['openpyxl']
+technology-database = [
+    "deflator-exchange",
+    'openpyxl',
+]
 # reading source PDFs into data/extracted (source/energy_prices/extract_hydro_quebec.py)
 extraction = ['pdfplumber']
 
@@ -83,3 +87,6 @@ output_format = "human_detailed"  # Detailed report by default
 # (loro 1.19.0, a marimo dependency, did in November 2026).
 [tool.uv]
 required-environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
+
+[tool.uv.sources]
+deflator-exchange = { git = "https://github.com/EMRG-SFU/deflator-exchange", tag = "v0.1.0" }
