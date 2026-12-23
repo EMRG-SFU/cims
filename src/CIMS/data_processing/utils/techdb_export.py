@@ -1,11 +1,18 @@
 """
-Technology exporter: model-file technology rows for one competition, from the
-technology database build.
+Technology exporter: model-file technology rows for one competition, from a
+technology database release (brad-griffin/technology-database).
 
 Phase 3a step 15f, following the technology database's design.md section 10
 (the CIMS YAML layer). Steam keeps its own module (``techdb_steam.py``), whose
 fuel variants, CHP, and historical shares are steam-specific; this module writes
 every other competition in a hierarchy-built sector.
+
+The release is a folder of the database's output tables (``paths.TECHDB_OUTPUT``,
+filled by the fetch stage). Nothing here reads the database's records. Its nodes are
+the database's services; config/techdb-adapter/service_cims-node.csv maps them to
+CIMS nodes (one to one at the repo split, 2026-12-22). ``_tables`` translates every
+node in the release to its CIMS node as it loads, and stops on one with no mapping;
+``check_mapping`` lists every gap in both directions.
 
 Per archetype at the node (``cims-hierarchy_technology.csv``), per unit of the
 node's service:
@@ -15,7 +22,7 @@ node's service:
                     the cost of one unit, so the same whatever the service unit)
     lifetime        lifetime
     service_request one per energy carrier (specific-energy-consumption by carrier,
-                    through config/technology-database/carrier-map.csv); the
+                    through config/techdb-adapter/carrier-map.csv); the
                     archetype's requests to its own sector's nodes
                     (archetype-service-request.csv: machine drive and others);
                     opex-variable to CIMS.Generic Fuels.VOM
@@ -26,14 +33,11 @@ node's service:
 
 Service units
 -------------
-Where ``records/archetype-service.csv`` restates an archetype at the node with
-``factor = process-heat`` (ruling E2: light-industrial heat sub-nodes per GJ of
-process heat), the archetype's per-product-unit values are divided by
-k = specific-energy-consumption x efficiency (GJ of process heat per product
-unit; the efficiency from the archetype, else from
-records/reference/process-heat-efficiency.csv, following ``factor-from``), and its
-annual output is multiplied by k. Otherwise the archetype's product unit must be
-the node's unit, as the database guarantees.
+Where the database restates an archetype at a node (``archetype-service-unit.csv``:
+a number, a conversion factor, or process heat, ruling E2), the archetype's
+per-product-unit values are divided by that factor k and its annual output is
+multiplied by k. The database works k out and says how; a pair with no row is 1,
+the archetype's product unit being the node's unit.
 
 New technologies get no DCC, DIC, market-share-limit, or FIC rows; FICs start at
 zero until fitted (plan step 15f).
@@ -59,8 +63,9 @@ from CIMS.data_processing.common import paths
 from CIMS.data_processing.model.structure import branch, row
 
 TECHDB = paths.TECHDB_OUTPUT
-RECORDS = paths.TECHDB_RECORDS
-CARRIER_FILE = RECORDS / 'carrier-map.csv'
+CARRIER_FILE = paths.TECHDB_ADAPTER / 'carrier-map.csv'
+NODE_MAP_FILE = paths.TECHDB_ADAPTER / 'service_cims-node.csv'
+CIMS_HIERARCHY_FILE = paths.CONFIG / 'model-structure' / 'cims-hierarchy.csv'
 VOM = 'CIMS.Generic Fuels.VOM'
 CURRENCY = '2025_CAD'
 GASES = {'co2': 'CO2', 'ch4': 'CH4', 'n2o': 'N2O'}
@@ -73,15 +78,112 @@ def _read_csv(path) -> pd.DataFrame:
 
 @lru_cache(maxsize=1)
 def _tables():
+    """The release's tables, with every database service translated to its CIMS node."""
+    p, sr, arch, hier, units = _release_tables()
+    names = set(hier['branch']) | set(units['branch']) | set(sr['node']) | set(sr['at-node'])
+    to = {s: _to_cims(s) for s in names - {''}}
+    missing = sorted(s for s, c in to.items() if c is None)
+    if missing:
+        raise KeyError(f'service_cims-node.csv: {len(missing)} database service(s) with no CIMS node, '
+                       f'e.g. {missing[:3]} (check_mapping() lists all)')
+    to[''] = ''
+    hier, units, sr = hier.copy(), units.copy(), sr.copy()
+    hier['branch'] = hier['branch'].map(to)
+    units['branch'] = units['branch'].map(to)
+    sr['node'] = sr['node'].map(to)
+    sr['at-node'] = sr['at-node'].map(to)
+    return p, sr, arch, hier, units
+
+
+def _matches(pattern: str, node: str) -> bool:
+    """`*` is exactly one segment, as in the database's hierarchy."""
+    p, n = pattern.split('.'), node.split('.')
+    return len(p) == len(n) and all(x == '*' or x == y for x, y in zip(p, n))
+
+
+def _to_cims(service: str) -> str | None:
+    """The CIMS node (or node pattern) for a database service or service pattern; None if unmapped.
+
+    A pattern (``<root>.transmission.co2-pipeline-and-storage.*.compression``) maps when
+    every service it matches maps to itself; it then stays a pattern. Patterns over
+    services that map elsewhere are not supported yet."""
+    to_cims = _node_map()[1]
+    if '*' not in service:
+        return to_cims.get(service)
+    hits = [s for s in to_cims if _matches(service, s)]
+    if not hits or any(to_cims[s] is None for s in hits):
+        return None
+    if all(to_cims[s] == s for s in hits):
+        return service
+    raise ValueError(f'service_cims-node.csv: {service} matches services that map to other '
+                     'CIMS nodes; translating such patterns is not supported yet')
+
+
+@lru_cache(maxsize=1)
+def _release_tables():
+    """The release's tables as the database writes them (database service names)."""
     p = _read_csv(TECHDB / 'archetype-parameter.csv')
     p['central_f'] = pd.to_numeric(p['central'], errors='coerce')
     sr = _read_csv(TECHDB / 'archetype-service-request.csv')
     sr['quantity_f'] = pd.to_numeric(sr['quantity'], errors='coerce')
     arch = _read_csv(TECHDB / 'archetype.csv').set_index('archetype')
     hier = _read_csv(TECHDB / 'cims-hierarchy_technology.csv')
-    svc = _read_csv(RECORDS / 'archetype-service.csv')
-    phe = _read_csv(RECORDS / 'reference' / 'process-heat-efficiency.csv').set_index('archetype')
-    return p, sr, arch, hier, svc, phe
+    units = _read_csv(TECHDB / 'archetype-service-unit.csv')
+    return p, sr, arch, hier, units
+
+
+# ── the node map: database services <-> CIMS nodes ────────────────────────────
+
+@lru_cache(maxsize=1)
+def _node_map() -> tuple[dict[str, list[str]], dict[str, str]]:
+    """(CIMS node -> database services, database service -> CIMS node)."""
+    to_services: dict[str, list[str]] = {}
+    to_cims: dict[str, str] = {}
+    with open(NODE_MAP_FILE, encoding='utf-8-sig', newline='') as fh:
+        for r in csv.DictReader(fh):
+            if r['share'] not in ('', '1'):
+                raise ValueError(f'service_cims-node.csv: share {r["share"]} on {r["service"]}; '
+                                 'shares other than 1 are not supported yet')
+            to_services.setdefault(r['cims-node'], []).append(r['service'])
+            if r['service'] in to_cims and to_cims[r['service']] != r['cims-node']:
+                raise ValueError(f'service_cims-node.csv: {r["service"]} maps to two CIMS nodes')
+            to_cims[r['service']] = r['cims-node']
+    return to_services, to_cims
+
+
+def services_for(node_template: str) -> list[str]:
+    """The database services that feed a CIMS node."""
+    return _node_map()[0].get(node_template, [])
+
+
+def cims_node(service: str) -> str:
+    """The CIMS node a database service maps to."""
+    try:
+        return _node_map()[1][service]
+    except KeyError:
+        raise KeyError(f'service_cims-node.csv: no CIMS node for database service {service!r}') from None
+
+
+def check_mapping() -> list[str]:
+    """Problems with the node map against the release and the CIMS hierarchy (empty: none).
+
+    Every CIMS node needs a service, every database service a CIMS node, and both ends
+    of every service request must be mapped."""
+    to_services, to_cims = _node_map()
+    problems = []
+    with open(CIMS_HIERARCHY_FILE, encoding='utf-8-sig', newline='') as fh:
+        cims_nodes = [r['branch'] for r in csv.DictReader(fh)]
+    db_services = list(_read_csv(TECHDB / 'cims-hierarchy.csv')['branch'])
+    problems += [f'CIMS node with no database service: {n}' for n in cims_nodes if n not in to_services]
+    problems += [f'database service with no CIMS node: {s}' for s in db_services if s not in to_cims]
+    problems += [f'mapping names a CIMS node not in the CIMS hierarchy: {n}'
+                 for n in to_services if n not in set(cims_nodes)]
+    sr = _release_tables()[1]
+    for col in ('node', 'at-node'):
+        for s in sorted(set(sr[col]) - {''}):
+            if _to_cims(s) is None:
+                problems.append(f'service request {col} with no CIMS node: {s}')
+    return problems
 
 
 @lru_cache(maxsize=1)
@@ -109,8 +211,8 @@ def carrier_target(carrier: str, archetype: str, region: str, head: str) -> str 
 
 
 def archetypes_at(node_template: str) -> list[str]:
-    _, _, _, hier, _, _ = _tables()
-    return sorted(hier.loc[(hier['branch'] == node_template) & (hier['technology'] != ''), 'technology'])
+    hier = _tables()[3]
+    return sorted(set(hier.loc[(hier['branch'] == node_template) & (hier['technology'] != ''), 'technology']))
 
 
 @lru_cache(maxsize=1)
@@ -201,44 +303,23 @@ def _sec_by_carrier(archetype: str) -> tuple[tuple[str, float], ...]:
     return tuple((t, float(v)) for t, v in zip(rows['target'], rows['central_f']) if pd.notna(v) and v != 0)
 
 
-def _phe_efficiency(archetype: str, depth: int = 0) -> tuple[str, float | None]:
-    """(archetype whose values give the factor, its judged efficiency %)."""
-    phe = _tables()[5]
-    if archetype in phe.index:
-        r = phe.loc[archetype]
-        if r['factor-from'] and depth < 3:
-            return _phe_efficiency(r['factor-from'], depth + 1)
-        eff = pd.to_numeric(r['efficiency'], errors='coerce')
-        return archetype, (None if pd.isna(eff) else float(eff))
-    return archetype, None
+@lru_cache(maxsize=1)
+def _units() -> dict[tuple[str, str], tuple[str, str]]:
+    """(CIMS node, archetype) -> (factor text, how), from archetype-service-unit.csv."""
+    units = _tables()[4]
+    return {(b, a): (f, h) for b, a, f, h in zip(units['branch'], units['archetype'], units['factor'], units['how'])}
 
 
 @lru_cache(maxsize=None)
 def unit_factor(archetype: str, node_template: str) -> tuple[float, str]:
     """Node units per product unit, and how it was found (1.0 when no restatement)."""
-    svc = _tables()[4]
-    rows = svc[svc['archetype'] == archetype]
-    o = rows[rows['branch'] == node_template]
-    if o.empty:     # a pattern row: `*` is exactly one segment, as in the hierarchy (pipeline/hierarchy.py)
-        want = node_template.split('.')
-        o = rows[rows['branch'].map(lambda b: len(b.split('.')) == len(want) and
-                                    all(p == '*' or p == s for p, s in zip(b.split('.'), want)))]
-    if o.empty or o['factor'].iloc[0] == '':
+    hit = _units().get((node_template, archetype))
+    if hit is None:
         return 1.0, ''
-    f = o['factor'].iloc[0]
-    if f != 'process-heat':
-        try:
-            return float(f), f'archetype-service.csv factor {f}'
-        except ValueError:      # a conversion-factor.csv id or expression (e.g. cf-useful-per-shaft_*)
-            from CIMS.data_processing.technology_database.pipeline.bands import factor_value
-            return factor_value(f), f'archetype-service.csv factor {f} ({factor_value(f):.4g})'
-    host, judged = _phe_efficiency(archetype)
-    sec = param(host, 'specific-energy-consumption')
-    eff = param(host, 'efficiency') or judged
-    if not sec or not eff:
-        raise ValueError(f'{archetype}: no process-heat factor (SEC {sec}, efficiency {eff}) at {node_template}')
-    k = sec * eff / 100
-    return k, f'process heat per {_tables()[2].loc[archetype, "product-unit"]}: SEC {sec:.4g} x efficiency {eff:.4g}% (from {host})'
+    f, how = hit
+    if f == '':
+        raise ValueError(f'{archetype}: {how} at {node_template}')
+    return float(f), how
 
 
 @lru_cache(maxsize=None)
@@ -258,7 +339,7 @@ def tech_rows(node_template: str, region: str, sector: str, head: str,
     carrier-map targets. market_share_2000: archetype -> 2000 share (others 0).
     log collects (archetype, issue) notes for the review list.
     """
-    p, sr, arch, _, _, _ = _tables()
+    p, sr, arch, _, _ = _tables()
     log = log if log is not None else []
     node = branch(node_template, region)
     sector_prefix = node_template.split('.', 2)

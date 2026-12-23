@@ -12,10 +12,11 @@ pull request; *planned* is decided but not yet built; *open* still needs a rulin
 
 **Records:** *plan* is `data-reorganization-plan.md` (the section is given); a commit or
 pull request is in this repository unless noted. The technology database keeps its own
-log in [`technology_database/docs/decisions.md`](../technology_database/docs/decisions.md).
+log in its repository (brad-griffin/technology-database, `src/technology_database/docs/decisions.md`).
 
 | Date | Decision | Status | Record |
 | - | - | - | - |
+| 2026-12-22 | The technology database leaves CIMS (repo split): its build, records, and docs move to brad-griffin/technology-database, and CIMS tracks none of its files. A fetch stage unpacks a pinned release (`config/techdb-adapter/release.toml`) into `processed/technology-database/`; the adapter (`utils/techdb_export.py`, `utils/techdb_steam.py`) reads only the release and CIMS's own config. The database keeps its own service hierarchy; `config/techdb-adapter/service_cims-node.csv` maps it to the CIMS hierarchy, now `config/model-structure/cims-hierarchy.csv`. Model files unchanged (checked against the 2026-12-22 baseline). | in review | [technology-database-adapter.md](technology-database-adapter.md); tech_data `reviews/repo-split-action-plan_2026-12-17.md` |
 | 2026-11-24 | Units come from a closed list, `config/vocabulary/unit.csv`, with each unit's display spelling, dimension, and factor to the dimension's base unit; a check fails on any unit not listed. Within a unit, `/` means "per" and `-` joins the words of one quantity; money is `yyyy_ccc`. | planned (phase 14) | #636; conventions §1.1 |
 | 2026-11-24 | Every CSV the pipeline writes, model files included, is UTF-8 with a byte-order mark and `\n` line endings. Readers accept files with or without the mark. | planned (phase 5, `common/io.py`) | #636; conventions §4 |
 | 2026-11-24 | An assumption that comes from a small analysis keeps its marimo notebook and its values together in `config/assumption/<topic>/`, with a README entry. The build reads only the values and never runs the notebook. | planned (phase 4) | #636; conventions §2 |

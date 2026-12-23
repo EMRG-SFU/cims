@@ -22,7 +22,7 @@ The data processing step transforms data into **model input** files and **calibr
 
 The data follows five layers, in the order the data flows (conventions §2). Each layer is written by one kind of process, and nothing reads a layer upstream of its own place.
 
-**Step 1 — Assemble the sources** (`data/primary-sources/`, `data/extracted/`): documents as obtained go in `primary-sources/`, and the values the build reads go in `extracted/`, both in publisher folders (`gov-can/statcan/`, `gov-usa/eia/`, …). Neither is committed: get them from the External-CIMS SharePoint (and, for the technology database, FRDR). The last historical year for each source goes in the control file, `data/config/control.py`, with the scenario and currency settings. Scripts use it to start projections in the following year.
+**Step 1 — Assemble the sources** (`data/primary-sources/`, `data/extracted/`): documents as obtained go in `primary-sources/`, and the values the build reads go in `extracted/`, both in publisher folders (`gov-can/statcan/`, `gov-usa/eia/`, …). Neither is committed: get them from the External-CIMS SharePoint. The last historical year for each source goes in the control file, `data/config/control.py`, with the scenario and currency settings. Scripts use it to start projections in the following year.
 
 **Step 2 — Source processing** (`src/CIMS/data_processing/source/`): each script reads `extracted/` and `config/`, and writes one table per source dataset to `data/processed/` for vetting. The data is usually yearly, 2000–2100, for every Canadian region the source covers. The functions and data frames in these scripts are also called by the next step.
 
@@ -37,8 +37,7 @@ Every path comes from one module, `src/CIMS/data_processing/common/paths.py`. To
 ```
 <repo>/data/
 ├── primary-sources/            # Documents as obtained, by publisher. Not committed; the build never reads them.
-│   ├── gov-can/  gov-qc/  ctf/ … # e.g. energy price documents: Hydro-Québec rate comparisons, CTF gas tax reports
-│   └── technology-database/    # The technology database's documents, by publisher (its manifest's file paths)
+│   └── gov-can/  gov-qc/  ctf/ … # e.g. energy price documents: Hydro-Québec rate comparisons, CTF gas tax reports
 │
 ├── extracted/                  # As-published values the build reads, by publisher. Not committed (SharePoint, FRDR).
 │   ├── gov-can/                # statcan/, cer/, eccc/nir/, nrcan/
@@ -50,7 +49,6 @@ Every path comes from one module, `src/CIMS/data_processing/common/paths.py`. To
 │   │                           #   policies are built from policy inputs (SharePoint; FRDR with the next deposit)
 │   ├── legacy/                 # JCIMS-era inputs: fixed-data/ (structural parameters per sector,
 │   │                           #   retired in phase 13), clean-fuel-production/
-│   └── technology-database/    # The technology database's extractions and manifest (the FRDR deposit)
 │
 ├── config/                     # Hand-edited records. Committed.
 │   ├── control.py              # Pipeline-wide settings (data years, scenarios, currency)
@@ -60,7 +58,7 @@ Every path comes from one module, `src/CIMS/data_processing/common/paths.py`. To
 │   ├── calibration/            # fic-proxy-map.csv and fic-decline-techs.csv
 │   ├── model-default/          # default-parameter.csv and default-list.csv, read by the model
 │   ├── interim-source/         # Hand-entered CER tables, until the primary sources replace CER
-│   ├── technology-database/    # The technology database's records: archetypes, mapping, reference tables
+│   ├── techdb-adapter/         # The technology database adapter: carrier map, node map, release pin
 │   ├── excluded-branch.csv
 │   └── results-general.txt, results-tech.txt   # Which results the model writes
 │
@@ -69,7 +67,7 @@ Every path comes from one module, `src/CIMS/data_processing/common/paths.py`. To
 │   ├── activity/  energy-prices/  emission-factors/  steam/
 │   ├── policy/                 # extracted/policy/ as long annual files (utils/flatten_policies.py)
 │   ├── currency/               # currency-deflator.csv, currency-exchange.csv
-│   └── technology-database/    # The technology database's build outputs, incl. the workbook
+│   └── technology-database/    # The technology database release the adapter reads (fetch stage)
 │
 └── model/                      # Everything CIMS reads. Written by the build, not committed (except its README).
     ├── root/                   # root_cims.csv: the root node and model-wide settings (currency year, GWPs, ...). The model's base.
@@ -104,7 +102,6 @@ Pipeline **code** lives outside the data tree, inside the installed `CIMS` packa
 │       ├── commercial/
 │       ├── transportation_passenger/
 │       └── transportation_freight/
-├── technology_database/        # Technology database build (python -m CIMS.data_processing.technology_database.build)
 ├── sector/                     # Stage 2 — processed + fixed data → model
 │   ├── agriculture_model_inputs.py
 │   ├── agriculture_calibration.py
@@ -404,11 +401,11 @@ pip install polars pandas numpy scipy openpyxl marimo
 
 - All Python scripts in `src/CIMS/data_processing/`
 - Everything in `config/`: the control file, mappings, conversions, assumptions, the FIC
-  lists, the model defaults, the interim CER tables, and the technology database's records.
-  The database build is
-  [`src/CIMS/data_processing/technology_database/`](../src/CIMS/data_processing/technology_database/README.md);
-  it reads the extractions from `extracted/technology-database/` (from FRDR) and writes
-  `processed/technology-database/`.
+  lists, the model defaults, the interim CER tables, and the technology database adapter's
+  maps and release pin. The database is built in its own repository
+  (brad-griffin/technology-database); the fetch stage unpacks its release into
+  `processed/technology-database/`. See
+  [`technology-database-adapter.md`](../src/CIMS/data_processing/docs/technology-database-adapter.md).
 - `model/README.md`, and this README and the sub-READMEs
 
 ### Not committed (gitignored)

@@ -17,3 +17,6 @@ model/*
 # Python cache
 __pycache__/
 *.py[cod]
+
+# A local pointer to a technology database release zip (data/config/techdb-adapter/release.toml)
+config/techdb-adapter/release.local.toml
