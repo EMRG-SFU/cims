@@ -42,8 +42,8 @@ def _glob_csvs(directory: Path) -> List[Path]:
 
 
 @lru_cache(maxsize=None)
-def _scannable_cached(path: str, mtime: float) -> bool:
-    """Check a CSV can be read the way filter_model_data reads it.
+def _csv_separator_cached(path: str, mtime: float) -> str | None:
+    """Return the separator that gives a readable model CSV, or None.
 
     Checks that every column any consumer needs is present. Also check that
     the file actually parses: reading the first SCAN_PROBE_ROWS rows surfaces
@@ -58,24 +58,41 @@ def _scannable_cached(path: str, mtime: float) -> bool:
     long-lived processes (e.g. a marimo kernel) where a user fixes a file and
     reruns a cell without restarting the process.
     """
-    try:
-        head = pl.read_csv(
-            path,
-            infer_schema_length=0,
-            null_values=[""],
-            n_rows=SCAN_PROBE_ROWS,
-        )
-    except Exception:
-        return False
-    return all(c in head.columns for c in REQUIRED_COLUMNS)
+    # Keep the usual comma path to one probe. Some Excel locales export
+    # semicolons, so retry with that separator if parsing or the header fails.
+    for separator in (",", ";"):
+        try:
+            head = pl.read_csv(
+                path,
+                separator=separator,
+                infer_schema_length=0,
+                null_values=[""],
+                n_rows=SCAN_PROBE_ROWS,
+            )
+        except (pl.exceptions.PolarsError, OSError, ValueError):
+            continue
+        if all(c in head.columns for c in REQUIRED_COLUMNS):
+            return separator
+    return None
 
 
-def _scannable(path) -> bool:
+def _csv_separator(path) -> str | None:
     try:
         mtime = Path(path).stat().st_mtime
     except OSError:
-        return False
-    return _scannable_cached(str(path), mtime)
+        return None
+    return _csv_separator_cached(str(path), mtime)
+
+
+def _scannable(path) -> bool:
+    return _csv_separator(path) is not None
+
+
+def _scan_model_csv(path) -> pl.LazyFrame | None:
+    separator = _csv_separator(path)
+    if separator is None:
+        return None
+    return pl.scan_csv(path, separator=separator, infer_schema_length=0, null_values=[""])
 
 
 def clear_scannable_cache() -> None:
@@ -86,7 +103,7 @@ def clear_scannable_cache() -> None:
     mtime can't catch (e.g. a filesystem with coarse mtime resolution, or an
     edit landing within that resolution window of the previous check).
     """
-    _scannable_cached.cache_clear()
+    _csv_separator_cached.cache_clear()
 
 
 def _build_rows(summary: dict) -> List[dict]:
@@ -304,10 +321,11 @@ def _coverage_data(paths: Iterable[str], sector_paths: set) -> Tuple[set, set]:
     pairs = set()
     region_only = set()
     for path in paths:
-        if not _scannable(path):
-            continue
         try:
-            df = pl.scan_csv(path, infer_schema_length=0, null_values=[""]).select(COL.region, COL.sector).collect()
+            lf = _scan_model_csv(path)
+            if lf is None:
+                continue
+            df = lf.select(COL.region, COL.sector).collect()
         except Exception:
             continue
         if path in sector_paths:
@@ -413,12 +431,12 @@ def _excluded_region_branches(paths: Iterable[str], regions: List[str]) -> set:
     """
     region_of_branch = {}
     for path in paths:
-        if not _scannable(path):
-            continue
         try:
+            lf = _scan_model_csv(path)
+            if lf is None:
+                continue
             df = (
-                pl.scan_csv(path, infer_schema_length=0, null_values=[""])
-                .filter(pl.col(COL.parameter) == PARAM.competition_type)
+                lf.filter(pl.col(COL.parameter) == PARAM.competition_type)
                 .select(COL.branch, COL.region, COL.value)
                 .collect()
             )
@@ -501,9 +519,9 @@ def filter_model_data(
     lazy_frames = []
     frame_paths = []
     for path in paths:
-        if not _scannable(path):
+        lf = _scan_model_csv(path)
+        if lf is None:
             continue
-        lf = pl.scan_csv(path, infer_schema_length=0, null_values=[""])
         if regions:
             lf = lf.filter(pl.col(COL.region).is_in(regions) | pl.col(COL.region).is_null())
         if sectors:

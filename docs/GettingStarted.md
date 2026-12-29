@@ -51,6 +51,8 @@ This will automatically select a compatible Python version, create a virtual env
 
 Download [cims_model_data.zip](https://drive.google.com/uc?export=download&id=1WpoAi4er6AE7cOk8zUBDyu63UgLEAkKG). Extract the zip file contents into the corresponding folders under `cims/`.
 
+When editing base model or update CSVs in Excel, you can use either commas or semicolons between columns. CIMS detects the separator for each file. Use a period for decimals (e.g. `1.25`) even in semicolon-separated files, since CIMS can interpret commas in numbers as thousands separators.
+
 ### 4. Launch Marimo
 
 ```bash
